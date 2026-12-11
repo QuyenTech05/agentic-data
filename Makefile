@@ -14,3 +14,7 @@ check:
 	python -m pytest -q
 eval:
 	python -m eval.run_eval
+
+.PHONY: check-edi
+check-edi:
+	EDI_REQUIRE_DB=1 python -m pytest -q tests/integration

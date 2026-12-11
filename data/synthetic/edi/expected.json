@@ -1,0 +1,7 @@
+{
+  "lantern": [
+    {"period_end": "2024-12-31", "value_vnd": "-1234000000", "row": 2, "column": 3},
+    {"period_end": "2023-12-31", "value_vnd": "0", "row": 3, "column": 3}
+  ],
+  "kite": {"as_of": "2024-12-31", "value_vnd": "12500", "page_index": 0, "cell_id": "assets"}
+}

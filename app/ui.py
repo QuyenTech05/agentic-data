@@ -132,7 +132,8 @@ def show_ask():
     st.subheader("Tra cứu số liệu")
     st.caption("Chọn câu hỏi mẫu hoặc nhập câu hỏi của bạn. Chỉ hiển thị số đã duyệt.")
     examples = [
-        f"{aliases[0].capitalize()} hợp nhất của {ticker} năm 2024"
+        f"{aliases[0].capitalize()} hợp nhất của {ticker} năm {year}"
+        for year in (2024, 2023)
         for ticker in ("FPT", "HPG")
         for aliases in METRICS.values()
     ]
@@ -147,7 +148,7 @@ def show_ask():
         "Câu hỏi mẫu",
         examples,
         index=None,
-        placeholder="Chọn một trong 10 câu hỏi về FPT và Hòa Phát",
+        placeholder="Chọn câu hỏi về FPT hoặc Hòa Phát, năm 2024 hoặc 2023",
         key="question_example",
         on_change=fill_question,
     )

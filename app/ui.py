@@ -110,15 +110,38 @@ def show_review():
 
 def show_ask():
     st.subheader("Tra cứu số liệu")
-    st.caption("Ví dụ: Doanh thu hợp nhất của FPT năm 2024. Chỉ hiển thị số đã duyệt.")
+    st.caption("Chọn câu hỏi mẫu hoặc nhập câu hỏi của bạn. Chỉ hiển thị số đã duyệt.")
+    examples = [
+        f"{aliases[0].capitalize()} hợp nhất của {ticker} năm 2024"
+        for ticker in ("FPT", "HPG")
+        for aliases in METRICS.values()
+    ]
+
+    def fill_question():
+        example = st.session_state["question_example"]
+        if example:
+            st.session_state["question_text"] = example
+            st.session_state["question_example"] = None
+
+    st.selectbox(
+        "Câu hỏi mẫu",
+        examples,
+        index=None,
+        placeholder="Chọn một trong 10 câu hỏi về FPT và Hòa Phát",
+        key="question_example",
+        on_change=fill_question,
+    )
     with st.form("question_form"):
-        question = st.text_input("Câu hỏi", placeholder="Doanh thu hợp nhất của FPT năm 2024")
+        question = st.text_input("Câu hỏi", placeholder="Doanh thu hợp nhất của FPT năm 2024", key="question_text")
         submitted = st.form_submit_button("Tra cứu", type="primary")
     if submitted:
         try:
             parsed = parse_question(question)
             with connect() as conn:
                 rows = lookup(conn, parsed)
+            with st.expander("Câu truy vấn"):
+                st.code(SQL, language="sql")
+                st.caption(f"Tham số: {parsed.ticker}, {parsed.period}, {parsed.scope}, {parsed.metric}")
             if not rows:
                 st.info("Không có dữ liệu đã duyệt phù hợp.")
                 return
@@ -126,9 +149,6 @@ def show_ask():
             st.metric(f"{METRICS[parsed.metric][0].capitalize()} · {parsed.ticker} · {parsed.period}", f"{row['value_vnd']:,} VND")
             st.write("Nguồn:", source_label(row))
             st.caption(f"SHA-256: {row['file_hash']}")
-            with st.expander("Câu truy vấn"):
-                st.code(SQL, language="sql")
-                st.caption(f"Tham số: {parsed.ticker}, {parsed.period}, {parsed.scope}, {parsed.metric}")
         except (ValueError, OSError, psycopg.Error) as exc:
             st.error(f"Không tra cứu được: {exc}")
 

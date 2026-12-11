@@ -12,12 +12,15 @@ python3 -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env
 make up
+make ui
 make ingest FILE=data/synthetic/example.csv
 make review
 make ask Q='Doanh thu hợp nhất của ABC năm 2025'
 make check
 make eval
 ```
+
+Mở giao diện tại `http://localhost:8501` sau khi chạy `make ui`. Giao diện cho phép nạp file, duyệt/sửa giá trị và tra cứu. Dữ liệu nạp từ file tải lên không lưu bản gốc tự động; giữ file để đối chiếu.
 
 Câu hỏi phải theo mẫu `<chỉ tiêu> <hợp nhất|riêng lẻ> của <MÃ> năm <năm>`; các chỉ tiêu được hỗ trợ liệt kê trong `app/metrics.py`. Cổng PostgreSQL mặc định là 55432; nếu đổi `FINSIGHT_DB_PORT` thì cập nhật `DATABASE_URL` tương ứng.
 

@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS reviews (
  fact_id bigint NOT NULL REFERENCES facts(id), reviewer text NOT NULL,
  reviewed_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS old_value_vnd numeric;
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS new_value_vnd numeric;
 """
 
 

@@ -1,0 +1,20 @@
+services:
+  edi-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: edi_migrator
+      POSTGRES_DB: edi
+      POSTGRES_PASSWORD: ${EDI_MIGRATION_PASSWORD:?Set EDI_MIGRATION_PASSWORD}
+      EDI_RUNTIME_PASSWORD: ${EDI_RUNTIME_PASSWORD:?Set EDI_RUNTIME_PASSWORD}
+    ports:
+      - "127.0.0.1:${EDI_DB_PORT:-55433}:5432"
+    volumes:
+      - edi_pgdata:/var/lib/postgresql/data
+      - ./migrations/bootstrap.sh:/docker-entrypoint-initdb.d/010-runtime.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edi_migrator -d edi"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  edi_pgdata:

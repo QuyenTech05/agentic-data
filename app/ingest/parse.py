@@ -12,6 +12,9 @@ MAX_BYTES = 20 * 1024 * 1024
 
 
 def parse(path: Path) -> ParsedReport:
+    if path.suffix.lower() == ".pdf":
+        from app.ingest.parse_pdf import parse_pdf
+        return parse_pdf(path)
     raw = path.read_bytes()
     if len(raw) > MAX_BYTES:
         raise ValueError("File vượt quá 20 MB")
@@ -29,7 +32,7 @@ def parse(path: Path) -> ParsedReport:
         finally:
             book.close()
     else:
-        raise ValueError("Chỉ hỗ trợ CSV và XLSX theo mẫu")
+        raise ValueError("Chỉ hỗ trợ CSV, XLSX theo mẫu và PDF được cấu hình")
     if not rows or tuple(rows[0]) != HEADERS:
         raise ValueError("Sai tiêu đề hoặc thứ tự cột")
     facts = []

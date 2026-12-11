@@ -6,7 +6,9 @@ from pathlib import Path
 import psycopg
 
 from app.db import connect, initialize
+from app.ingest.inspect_pdf import inspect_pdf
 from app.ingest.pipeline import ingest
+from app.ingest.review import approve as approve_fact
 from app.query.parse_question import parse_question
 from app.query.templates import lookup
 
@@ -16,12 +18,17 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("ingest").add_argument("file", type=Path)
     sub.add_parser("review")
+    sub.add_parser("inspect-pdf").add_argument("file", type=Path)
     approve = sub.add_parser("approve")
     approve.add_argument("id", type=int)
     approve.add_argument("--reviewer", required=True)
+    approve.add_argument("--value", help="Giá trị sửa tính bằng VND")
     sub.add_parser("ask").add_argument("question")
     args = parser.parse_args()
     try:
+        if args.command == "inspect-pdf":
+            print(inspect_pdf(args.file).model_dump_json(indent=2))
+            return 0
         question = parse_question(args.question) if args.command == "ask" else None
         with connect() as conn:
             initialize(conn)
@@ -32,14 +39,7 @@ def main():
                     d.filename, d.file_hash, f.source_sheet, f.source_row FROM facts f
                     JOIN documents d ON d.id=f.document_id WHERE f.status='pending' ORDER BY f.id""").fetchall()
             elif args.command == "approve":
-                if not args.reviewer.strip():
-                    raise ValueError("Tên người duyệt không được rỗng")
-                with conn.transaction():
-                    row = conn.execute("UPDATE facts SET status='approved' WHERE id=%s AND status='pending' RETURNING id", (args.id,)).fetchone()
-                    if not row:
-                        raise ValueError("Không tìm thấy dòng đang chờ duyệt")
-                    conn.execute("INSERT INTO reviews (fact_id, reviewer) VALUES (%s, %s)", (args.id, args.reviewer.strip()))
-                result = row
+                result = approve_fact(conn, args.id, args.reviewer, args.value)
             else:
                 result = lookup(conn, question)
                 if not result:

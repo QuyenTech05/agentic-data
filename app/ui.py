@@ -11,7 +11,7 @@ from app.ingest.pipeline import ingest
 from app.ingest.review import approve
 from app.metrics import METRICS
 from app.query.parse_question import parse_question
-from app.query.templates import SQL, lookup
+from app.query.templates import SQL, lookup, pending_ids
 
 st.set_page_config(page_title="Trợ lý báo cáo tài chính", page_icon="📊", layout="wide")
 st.title("📊 Trợ lý báo cáo tài chính")
@@ -139,11 +139,16 @@ def show_ask():
             parsed = parse_question(question)
             with connect() as conn:
                 rows = lookup(conn, parsed)
+                waiting = pending_ids(conn, parsed) if not rows else []
             with st.expander("Câu truy vấn"):
                 st.code(SQL, language="sql")
                 st.caption(f"Tham số: {parsed.ticker}, {parsed.period}, {parsed.scope}, {parsed.metric}")
             if not rows:
-                st.info("Không có dữ liệu đã duyệt phù hợp.")
+                if waiting:
+                    ids = ", ".join(f"#{fact_id}" for fact_id in waiting)
+                    st.info(f"Số liệu phù hợp đang chờ duyệt ({ids}). Mở tab Duyệt số liệu và chọn mã tương ứng.")
+                else:
+                    st.info("Không tìm thấy số liệu phù hợp với câu hỏi.")
                 return
             row = rows[0]
             st.metric(f"{METRICS[parsed.metric][0].capitalize()} · {parsed.ticker} · {parsed.period}", f"{row['value_vnd']:,} VND")

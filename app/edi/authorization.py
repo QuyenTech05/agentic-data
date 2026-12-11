@@ -22,16 +22,23 @@ def workspace_role(conn, actor: UUID, workspace: UUID) -> Role | None:
     return row["role"] if row else None
 
 
-def audit(conn, actor, workspace, action, resource, outcome="allowed"):
+def audit(conn, actor, workspace, action, resource):
     conn.execute("""
         INSERT INTO edi.audit_events (actor_id, workspace_id, action, resource_id, outcome)
-        VALUES (%s, %s, %s, %s, %s)
-    """, (actor, workspace, action, resource, outcome))
+        VALUES (%s, %s, %s, %s, 'allowed')
+    """, (actor, workspace, action, resource))
+
+
+def audit_denial(conn, action, *, actor=None, workspace=None):
+    conn.execute("""
+        INSERT INTO edi.audit_events (actor_id, workspace_id, action, outcome)
+        VALUES (%s, %s, %s, 'denied')
+    """, (actor, workspace, action))
 
 
 def readable_source(conn, actor, document, version):
     return conn.execute("""
-        SELECT v.workspace_id, v.size_bytes
+        SELECT v.workspace_id, v.size_bytes, v.sha256
         FROM edi.versions v
         JOIN edi.document_grants g USING (workspace_id, document_id)
         JOIN edi.members m USING (workspace_id, user_id)

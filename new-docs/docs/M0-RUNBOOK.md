@@ -1,5 +1,7 @@
 # EDI M0 local runbook
 
+Use `app/edi/`, `compose.edi.yaml`, and the EDI storage directory under `runs/edi/`. The legacy prototype uses `app.cli`, `app.ui`, `make up`, and its own PostgreSQL instance. Use synthetic files and the EDI fixture registration path to exercise workspace access. The legacy eval measures the prototype question grammar.
+
 Use Python 3.10, Docker Compose, and the pinned direct dependencies in `requirements.txt`. Run the commands from the repository root with the virtual environment active.
 
 ```sh
@@ -27,8 +29,8 @@ The passwords initialize a new volume. Keep them in a private shell configuratio
 | Open a source version | Active member, explicit document grant, and active version. The same rule applies to admins. |
 | Remove membership | Associated grants cascade. Adding the member again requires fresh grants. |
 
-Set the role with `PUT /api/v1/workspaces/{workspace}/members/{user}` and a body such as `{"role":"analyst"}`. Grant source access with `PUT /api/v1/workspaces/{workspace}/documents/{document}/grants/{user}`. Use `DELETE` on the same paths to revoke. All protected routes take a bearer credential in the authorization header. Audit stores safe actor and resource IDs, action, outcome, and timestamp. Exclude credential values, sources, and raw queries from logs.
+Set the role with `PUT /api/v1/workspaces/{workspace}/members/{user}` and a body such as `{"role":"analyst"}`. Grant source access with `PUT /api/v1/workspaces/{workspace}/documents/{document}/grants/{user}`. Use `DELETE` on the same paths to revoke. All protected routes take a bearer credential in the authorization header. Audit stores the action, outcome, timestamp, and verified scope. Authentication failures are anonymous. Permission denials include the verified actor when available, and workspace only when independently established by membership or authorized source lookup. Denied events omit requested resource IDs. Missing, damaged, or unreadable originals are recorded as source-integrity denials. The loopback guard and request-schema validation reject traffic before application authorization. They do not write to the EDI audit database. Never log credentials, token digests, headers, source content, filenames, paths, checksums, or raw queries in denial events. Existing denied audit rows from the first M0 migration are preserved. The second migration enforces the new resource-ID rule for new rows.
 
-The PostgreSQL integration suite uses fixture registration to verify source storage and ACLs. No M0 upload route is available. Keep the originals directory private. After stopping writers, `python -m app.edi.dev orphans` lists unreferenced files for operator review. The check does not remove files.
+The PostgreSQL integration suite uses fixture registration to verify source storage and ACLs. No M0 upload route is available. Keep the originals directory private. The application verifies byte length and SHA-256 after authorization and sends the same verified bytes as the attachment. A read buffers at most 50 MiB plus one byte. Unavailable, unauthorized, and damaged originals return the same 404 response. After stopping writers, `python -m app.edi.dev orphans` lists unreferenced files for operator review. The check does not remove files.
 
 The legacy grammar evaluated 100 generated cases. It measures fixed-grammar parsing only. The M0 gold below `data/synthetic/edi/` is separate and describes fixture behavior. The independently annotated real-document evaluation gate is defined in [D-13](adr/D-13.md).

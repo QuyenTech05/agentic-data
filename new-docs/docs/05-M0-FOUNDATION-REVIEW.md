@@ -22,4 +22,6 @@ Versioned Pydantic contracts carry the catalog version, financial context, raw l
 
 ## Exit gates
 
+See the [final hardening review and traceability](M0-FINAL-REVIEW.md).
+
 Pass `make check` and the PostgreSQL integration gate from a clean checkout. Verify permissions, revocation, migration replay, private storage, and independently authored synthetic gold. See [local runbook](M0-RUNBOOK.md). Before parser tuning, verify usage rights for 20 development and 10 holdout reports, with at least five unseen companies in holdout. Keep variants of a report in the same split. M5 freezes the pipeline, annotations, and scoring configuration before running scored holdout evaluation.

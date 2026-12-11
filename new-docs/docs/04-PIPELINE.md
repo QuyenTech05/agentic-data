@@ -178,7 +178,7 @@ Schema constraints: decision enum, known metric ID, known evidence IDs, required
 
 Tất cả là ví dụ giả lập, không phải số liệu công ty thật. Quy tắc locale dựa vào context bảng/tài liệu và pattern consistency; nếu hai cách parse đều có thể đúng, giữ alternatives. Dấu ngoặc âm, dấu trừ, khoảng trắng NBSP, separators, footnote markers và OCR nhầm ký tự được xử lý bằng parser có test; không tự biến chữ O thành 0 nếu thiếu evidence.
 
-Unit conversion VND: đồng ×1, nghìn ×1.000, triệu ×1.000.000, tỷ ×1.000.000.000. Lưu raw string, raw unit, multiplier, normalized Decimal, locale rule version, precision và display unit. Không dùng float, không round trong storage/computation nếu không có policy; round khi hiển thị và ghi rõ. Ngoại tệ ngoài scope.
+Unit conversion VND: đồng ×1, nghìn ×1.000, triệu ×1.000.000, tỷ ×1.000.000.000. Lưu raw string, raw unit, multiplier, normalized Decimal, locale rule version, precision và display unit. Hợp đồng M0 ApprovedFact yêu cầu numeric_format (`vi` hoặc `decimal_point`) và exact Decimal equality giữa value_vnd và giá trị gốc có dấu nhân multiplier. Lexeme không hợp lệ hoặc thiếu format phải dừng ở candidate. Không dùng float, không round trong storage/computation nếu không có policy; round khi hiển thị và ghi rõ. Ngoại tệ ngoài scope.
 
 ### 5.2 Validation rules
 
@@ -371,16 +371,21 @@ Manifest gợi ý:
 document_id: report_demo
 source_uri: "source-recorded-in-private-manifest"
 sha256: "<file-hash>"
-license_or_usage: "review-required"
-company_id: company_a
+rights_reference: "private-approved-usage-reference"
+rights_verified: true
+issuer: "Tên công bố trong báo cáo"
+company_id: company-a
+report_family: report-family-a-2024
 reporting_period: "2024"
 scope: consolidated
 regime: VAS
 format: pdf_text
 layout_group: layout_a
-split: dev
+split: development
 annotation_version: gold-v1
 ```
+
+Xác minh alias của issuer bằng registry độc lập với manifest. Validator yêu cầu mọi issuer trỏ đến company_id đã xác minh và dùng ID đó cho overlap và số công ty trong holdout. Unknown alias, alias mơ hồ hoặc ID không khớp làm kiểm tra thất bại.
 
 Gold annotation cần `semantic_key`, exact canonical value dạng string, raw value, source locator, context evidence, eligibility (reported/not_reported/unreadable/out_of_scope), reviewer status. Ground truth phải được kiểm tra trên tài liệu gốc, không lấy parser hoặc data API làm gold mặc định. Ghi disagreements và adjudication; nếu không đủ chuyên môn, báo giới hạn. Không commit restricted raw files hoặc test answers vào repo dùng cho coding agent.
 

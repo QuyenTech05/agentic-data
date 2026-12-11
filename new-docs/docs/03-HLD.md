@@ -220,6 +220,7 @@ Logical model; actual foreign keys và compound keys được định nghĩa tro
   "regime_version": "reviewed-report-regime",
   "currency": "VND",
   "raw_value": "125.000",
+  "numeric_format": "vi",
   "raw_unit": "million_VND",
   "unit_multiplier": "1000000",
   "normalized_value": "125000000000",
@@ -230,7 +231,7 @@ Logical model; actual foreign keys và compound keys được định nghĩa tro
 }
 ```
 
-Tất cả ví dụ dùng số giả lập. Dùng Python `Decimal` và PostgreSQL `NUMERIC` với precision/scale phù hợp đã test (đề xuất NUMERIC(38,6) VND, kiểm tra overflow thay vì làm tròn âm thầm). Serialize Decimal dưới dạng string trong JSON. Stock chỉ lưu `as_of_date`; flow lưu start/end dates. Nếu period hoặc unit chưa rõ, không tạo approved fact. `reporting_period` của document không đồng nhất với `observation_period` của từng ô.
+Tất cả ví dụ dùng số giả lập. Dùng Python `Decimal` và PostgreSQL `NUMERIC` với precision/scale phù hợp đã test (đề xuất NUMERIC(38,6) VND, kiểm tra overflow thay vì làm tròn âm thầm). Serialize Decimal dưới dạng string trong JSON. ApprovedFact yêu cầu numeric_format và kiểm tra value_vnd bằng số Decimal có dấu đọc từ raw_value nhân multiplier của unit, không làm tròn. Stock chỉ lưu `as_of_date`; flow lưu start/end dates. Nếu period hoặc unit chưa rõ, không tạo approved fact. `reporting_period` của document không đồng nhất với `observation_period` của từng ô.
 
 Semantic key: `(workspace_id, entity_id, metric_id, period_kind, period_dates, scope, accounting_regime, currency)`. Regime version và catalog version là lineage, phải kiểm tra compatibility trước khi dùng chung key. Nếu thay đổi định nghĩa metric thực chất, dùng semantic metric mới hoặc migration có review; không gộp tùy tiện. Dùng canonical period key non-null để unique constraint tránh NULL semantics. Tối đa một approved active fact cho mỗi semantic key; các bản khác giữ lịch sử. Open conflict chặn official query cho key dù đã có active fact cũ.
 
@@ -388,6 +389,8 @@ Request cap, pagination, permission checks và status codes chi tiết trong Ope
 Tài liệu public cũng phải tuân theo workspace ACL; `public source` không đồng nghĩa ai trong hệ thống cũng được đọc. Nếu triển khai pilot, cần HTTPS, secure session/cookie/token handling, encrypted storage/backup phù hợp môi trường, credential rotation, retention và restore drill. Không tuyên bố compliant pháp lý chỉ vì local-first.
 
 M0 dùng launcher phát triển riêng bind 127.0.0.1 và kiểm tra peer/Host; cấm proxy headers. Production entry point từ chối provider phát triển. Định danh tương lai có thể dùng OIDC qua cùng interface, còn membership, RBAC và document grants thuộc EDI.
+
+Sau khi cấp quyền mở nguồn, kiểm tra kích thước và SHA-256 của cùng bản sao byte sẽ trả về. Nguồn bị mất hoặc sai checksum trả 404 như nguồn không được cấp quyền. Audit denial chỉ ghi action, outcome, timestamp và định danh actor/workspace đã xác thực; không ghi requested resource ID, credential hoặc metadata tài liệu.
 
 ## 10. Technology stack (proposed, provider replaceable)
 

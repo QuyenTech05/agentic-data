@@ -1,6 +1,6 @@
 # Trợ lý báo cáo tài chính — nền tảng MVP
 
-Xem [kế hoạch EDI M0](new-docs/docs/05-M0-FOUNDATION-REVIEW.md) và [hướng dẫn chạy EDI local](new-docs/docs/M0-RUNBOOK.md). EDI dùng database riêng.
+README này mô tả prototype cũ, dùng `app.cli`, `app.ui` và `docker-compose.yml`. Nền tảng EDI M0 dùng `app/edi/` và `compose.edi.yaml` với database riêng. Xem [kế hoạch EDI M0](new-docs/docs/05-M0-FOUNDATION-REVIEW.md) và [hướng dẫn chạy EDI local](new-docs/docs/M0-RUNBOOK.md).
 
 Bản triển khai ban đầu nhận CSV/XLSX theo hợp đồng và PDF FPT và Hòa Phát 2024 đã cấu hình trong `docs/DATA_CONTRACTS.md`, đưa các dòng vào hàng đợi duyệt PostgreSQL và trả lời câu hỏi tra cứu tiếng Việt từ dữ liệu đã duyệt. Đây chưa phải parser báo cáo tài chính bất kỳ hay Text-to-SQL; xem `docs/DECISIONS.md` và `docs/EVAL.md` về phạm vi và công việc còn lại.
 

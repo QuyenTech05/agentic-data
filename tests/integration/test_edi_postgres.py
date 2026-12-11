@@ -2,6 +2,7 @@ import io
 import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 from uuid import uuid4
 
 import psycopg
@@ -63,9 +64,11 @@ def test_acl_and_source_lifecycle(database, tmp_path, monkeypatch):
     migration, runtime = database
     with connect(migration) as owner:
         _, admin_token, workspace = provision_user(owner, "A")
-        _, outsider_token, other_workspace = provision_user(owner, "B")
+        outsider_id, outsider_token, other_workspace = provision_user(owner, "B")
         user, user_token, _ = provision_user(owner)
-        document = uuid4()
+        document, other_document = uuid4(), uuid4()
+        owner.execute("INSERT INTO edi.documents VALUES (%s, %s, 'Other fixture', 'synthetic')",
+                      (other_workspace, other_document))
         owner.execute("INSERT INTO edi.documents VALUES (%s, %s, 'Fixture', 'synthetic')", (workspace, document))
         with pytest.raises(psycopg.errors.ForeignKeyViolation), owner.transaction():
             owner.execute("INSERT INTO edi.versions VALUES (%s,%s,%s,1,%s,1,'active')",
@@ -81,6 +84,7 @@ def test_acl_and_source_lifecycle(database, tmp_path, monkeypatch):
         first, second = list(pool.map(lambda _: write(), range(2)))
     assert first == second
     with connect(runtime) as runtime_conn:
+        other_version = originals.register_fixture(runtime_conn, other_workspace, other_document, io.BytesIO(content))
         assert originals.orphans(runtime_conn) == []
         with monkeypatch.context() as patch:
             patch.setattr("app.edi.storage.MAX_BYTES", 4)
@@ -105,8 +109,11 @@ def test_acl_and_source_lifecycle(database, tmp_path, monkeypatch):
     grant_url = f"{PREFIX}/workspaces/{workspace}/documents/{document}/grants/{user}"
     source_url = f"{PREFIX}/documents/{document}/versions/{first}/source"
     app = create_local_app(runtime, tmp_path, "development")
+    with connect(migration) as conn:
+        before = conn.execute("SELECT COALESCE(MAX(id), 0) AS id FROM edi.audit_events").fetchone()["id"]
     with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 45678)) as client:
         assert client.get(source_url).status_code == 401
+        assert client.get(source_url, headers={"Authorization": "Bearer invalid"}).status_code == 401
         assert client.get(source_url, headers=outsider).status_code == 404
         assert client.get(source_url, headers=admin).status_code == 404
         assert client.put(member_url, json={"role": "reviewer"}, headers=outsider).status_code == 404
@@ -117,7 +124,25 @@ def test_acl_and_source_lifecycle(database, tmp_path, monkeypatch):
         download = client.get(source_url, headers=reviewer)
         assert (download.status_code, download.content) == (200, content)
         assert download.headers["cache-control"] == "no-store"
-        assert client.get(source_url.replace(str(document), str(uuid4())), headers=reviewer).status_code == 404
+        unmatched = f"{PREFIX}/documents/{document}/versions/{other_version}/source"
+        assert client.get(unmatched, headers=reviewer).status_code == 404
+        assert client.get(source_url.replace(str(document), str(other_document)), headers=reviewer).status_code == 404
+        path = originals.path(workspace, document, first)
+        path.write_bytes(b"synthetic,999")
+        assert path.stat().st_size == len(content)
+        tampered = client.get(source_url, headers=reviewer)
+        assert tampered.status_code == 404
+        assert b"synthetic,999" not in tampered.content
+        path.unlink()
+        assert client.get(source_url, headers=reviewer).json() == tampered.json()
+        path.write_bytes(content)
+        assert client.get(source_url, headers=reviewer).content == content
+        with connect(migration) as conn:
+            conn.execute("UPDATE edi.users SET active=false WHERE id=%s", (user,))
+        assert client.get(source_url, headers=reviewer).status_code == 401
+        with connect(migration) as conn:
+            conn.execute("UPDATE edi.users SET active=true WHERE id=%s", (user,))
+        assert client.get(source_url, headers=reviewer).status_code == 200
         assert client.delete(grant_url, headers=admin).status_code == 204
         assert client.get(source_url, headers=reviewer).status_code == 404
         assert client.put(grant_url, headers=admin).status_code == 204
@@ -137,5 +162,71 @@ def test_acl_and_source_lifecycle(database, tmp_path, monkeypatch):
         assert client.get(source_url, headers=reviewer).status_code == 401
 
     with connect(migration) as conn:
-        outcomes = conn.execute("SELECT outcome FROM edi.audit_events WHERE workspace_id=%s", (workspace,)).fetchall()
-        assert {row["outcome"] for row in outcomes} == {"allowed", "denied"}
+        rows = conn.execute("""
+            SELECT action, outcome, actor_id, workspace_id, resource_id FROM edi.audit_events WHERE id>%s
+        """, (before,)).fetchall()
+        denials = [row for row in rows if row["outcome"] == "denied"]
+        assert all(row["resource_id"] is None for row in denials)
+        auth_denials = [row for row in denials if row["action"] == "authenticate"]
+        assert len(auth_denials) == 5
+        assert all(row["actor_id"] is None and row["workspace_id"] is None for row in auth_denials)
+        outsider_denials = [row for row in denials if row["actor_id"] == outsider_id]
+        assert {row["action"] for row in outsider_denials} == {"read_source", "manage_permissions"}
+        assert all(row["workspace_id"] is None for row in outsider_denials)
+        integrity_denials = [row for row in denials if row["action"] == "source_integrity"]
+        assert len(integrity_denials) == 2
+        assert all(row["actor_id"] == user and row["workspace_id"] == workspace for row in integrity_denials)
+        assert any(row["action"] == "read_source" and row["outcome"] == "allowed"
+                   and row["resource_id"] == document for row in rows)
+
+
+def test_last_admin_remove_and_demote_are_rejected(database, tmp_path):
+    migration, runtime = database
+    with connect(migration) as conn:
+        admin, token, workspace = provision_user(conn, "Single admin")
+        disabled, _, _ = provision_user(conn)
+        conn.execute("INSERT INTO edi.members VALUES (%s, %s, 'admin')", (workspace, disabled))
+        conn.execute("UPDATE edi.users SET active=false WHERE id=%s", (disabled,))
+    app = create_local_app(runtime, tmp_path, "development")
+    path = f"{PREFIX}/workspaces/{workspace}/members/{admin}"
+    headers = {"Authorization": f"Bearer {token}"}
+    with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 45678)) as client:
+        assert client.delete(path, headers=headers).status_code == 409
+        assert client.put(path, headers=headers, json={"role": "reviewer"}).status_code == 409
+    with connect(migration) as conn:
+        assert conn.execute("""
+            SELECT role FROM edi.members WHERE workspace_id=%s AND user_id=%s
+        """, (workspace, admin)).fetchone()["role"] == "admin"
+        assert conn.execute("""
+            SELECT COUNT(*) AS count FROM edi.audit_events
+            WHERE workspace_id=%s AND actor_id=%s AND action='manage_permissions' AND outcome='denied'
+        """, (workspace, admin)).fetchone()["count"] == 2
+
+
+def test_concurrent_membership_changes_leave_one_active_admin(database, tmp_path):
+    migration, runtime = database
+    with connect(migration) as conn:
+        first, first_token, workspace = provision_user(conn, "Concurrent workspace")
+        second, second_token, _ = provision_user(conn)
+        conn.execute("INSERT INTO edi.members VALUES (%s, %s, 'admin')", (workspace, second))
+    app = create_local_app(runtime, tmp_path, "development")
+    barrier = Barrier(2, timeout=10)
+
+    def change_membership(user, token, remove):
+        path = f"{PREFIX}/workspaces/{workspace}/members/{user}"
+        headers = {"Authorization": f"Bearer {token}"}
+        with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 45678)) as client:
+            barrier.wait()
+            if remove:
+                return client.delete(path, headers=headers).status_code
+            return client.put(path, headers=headers, json={"role": "reviewer"}).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        removal = pool.submit(change_membership, first, first_token, True)
+        demotion = pool.submit(change_membership, second, second_token, False)
+        assert sorted([removal.result(), demotion.result()]) == [204, 409]
+    with connect(migration) as conn:
+        assert conn.execute("""
+            SELECT COUNT(*) AS count FROM edi.members m JOIN edi.users u ON u.id=m.user_id
+            WHERE m.workspace_id=%s AND m.role='admin' AND u.active
+        """, (workspace,)).fetchone()["count"] == 1

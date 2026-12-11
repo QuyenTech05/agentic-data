@@ -1,6 +1,7 @@
 """Private immutable files addressed by server-generated identifiers."""
 import hashlib
 import os
+import stat
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import UUID, uuid4
@@ -54,6 +55,23 @@ class Originals:
                 os.link(staged.name, target)
                 # Keep an orphan on uncertain commit. A reader always requires committed metadata.
                 return version
+
+    def verified_bytes(self, workspace: UUID, document: UUID, version: UUID,
+                       size: int, digest: bytes) -> bytes | None:
+        if not 0 < size <= MAX_BYTES:
+            return None
+        try:
+            fd = os.open(self.path(workspace, document, version), os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+            with os.fdopen(fd, "rb") as original:
+                info = os.fstat(original.fileno())
+                if not stat.S_ISREG(info.st_mode) or info.st_size != size:
+                    return None
+                snapshot = original.read(size + 1)
+        except OSError:
+            return None
+        if len(snapshot) == size and hashlib.sha256(snapshot).digest() == digest:
+            return snapshot
+        return None
 
     def orphans(self, conn):
         registered = {

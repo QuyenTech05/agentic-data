@@ -1,12 +1,14 @@
 """Typed financial contracts, independent of ingestion and review workflows."""
+import re
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Metric = Literal["revenue_net", "profit_after_tax_total", "total_assets", "total_liabilities", "total_equity"]
+NumericFormat = Literal["vi", "decimal_point"]
 CATALOG_VERSION = "vas-mvp-v1"
 CATALOG = {
     "revenue_net": ("flow", ("doanh thu tài chính", "doanh thu trước giảm trừ")),
@@ -89,7 +91,8 @@ class FinancialContext(Contract):
 
 
 class Candidate(Contract):
-    raw_value: str
+    raw_value: str = Field(max_length=128)
+    numeric_format: NumericFormat | None = None
     raw_unit: Literal["VND", "thousand_VND", "million_VND", "billion_VND"] | None
     multiplier: Literal[1, 1000, 1000000, 1000000000] | None
     value_vnd: Decimal | None = Field(max_digits=38, decimal_places=6)
@@ -100,6 +103,9 @@ class Candidate(Contract):
 
 
 class ApprovedFact(Candidate):
+    model_config = ConfigDict(revalidate_instances="always")
+
+    numeric_format: NumericFormat
     raw_unit: Literal["VND", "thousand_VND", "million_VND", "billion_VND"]
     multiplier: Literal[1, 1000, 1000000, 1000000000]
     value_vnd: Decimal = Field(max_digits=38, decimal_places=6)
@@ -114,6 +120,27 @@ class ApprovedFact(Candidate):
         }[self.raw_unit]:
             raise ValueError("Multiplier contradicts unit")
         versions = {ref.document_version for ref in (self.value_evidence, self.period_evidence, self.unit_evidence)}
-        if len(versions) != 1 or not self.raw_value.strip() or self.raw_value.strip() in {"—", "–", "-"}:
+        if len(versions) != 1:
             raise ValueError("Approved facts require a source value and consistent evidence")
+        return self
+
+    @model_validator(mode="after")
+    def consistent_amount(self):
+        lexeme = self.raw_value.strip()
+        pattern = {
+            "vi": r"(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)(?:,[0-9]+)?",
+            "decimal_point": r"[0-9]+(?:\.[0-9]+)?",
+        }[self.numeric_format]
+        match = re.fullmatch(rf"(?:([+-]?)(?P<plain>{pattern})|\((?P<negative>{pattern})\))", lexeme)
+        if not match:
+            raise ValueError("Raw amount is invalid for the declared numeric format")
+        amount = match["plain"] or match["negative"]
+        if self.numeric_format == "vi":
+            amount = amount.replace(".", "").replace(",", ".")
+        sign = "-" if match[1] == "-" or match["negative"] is not None else ""
+        with localcontext() as ctx:
+            ctx.prec = len(amount) + 10
+            normalized = Decimal(sign + amount) * self.multiplier
+        if self.value_vnd != normalized:
+            raise ValueError("Normalized VND must equal the signed raw amount times the unit multiplier")
         return self

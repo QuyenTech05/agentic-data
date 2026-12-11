@@ -26,7 +26,7 @@ def test_fixture_contract():
         magnitude = Decimal(lexeme.strip("()").replace(".", ""))
         amount = (-magnitude if lexeme.startswith("(") else magnitude) * 1000000
         fields = {
-            "raw_value": lexeme, "raw_unit": "million_VND", "multiplier": 1000000, "value_vnd": amount,
+            "raw_value": lexeme, "numeric_format": "vi", "raw_unit": "million_VND", "multiplier": 1000000, "value_vnd": amount,
             "value_evidence": csv_ref(index, 3), "period_evidence": csv_ref(index, 2), "unit_evidence": csv_ref(1, 3),
             "context": {"entity": "lantern", "metric": "revenue_net", "period": {
                 "kind": "flow", "start": f"{year}-01-01", "end": f"{year}-12-31"},
@@ -49,7 +49,7 @@ def test_fixture_contract():
             "kind": "pdf", "page_index": table["page_index"], "cell_id": cell}}
 
     fields = {
-        "raw_value": cells["assets"], "raw_unit": "VND", "multiplier": 1, "value_vnd": cells["assets"],
+        "raw_value": cells["assets"], "numeric_format": "decimal_point", "raw_unit": "VND", "multiplier": 1, "value_vnd": cells["assets"],
         "value_evidence": pdf_ref("assets"), "period_evidence": pdf_ref("header"), "unit_evidence": pdf_ref("caption"),
         "context": {"entity": "kite", "metric": "total_assets", "period": {
             "kind": "stock", "as_of": date.fromisoformat("-".join(reversed(cells["header"].split("/"))))},
@@ -68,18 +68,58 @@ def test_fixture_contract():
         ApprovedFact.model_validate(dict(fields, unit_evidence=None))
 
 
-@pytest.mark.parametrize("key", ["issuer", "report_family", "sha256"])
-def test_holdout_overlap(key):
+@pytest.fixture
+def benchmark():
     rows = [
-        ManifestRow(issuer=f"company-{index}", report_family=f"report-{index}", sha256=f"{index:064x}",
-                    rights_reference="synthetic-test", rights_verified=True,
+        ManifestRow(issuer=f"Company {index}", company_id=f"company-{index}", report_family=f"report-{index}",
+                    sha256=f"{index:064x}", rights_reference="synthetic-test", rights_verified=True,
                     split="development" if index < 20 else "holdout", annotation_version="v1")
         for index in range(30)
     ]
-    validate_split(rows)
+    registry = {row.company_id: [row.issuer, f"Ticker {index}"] for index, row in enumerate(rows)}
+    validate_split(rows, registry)
+    return rows, registry
+
+
+@pytest.mark.parametrize("key", ["report_family", "sha256"])
+def test_holdout_overlap(benchmark, key):
+    rows, registry = benchmark
     rows[-1] = rows[-1].model_copy(update={key: getattr(rows[0], key)})
     with pytest.raises(ValueError, match=key):
-        validate_split(rows)
+        validate_split(rows, registry)
+
+
+def test_holdout_rejects_company_under_different_registered_alias(benchmark):
+    rows, registry = benchmark
+    rows[-1] = rows[-1].model_copy(update={"issuer": "  TICKER 0 ", "company_id": rows[0].company_id})
+    with pytest.raises(ValueError, match="Split overlap for company_id"):
+        validate_split(rows, registry)
+
+
+@pytest.mark.parametrize("issuer", ["Ticker 0", "Unregistered Company"])
+def test_holdout_rejects_incorrect_company_id(benchmark, issuer):
+    rows, registry = benchmark
+    rows[-1] = rows[-1].model_copy(update={"issuer": issuer})
+    with pytest.raises(ValueError, match="canonical company_id"):
+        validate_split(rows, registry)
+
+
+def test_holdout_rejects_ambiguous_registry(benchmark):
+    rows, registry = benchmark
+    registry[rows[-1].company_id].append(" TICKER 0 ")
+    with pytest.raises(ValueError, match="ambiguous issuer alias"):
+        validate_split(rows, registry)
+
+
+def test_holdout_counts_companies_across_aliases(benchmark):
+    rows, registry = benchmark
+    for index in range(20, 30):
+        company = index % 4 + 20
+        rows[index] = rows[index].model_copy(update={
+            "issuer": f"Ticker {company}", "company_id": f"company-{company}",
+        })
+    with pytest.raises(ValueError, match="at least five companies"):
+        validate_split(rows, registry)
 
 
 @pytest.mark.parametrize("field, value", [
@@ -95,10 +135,51 @@ def test_incomplete_or_invalid_snapshot_never_forms_approved_contract(field, val
         "context": {"entity": "lantern", "metric": "total_assets",
                     "period": {"kind": "stock", "as_of": "2024-12-31"},
                     "scope": "consolidated", "currency": "VND", "regime": "VAS"},
-        "raw_value": "12", "raw_unit": "VND", "multiplier": 1, "value_vnd": "12",
+        "raw_value": "12", "numeric_format": "decimal_point", "raw_unit": "VND", "multiplier": 1, "value_vnd": "12",
         "value_evidence": ref, "period_evidence": ref, "unit_evidence": ref,
     }
     assert ApprovedFact.model_validate(fields).value_vnd == Decimal(12)
     fields[field] = value
     with pytest.raises(ValidationError):
         ApprovedFact.model_validate(fields)
+
+
+@pytest.mark.parametrize(("raw", "number_format", "multiplier", "unit", "normalized"), [
+    ("12", "decimal_point", 1, "VND", "13"),
+    ("(1.234)", "vi", 1000000, "million_VND", "1234000000"),
+    ("1.234,56", "vi", 1000, "thousand_VND", "1234559"),
+    ("1.234", "decimal_point", 1, "VND", "1234"),
+    ("12", "vi", 1000, "thousand_VND", "12"),
+    ("12e3", "decimal_point", 1, "VND", "12000"),
+    ("12.34", "vi", 1, "VND", "1234"),
+    ("1,234", None, 1, "VND", "1234"),
+])
+def test_approved_snapshot_rejects_inconsistent_normalization(raw, number_format, multiplier, unit, normalized):
+    fact = make_approved_snapshot()
+    with pytest.raises(ValidationError):
+        ApprovedFact.model_validate(fact.model_copy(update={
+            "raw_value": raw, "numeric_format": number_format,
+            "multiplier": multiplier, "raw_unit": unit, "value_vnd": Decimal(normalized),
+        }))
+
+
+def make_approved_snapshot():
+    ref = {"document_version": LANTERN, "locator": {"kind": "csv", "row": 1, "column": 1}}
+    return ApprovedFact.model_validate({
+        "context": {"entity": "lantern", "metric": "total_assets",
+                    "period": {"kind": "stock", "as_of": "2024-12-31"},
+                    "scope": "consolidated", "regime": "VAS", "currency": "VND"},
+        "raw_value": "1.234,56", "numeric_format": "vi",
+        "raw_unit": "thousand_VND", "multiplier": 1000, "value_vnd": "1234560",
+        "value_evidence": ref, "period_evidence": ref, "unit_evidence": ref,
+    })
+
+
+def test_approved_snapshot_preserves_large_exact_decimal():
+    fact = make_approved_snapshot()
+    value = "12345678901234567890123456789012.123456"
+    payload = fact.model_dump() | {
+        "raw_value": value, "numeric_format": "decimal_point",
+        "raw_unit": "VND", "multiplier": 1, "value_vnd": value,
+    }
+    assert ApprovedFact.model_validate(payload).model_dump(mode="json")["value_vnd"] == value

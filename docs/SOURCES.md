@@ -11,7 +11,7 @@ Tải ngày 2026-12-11 để khảo sát; các file ở `data/raw/` được gi�
 | `VHC-2024-audited.pdf` | [Vĩnh Hoàn, BCTC hợp nhất 2024 đã kiểm toán](https://www.vinhhoan.com/wp-content/uploads/2025/04/VN_Consolidated-FS-2024_audited.pdf), từ trang doanh nghiệp | `6d9de34f6e8c8438cfbbeef50e68e5a1b48566b8d8b7a6600f5d86a22100b5d0` | 1/57 trang có ít nhất 40 ký tự text; cần OCR |
 | `REE-2024-audited.pdf` | [REE, BCTC hợp nhất 2024](https://www.reecorp.com/wp-content/uploads/2025/03/20250311-ree-bctc-hop-nhat-nam-2024-2.pdf), từ trang doanh nghiệp | `cb390ca3020463661fe79fd653e7c5ba5d270221b1eeaed08c6978fc35993627` | 70/70 trang có text nhưng tiếng Việt bị lỗi mã hóa; cần kiểm tra hoặc OCR |
 
-Số trang là trang PDF vật lý, có thể khác số trang in. Một trang có lớp text vẫn có thể chứa bảng dưới dạng ảnh; số ký tự không đảm bảo trích xuất được dữ liệu. Tất cả sáu báo cáo chưa được pipeline nạp hay gán nhãn độc lập.
+Số trang là trang PDF vật lý, có thể khác số trang in. Một trang có lớp text vẫn có thể chứa bảng dưới dạng ảnh; số ký tự không đảm bảo trích xuất được dữ liệu. Báo cáo FPT và Hòa Phát có parser riêng cho 10 giá trị 2023–2024 mỗi file; các báo cáo còn lại chưa được pipeline nạp. Chưa có bộ gán nhãn độc lập.
 
 ## CSV tham khảo từ bên thứ ba
 

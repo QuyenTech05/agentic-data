@@ -1,6 +1,6 @@
 # Trợ lý báo cáo tài chính — nền tảng MVP
 
-Bản triển khai ban đầu nhận CSV/XLSX theo hợp đồng trong `docs/DATA_CONTRACTS.md`, đưa các dòng vào hàng đợi duyệt PostgreSQL và trả lời câu hỏi tra cứu tiếng Việt từ dữ liệu đã duyệt. Đây chưa phải parser báo cáo tài chính bất kỳ hay Text-to-SQL; xem `docs/DECISIONS.md` và `docs/EVAL.md` về phạm vi và công việc còn lại.
+Bản triển khai ban đầu nhận CSV/XLSX theo hợp đồng và PDF FPT và Hòa Phát 2024 đã cấu hình trong `docs/DATA_CONTRACTS.md`, đưa các dòng vào hàng đợi duyệt PostgreSQL và trả lời câu hỏi tra cứu tiếng Việt từ dữ liệu đã duyệt. Đây chưa phải parser báo cáo tài chính bất kỳ hay Text-to-SQL; xem `docs/DECISIONS.md` và `docs/EVAL.md` về phạm vi và công việc còn lại.
 
 ## Cài đặt
 
@@ -27,3 +27,7 @@ Các file đầu vào là dữ liệu không tin cậy. Không tải lên dữ l
 # agentic-data
 
 Khảo sát PDF trước khi xây dựng parser: `python -m app.cli inspect-pdf data/raw/HPG-2024-annual.pdf`. Kết quả chỉ chỉ ra trang có text và tiêu đề có thể liên quan, chưa nạp hay trích số từ PDF. Xem [danh mục nguồn](docs/SOURCES.md).
+
+Nạp mẫu PDF FPT đã tải: `make ingest FILE=data/raw/FPT-2024-annual.pdf`. Parser chỉ hỗ trợ đúng file theo hash; kết quả cần được đối chiếu trang PDF và duyệt thủ công. Xem `docs/DATA_CONTRACTS.md`.
+
+Mẫu Hòa Phát: `make ingest FILE=data/raw/HPG-2024-annual.pdf`.

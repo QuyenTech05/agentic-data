@@ -2,7 +2,7 @@
 up:
 	docker compose up -d --wait
 ui:
-	streamlit run app/ui.py --server.address 127.0.0.1 --server.headless true --browser.gatherUsageStats false
+	python -m streamlit run app/ui.py --server.address 127.0.0.1 --server.headless true --browser.gatherUsageStats false
 ingest:
 	python -m app.cli ingest "$(FILE)"
 review:

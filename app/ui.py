@@ -78,7 +78,22 @@ def show_review():
         return
     st.caption(f"{len(rows)} giá trị đang chờ duyệt. Hãy đối chiếu với bản gốc trước khi xác nhận.")
     options = {row["id"]: row for row in rows}
-    chosen = st.selectbox("Chọn giá trị", options, format_func=lambda key: f"#{key} · {options[key]['ticker']} · {options[key]['period']} · {METRICS.get(options[key]['metric'], (options[key]['metric'],))[0]} · {options[key]['scope']}")
+    requested_id = st.session_state.pop("requested_review_id", None)
+    if requested_id is not None:
+        st.session_state["review_selection"] = requested_id if requested_id in options else None
+        if requested_id not in options:
+            st.info(f"Bản ghi #{requested_id} không còn trong hàng đợi duyệt.")
+    elif st.session_state.get("review_selection") not in options:
+        st.session_state["review_selection"] = None
+    chosen = st.selectbox(
+        "Chọn giá trị",
+        options,
+        index=None,
+        key="review_selection",
+        format_func=lambda key: f"#{key} · {options[key]['ticker']} · {options[key]['period']} · {METRICS.get(options[key]['metric'], (options[key]['metric'],))[0]} · {options[key]['scope']}",
+    )
+    if chosen is None:
+        return
     row = options[chosen]
     left, right = st.columns(2)
     with left:
@@ -91,7 +106,7 @@ def show_review():
             st.download_button("Tải file gốc để đối chiếu", path.read_bytes(), file_name=path.name, key=f"source-{chosen}")
         else:
             st.warning("Không tìm thấy bản gốc khớp hash trong data/raw hoặc data/synthetic.")
-    with st.form("review_form"):
+    with st.form(f"review_form_{chosen}"):
         reviewer = st.text_input("Tên người duyệt")
         correction = st.text_input("Giá trị sau khi đối chiếu (VND)", value=str(row["value_vnd"]), help="Dùng dấu chấm cho số thập phân; không dùng dấu phân tách hàng nghìn.")
         confirmed = st.checkbox("Tôi đã đối chiếu giá trị với tài liệu gốc")
@@ -106,6 +121,11 @@ def show_review():
             st.rerun()
         except (ValueError, OSError, psycopg.Error) as exc:
             st.error(f"Không duyệt được: {exc}")
+
+
+def open_review(fact_id):
+    st.session_state["requested_review_id"] = fact_id
+    st.session_state["active_tab"] = "Duyệt số liệu"
 
 
 def show_ask():
@@ -145,8 +165,9 @@ def show_ask():
                 st.caption(f"Tham số: {parsed.ticker}, {parsed.period}, {parsed.scope}, {parsed.metric}")
             if not rows:
                 if waiting:
-                    ids = ", ".join(f"#{fact_id}" for fact_id in waiting)
-                    st.info(f"Số liệu phù hợp đang chờ duyệt ({ids}). Mở tab Duyệt số liệu và chọn mã tương ứng.")
+                    st.info("Số liệu phù hợp đang chờ duyệt.")
+                    for fact_id in waiting:
+                        st.button(f"Mở bản ghi #{fact_id} để duyệt", on_click=open_review, args=(fact_id,))
                 else:
                     st.info("Không tìm thấy số liệu phù hợp với câu hỏi.")
                 return
@@ -161,7 +182,9 @@ def show_ask():
 if "review_notice" in st.session_state:
     st.success(st.session_state.pop("review_notice"))
 
-ask_tab, review_tab, ingest_tab = st.tabs(["Tra cứu", "Duyệt số liệu", "Nạp báo cáo"])
+ask_tab, review_tab, ingest_tab = st.tabs(
+    ["Tra cứu", "Duyệt số liệu", "Nạp báo cáo"], key="active_tab", on_change="rerun"
+)
 with ask_tab:
     show_ask()
 with review_tab:

@@ -8,7 +8,7 @@ review:
 ask:
 	python -m app.cli ask "$(Q)"
 check:
-	ruff check app tests
+	ruff check app tests eval
 	python -m pytest -q
 eval:
-	@echo 'Chưa có golden set và LLM thật; xem docs/EVAL.md.'; exit 1
+	python -m eval.run_eval

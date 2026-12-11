@@ -4,4 +4,4 @@
 - Mọi dòng đều cần duyệt thủ công: chưa có đủ dữ liệu và quy tắc kế toán để kết luận chúng hợp lệ.
 - CSV/XLSX mẫu có schema tường minh; chưa hỗ trợ BCTC đa dạng hay PDF/OCR. Cần sáu báo cáo thật để xác định thứ tự, parser và kiểm tra.
 - Chưa có LLM thật hoặc bộ 100 câu hỏi được gán nhãn; không tuyên bố baseline hoặc độ chính xác.
-- Chưa có phân quyền database, giao diện web, chỉnh sửa dữ liệu, kiểm tra cân đối, đo hiệu năng, hay issue/PR vì chưa có remote.
+- Chưa có phân quyền database, giao diện web, kiểm tra cân đối hay đo hiệu năng.

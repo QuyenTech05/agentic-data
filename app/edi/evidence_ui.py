@@ -8,7 +8,24 @@ API = "http://127.0.0.1:8000/api/v1"
 
 st.title("Tài liệu EDI")
 token = st.text_input("Mã truy cập local", type="password")
-job_input = st.text_input("Mã tác vụ")
+workspace_input = st.text_input("Mã workspace")
+uploaded = st.file_uploader("Chọn tài liệu", type=["pdf", "xlsx", "csv"])
+source = st.text_input("Nguồn tài liệu")
+classification = st.selectbox("Phân loại", ["restricted", "internal", "public"])
+if st.button("Nạp tài liệu", disabled=not (token and workspace_input and uploaded and source)):
+    try:
+        workspace = UUID(workspace_input.strip())
+        with httpx.Client(base_url=API, headers={"Authorization": f"Bearer {token}"}, timeout=40) as client:
+            response = client.post(
+                f"/workspaces/{workspace}/documents",
+                files={"file": (uploaded.name, uploaded.getvalue())},
+                data={"source": source, "security_class": classification},
+            )
+            response.raise_for_status()
+            st.session_state["edi_job"] = response.json()["job_id"]
+    except (ValueError, httpx.HTTPError):
+        st.error("Không thể nạp tài liệu.")
+job_input = st.text_input("Mã tác vụ", key="edi_job")
 if token and job_input:
     try:
         job = UUID(job_input.strip())
@@ -33,6 +50,8 @@ if token and job_input:
                 url = f"/documents/{result['document_id']}/versions/{result['version_id']}/source"
                 original = client.get(url)
                 original.raise_for_status()
-                st.download_button("Lưu bản gốc", original.content, file_name="edi-original")
+                st.session_state["edi_original"] = (str(job), original.content)
+            if st.session_state.get("edi_original", (None,))[0] == str(job):
+                st.download_button("Lưu bản gốc", st.session_state["edi_original"][1], file_name="edi-original")
     except (ValueError, httpx.HTTPError):
         st.error("Không thể mở tác vụ hoặc tài liệu.")

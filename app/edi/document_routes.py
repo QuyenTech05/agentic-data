@@ -57,7 +57,7 @@ def document_routes(api, authenticated, originals, prefix):
     def evidence(request: Request, job: UUID, index: int):
         with authenticated(request) as (conn, actor):
             result = conn.execute("""
-                SELECT j.document_id, j.version_id, j.workspace_id,
+                SELECT j.document_id, j.version_id, j.workspace_id, v.size_bytes, v.sha256,
                        j.ir->'evidence'->%s AS evidence
                 FROM edi.ingestion_jobs j
                 JOIN edi.versions v ON v.id=j.version_id
@@ -65,7 +65,10 @@ def document_routes(api, authenticated, originals, prefix):
                 JOIN edi.members m ON (m.workspace_id,m.user_id)=(g.workspace_id,g.user_id)
                 WHERE j.id=%s AND g.user_id=%s AND v.lifecycle='active'
             """, (index, job, actor)).fetchone() if 0 <= index < 100_000 else None
-            if result and result["evidence"] is not None:
+            if result and result["evidence"] is not None and originals.verified_bytes(
+                result["workspace_id"], result["document_id"], result["version_id"],
+                result["size_bytes"], result["sha256"],
+            ) is not None:
                 audit(conn, actor, result["workspace_id"], "read_evidence", result["document_id"])
                 return {key: result[key] for key in ("document_id", "version_id", "evidence")}
             audit_denial(conn, "read_evidence", actor=actor)

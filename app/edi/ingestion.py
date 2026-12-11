@@ -102,11 +102,19 @@ def parse_job(originals, job):
             [sys.executable, "-m", "app.edi.parse_worker", job["format"]],
             input=content, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30, check=False,
         )
+    except OSError:
+        return "failed", "parser_failed", None
     except subprocess.TimeoutExpired:
         status = "queued" if job["attempts"] < MAX_ATTEMPTS else "failed"
         return status, "parser_timeout", None
     if result.returncode == 2:
-        reason = result.stdout.decode("ascii")
+        allowed_reasons = {
+            "invalid_file", "structure_limit", "unsupported_csv_layout",
+            "unsupported_active_content", "unsupported_encrypted_pdf",
+        }
+        reason = result.stdout.decode("ascii", errors="replace")
+        if reason not in allowed_reasons:
+            return "failed", "parser_failed", None
         return ("unsupported" if reason.startswith("unsupported_") else "failed"), reason, None
     if result.returncode != 0:
         return "failed", "parser_failed", None

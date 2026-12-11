@@ -3,7 +3,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psycopg
 import pytest
@@ -266,6 +266,11 @@ def test_upload_worker_evidence_and_isolation(database, tmp_path):
         evidence = client.get(evidence_url, headers=headers).json()["evidence"]
         assert evidence["locator"] == {"kind": "csv", "row": 2, "column": 2}
         assert evidence["raw_text"] == "125"
+        stored = Originals(tmp_path).path(workspace, UUID(ids["document_id"]), UUID(ids["version_id"]))
+        stored.write_bytes(b"X" * stored.stat().st_size)
+        assert client.get(evidence_url, headers=headers).status_code == 404
+        stored.write_bytes(files["file"][1])
+        assert client.get(evidence_url, headers=headers).status_code == 200
         assert client.get(f"{status_url}/evidence/-1", headers=headers).status_code == 404
         with connect(migration) as conn:
             conn.execute("DELETE FROM edi.document_grants WHERE document_id=%s AND user_id=%s",

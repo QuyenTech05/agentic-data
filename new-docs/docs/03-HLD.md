@@ -368,7 +368,7 @@ Prefix `/api/v1`. JSON typed, error envelope `{code, message, request_id, detail
 | `DELETE /documents/{id}/versions/{version_id}` | Admin | retention-aware deletion request |
 | `GET /workspaces/{id}/audit` | Admin | safe metadata, pagination |
 
-M0 chỉ mở routes quản lý membership/grants và tải file nguồn đã được cấp quyền. Ingestion thuộc M1, review/conflict thuộc M2, query/export thuộc M3. Xem [hợp đồng M0](05-M0-FOUNDATION-REVIEW.md).
+M0 chỉ mở routes quản lý membership/grants và tải file nguồn đã được cấp quyền. Ingestion thuộc M1, review/conflict thuộc M2, query/export thuộc M3. [Contract và runbook M1](M1-DOCUMENT-CORE.md) mô tả upload, job và route evidence theo job/index. Xem [hợp đồng M0](05-M0-FOUNDATION-REVIEW.md).
 
 Request cap, pagination, permission checks và status codes chi tiết trong OpenAPI ở M0/M1. Dùng 409 cho stale revision/conflict, 413 quá giới hạn, 422 validation, 403/404 không cấp quyền theo policy, 429 rate limit, 503 dependency unavailable. Business query `needs_clarification` có thể là HTTP 200 với status tương ứng, không phải server error.
 

@@ -22,7 +22,7 @@ MVP tập trung vào báo cáo tài chính tiếng Việt của doanh nghiệp p
 
 BRD xác định **vì sao và luật nghiệp vụ**; PRD xác định **làm gì và nghiệm thu ra sao**; HLD xác định **kiến trúc**; Pipeline mô tả **luồng xử lý và thuật toán ở mức triển khai**. Khi có mâu thuẫn, không tự suy diễn: cập nhật tài liệu nguồn và traceability trước khi đổi code.
 
-Kế hoạch đã duyệt: [Milestone M0](docs/05-M0-FOUNDATION-REVIEW.md) · [ADRs](docs/adr/).
+Kế hoạch đã duyệt: [Milestone M0](docs/05-M0-FOUNDATION-REVIEW.md) · [ADRs](docs/adr/) · [M1 Document Core](docs/M1-DOCUMENT-CORE.md).
 
 ## 3. Quyết định thiết kế đề xuất (ADR-lite)
 

@@ -14,9 +14,11 @@ cp .env.example .env
 make up
 make ingest FILE=data/synthetic/example.csv
 make review
-make ask Q='Doanh thu của ABC năm 2025'
+make ask Q='Doanh thu hợp nhất của ABC năm 2025'
 make check
 ```
+
+Câu hỏi phải theo mẫu `<chỉ tiêu> <hợp nhất|riêng lẻ> của <MÃ> năm <năm>`; các chỉ tiêu được hỗ trợ liệt kê trong `app/metrics.py`. Cổng PostgreSQL mặc định là 55432; nếu đổi `FINSIGHT_DB_PORT` thì cập nhật `DATABASE_URL` tương ứng.
 
 `make review` liệt kê các dòng chờ duyệt. Duyệt một dòng sau khi đối chiếu file nguồn: `python -m app.cli approve ID --reviewer TEN`. Đây là thao tác xác nhận thủ công; số gốc không bị thay đổi. Cần PostgreSQL đang chạy cho ingest, review và ask. `make check` không cần database hay API key.
 

@@ -23,3 +23,4 @@ Câu hỏi phải theo mẫu `<chỉ tiêu> <hợp nhất|riêng lẻ> của <M�
 `make review` liệt kê các dòng chờ duyệt. Duyệt một dòng sau khi đối chiếu file nguồn: `python -m app.cli approve ID --reviewer TEN`. Đây là thao tác xác nhận thủ công; số gốc không bị thay đổi. Cần PostgreSQL đang chạy cho ingest, review và ask. `make check` không cần database hay API key.
 
 Các file đầu vào là dữ liệu không tin cậy. Không tải lên dữ liệu nhạy cảm hoặc sử dụng kết quả cho quyết định tài chính khi chưa kiểm chứng nguồn và quy trình duyệt.
+# agentic-data

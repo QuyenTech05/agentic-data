@@ -25,3 +25,5 @@ Câu hỏi phải theo mẫu `<chỉ tiêu> <hợp nhất|riêng lẻ> của <M�
 
 Các file đầu vào là dữ liệu không tin cậy. Không tải lên dữ liệu nhạy cảm hoặc sử dụng kết quả cho quyết định tài chính khi chưa kiểm chứng nguồn và quy trình duyệt.
 # agentic-data
+
+Khảo sát PDF trước khi xây dựng parser: `python -m app.cli inspect-pdf data/raw/HPG-2024-annual.pdf`. Kết quả chỉ chỉ ra trang có text và tiêu đề có thể liên quan, chưa nạp hay trích số từ PDF. Xem [danh mục nguồn](docs/SOURCES.md).

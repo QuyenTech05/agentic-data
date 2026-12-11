@@ -6,6 +6,7 @@ from pathlib import Path
 import psycopg
 
 from app.db import connect, initialize
+from app.ingest.inspect_pdf import inspect_pdf
 from app.ingest.pipeline import ingest
 from app.ingest.review import approve as approve_fact
 from app.query.parse_question import parse_question
@@ -17,6 +18,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("ingest").add_argument("file", type=Path)
     sub.add_parser("review")
+    sub.add_parser("inspect-pdf").add_argument("file", type=Path)
     approve = sub.add_parser("approve")
     approve.add_argument("id", type=int)
     approve.add_argument("--reviewer", required=True)
@@ -24,6 +26,9 @@ def main():
     sub.add_parser("ask").add_argument("question")
     args = parser.parse_args()
     try:
+        if args.command == "inspect-pdf":
+            print(inspect_pdf(args.file).model_dump_json(indent=2))
+            return 0
         question = parse_question(args.question) if args.command == "ask" else None
         with connect() as conn:
             initialize(conn)

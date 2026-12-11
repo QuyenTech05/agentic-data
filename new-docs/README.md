@@ -51,7 +51,7 @@ Năm chỉ tiêu được đề xuất mới trong bộ docs (chưa xác nhận 
 ## 5. Definition of Ready (trước khi bắt đầu build)
 
 - [ ] Xác nhận MVP, persona và 5 chỉ tiêu (D-01–D-05).
-- [ ] Chọn một người chịu trách nhiệm nghiệp vụ tài chính/duyệt ground truth (có thể là chính chủ dự án giai đoạn demo).
+- [x] Chủ dự án tự duyệt nghiệp vụ tài chính M0 và xác nhận ngữ nghĩa catalog cùng ground truth tổng hợp ngày 2026-12-12. [Biên bản M0](docs/M0-FINAL-REVIEW.md#exit-checklist).
 - [ ] Chốt quy tắc nguồn, phạm vi, đơn vị, số âm, phiên bản báo cáo và tiêu chí từ chối.
 - [ ] Kiểm tra repository cũ nếu có: schema, parser, test, giấy phép, migration và reusable components. Không xóa/viết lại trước khi review.
 - [ ] M0: xác nhận catalog, chính sách phân quyền local và ground truth tổng hợp độc lập.

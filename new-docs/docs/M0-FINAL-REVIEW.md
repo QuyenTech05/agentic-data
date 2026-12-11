@@ -20,8 +20,8 @@ Reviewed draft PR #2 against the accepted M0 plan, BRD, PRD, HLD, Pipeline, and 
 - [x] Synthetic ground truth and manifest validation are reproducible. No real-report evaluation claim is made.
 - [x] Production ingestion, OCR, LLM integration, RAG, and financial lookup remain outside M0.
 - [x] Legacy documentation deletions are excluded from the hardening commit.
-- [ ] The accepted M0 plan calls for a named finance reviewer and catalog semantics confirmation before gold approval. No evidence of that sign-off was found in the PR.
+- [x] The project owner acted as the M0 finance reviewer and confirmed the catalog semantics and independently authored synthetic ground truth in the project conversation on 2026-12-12. This approval applies to M0 fixtures.
 
 Run `make check` and `make check-edi`. The [PR checks](https://github.com/QuyenTech05/agentic-data/pull/2/checks) record clean-checkout CI. Verify usage rights and lock the company-disjoint real-report holdout before parser tuning. Freeze the scoring configuration and pipeline before scored M5 evaluation.
 
-**Merge recommendation.** The technical hardening is ready for review. Keep PR #2 in draft until the finance reviewer and catalog sign-off are recorded.
+**Merge recommendation.** PR #2 is ready to merge after CI passes on the latest revision. The project owner has confirmed the remaining finance sign-off. The manifest and holdout remain gates before parser tuning.

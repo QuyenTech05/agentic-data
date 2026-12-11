@@ -1,0 +1,23 @@
+# Trợ lý báo cáo tài chính — nền tảng MVP
+
+Bản triển khai ban đầu nhận CSV/XLSX theo hợp đồng trong `docs/DATA_CONTRACTS.md`, đưa các dòng vào hàng đợi duyệt PostgreSQL và trả lời câu hỏi tra cứu tiếng Việt từ dữ liệu đã duyệt. Đây chưa phải parser báo cáo tài chính bất kỳ hay Text-to-SQL; xem `docs/DECISIONS.md` và `docs/EVAL.md` về phạm vi và công việc còn lại.
+
+## Cài đặt
+
+Cần Python 3.10+, Docker Compose. Tại thư mục dự án:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+make up
+make ingest FILE=data/synthetic/example.csv
+make review
+make ask Q='Doanh thu của ABC năm 2025'
+make check
+```
+
+`make review` liệt kê các dòng chờ duyệt. Duyệt một dòng sau khi đối chiếu file nguồn: `python -m app.cli approve ID --reviewer TEN`. Đây là thao tác xác nhận thủ công; số gốc không bị thay đổi. Cần PostgreSQL đang chạy cho ingest, review và ask. `make check` không cần database hay API key.
+
+Các file đầu vào là dữ liệu không tin cậy. Không tải lên dữ liệu nhạy cảm hoặc sử dụng kết quả cho quyết định tài chính khi chưa kiểm chứng nguồn và quy trình duyệt.

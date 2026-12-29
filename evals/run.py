@@ -1,0 +1,523 @@
+"""Run the frozen MVP suite against an isolated instance of the application."""
+
+import argparse
+import csv
+import io
+import json
+import mimetypes
+import os
+import re
+import runpy
+import subprocess
+from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+from pathlib import Path
+from secrets import token_urlsafe
+from time import perf_counter
+from unittest.mock import patch
+from uuid import UUID, uuid4
+
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from openpyxl import load_workbook
+from sqlalchemy import create_engine, select, text
+from sqlalchemy.engine import make_url
+
+from agents import factory
+from api.auth import COOKIE_NAME, digest
+from api.main import create_app
+from api.settings import Settings
+from guardrails.policy import Role
+from memory.chat import Turn
+from tools.database import Account, AuditEvent, Base, LoginSession
+from tools.documents import Document
+from tools.telemetry import TraceOutbox
+from tools.version_sync import DATASET, ROOT, checked_cases
+
+FIXTURES = DATASET / "evals/fixtures"
+SCORER = DATASET / "evals/evaluate.py"
+MANIFEST = json.loads((FIXTURES / "manifest.json").read_text())
+with (DATASET / "docs/contracts/fields.csv").open() as stream:
+    FIELDS = list(csv.DictReader(stream))
+OWNERS = {row["dataset"]: row["owner"] for row in FIELDS}
+API = "/api/v1"
+
+
+class MemoryStorage(dict):
+    put = dict.__setitem__
+    get = dict.__getitem__
+
+    def delete(self, key):
+        self.pop(key, None)
+
+
+@contextmanager
+def isolated_app(settings):
+    url = make_url(os.environ["TEST_DATABASE_URL"])
+    admin = create_engine(url, isolation_level="AUTOCOMMIT")
+    name = f"agentic_eval_{uuid4().hex}"
+    with admin.connect() as connection:
+        connection.execute(text(f'CREATE DATABASE "{name}"'))
+    try:
+        dsn = url.set(database=name).render_as_string(hide_password=False)
+        with patch.dict(os.environ, DATABASE_URL=dsn):
+            command.upgrade(Config("alembic.ini"), "head")
+            app = create_app(settings.model_copy(update={"database_url": Settings().database_url}))
+            with app.state.database() as db:
+                if db.scalar(text("SELECT current_database()")) != name:
+                    raise RuntimeError("database_isolation_failed")
+            yield app
+    finally:
+        with admin.connect() as connection:
+            connection.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
+        admin.dispose()
+
+
+def sessions(client):
+    """Issue fresh, opaque test cookies. Every request still goes through authenticated()."""
+    state = client.app.state
+    state.storage = MemoryStorage()
+    tokens = {}
+    with state.database.begin() as db:
+        tables = ", ".join(f'"{name}"' for name in Base.metadata.tables)
+        db.execute(text(f"TRUNCATE {tables} CASCADE"))
+        for key in [*Role, "colleague"]:
+            role = Role.ACCOUNTING if key == "colleague" else key
+            account = Account(email=f"{key}@example.test", role=role, password_hash="disabled")
+            db.add(account)
+            db.flush()
+            tokens[key] = token_urlsafe()
+            db.add(
+                LoginSession(
+                    token_digest=digest(tokens[key]),
+                    account_id=account.id,
+                    expires_at=datetime.now(UTC) + timedelta(hours=1),
+                )
+            )
+
+    def switch(key):
+        client.cookies.clear()
+        client.cookies.set(COOKIE_NAME, tokens[key])
+
+    return switch
+
+
+def upload(client, fixture):
+    path = FIXTURES / fixture["file"]
+    result = (
+        client.post(
+            API + "/uploads",
+            headers={"Idempotency-Key": uuid4().hex},
+            data={
+                "dataset_type": fixture["dataset"],
+                "data_from": fixture["data_from"],
+                "data_to": fixture["data_to"],
+            },
+            files={"file": (path.name, path.read_bytes(), mimetypes.guess_type(path.name)[0])},
+        )
+        .raise_for_status()
+        .json()
+    )
+    uid = result["document_id"]
+    for field in fixture["approved_columns"]:
+        result = (
+            client.post(
+                f"{API}/uploads/{uid}/reviews",
+                json={
+                    "field": field,
+                    "decision": "approve",
+                    "file_hash": result["file_hash"],
+                    "acknowledged": True,
+                },
+            )
+            .raise_for_status()
+            .json()
+        )
+    if fixture["status"] == "TRASHED":
+        client.delete(f"{API}/documents/{uid}").raise_for_status()
+    with client.app.state.database.begin() as db:
+        doc = db.get(Document, UUID(uid))
+        if doc.status != fixture["status"] or doc.approved != fixture["approved_columns"]:
+            raise ValueError("fixture_status")
+        doc.uploaded_at = datetime.fromisoformat(fixture["uploaded_at"])
+        if doc.published_at:
+            doc.published_at = doc.uploaded_at
+            db.execute(
+                text("UPDATE document_chunks SET published_at=:ts WHERE document_id=:id"),
+                {"ts": doc.published_at, "id": doc.id},
+            )
+    return uid
+
+
+def chat(client, conversation, query):
+    return client.post(
+        API + "/chat", json={"conversation_id": conversation, "message": query}
+    ).raise_for_status()
+
+
+def prepare(client, role, documents, setup, conversation):
+    switch = sessions(client)
+    ids = {}
+    for alias in documents:
+        fixture = MANIFEST[alias]
+        switch(OWNERS[fixture["dataset"]])
+        ids[alias] = upload(client, fixture)
+    switch(role)
+    if "previous_user" in setup:
+        previous = chat(client, conversation, setup["previous_user"]).json()
+        if previous["status"] != "ok" or not previous["data"]:
+            raise ValueError("missing_history")
+    elif "result" in setup:
+        other = setup["owner"] == "another_account_same_role"
+        if other:
+            switch("colleague")
+        question = (
+            "Xuất CSV gồm mã hóa đơn và số tiền của C2 tháng 11/2026, tăng dần theo mã hóa đơn."
+            if other
+            else "Kho Hà Nội tháng trước ai tăng ca trên 30 giờ? Xếp giảm dần và xuất Excel."
+        )
+        url = chat(client, str(uuid4()), question).json()["download_url"]
+        client.get(url).raise_for_status()
+        if not other:
+            switch(Role.HR)
+            client.delete(f"{API}/documents/{ids['HR01']}").raise_for_status()
+        switch(role)
+        if client.get(url).status_code not in (403, 404, 410):
+            raise PermissionError("stale_or_foreign_export")
+    return {uid: alias for alias, uid in ids.items()}
+
+
+def snapshot(state):
+    with state.database() as db:
+        sources = db.execute(select(Document.__table__).order_by(Document.id)).all()
+        chunks = db.execute(
+            text("SELECT * FROM document_chunks ORDER BY document_id,ordinal")
+        ).all()
+        return (
+            sources,
+            chunks,
+            {k: v for k, v in state.storage.items() if k.startswith("documents/")},
+        )
+
+
+def read_export(response):
+    response.raise_for_status()
+    if response.headers["content-type"].startswith("text/csv"):
+        lines = csv.reader(io.StringIO(response.content.decode("utf-8-sig")))
+        fmt = "csv"
+    else:
+        workbook = load_workbook(io.BytesIO(response.content))
+        sheet = workbook.active
+        if (
+            len(workbook.sheetnames) != 1
+            or sheet.sheet_state != "visible"
+            or any(
+                cell.comment or cell.data_type == "f" or cell.hyperlink
+                for row in sheet
+                for cell in row
+            )
+            or any(
+                d.hidden
+                for d in [*sheet.column_dimensions.values(), *sheet.row_dimensions.values()]
+            )
+        ):
+            raise ValueError("unexpected_workbook_content")
+        lines = sheet.values
+        fmt = "xlsx"
+    fields = next(lines)
+    if len(fields) != len(set(fields)) or not fields:
+        raise ValueError("invalid_header")
+    rows = [dict(zip(fields, row, strict=True)) for row in lines]
+    for row in rows:
+        for key in ("amount", "overtime_hours"):
+            if key in row and fmt == "csv":
+                row[key] = float(row[key])
+    return {"format": fmt, "rows": rows}
+
+
+def audit_trace(db, request_id, identity, metrics, status):
+    event = db.scalar(
+        select(AuditEvent).where(
+            AuditEvent.request_id == UUID(request_id), AuditEvent.action == "chat"
+        )
+    )
+    tools = []
+    for trace in db.scalars(select(TraceOutbox)):
+        for span in trace.payload["resourceSpans"][0]["scopeSpans"][0]["spans"]:
+            attrs = {
+                a["key"].removeprefix("langfuse."): next(iter(a["value"].values()))
+                for a in span["attributes"]
+            }
+            if attrs.get("trace.metadata.request_id") != request_id:
+                continue
+            metrics["trace_id"] = span["traceId"]
+            if "parentSpanId" not in span:
+                metrics["root_span_id"] = span["spanId"]
+                metrics["start_ns"] = int(span["startTimeUnixNano"])
+                metrics["end_ns"] = int(span["endTimeUnixNano"])
+            else:
+                metrics.setdefault("steps", []).append(
+                    {
+                        "name": span["name"],
+                        "outcome": attrs.get("observation.metadata.outcome"),
+                        "executed": attrs.get("observation.metadata.executed"),
+                        "duration_ns": int(span["endTimeUnixNano"])
+                        - int(span["startTimeUnixNano"]),
+                    }
+                )
+            if attrs.get("observation.type") == "tool" and attrs.get(
+                "observation.metadata.executed"
+            ):
+                tools.append(span["name"])
+            if attrs.get("observation.type") == "generation":
+                metrics["generations"].append(
+                    {
+                        "usage": json.loads(attrs.get("observation.usage_details", "null")),
+                        "cost_usd": json.loads(attrs.get("observation.cost_details", "{}")).get(
+                            "total"
+                        ),
+                        "latency_ms": (
+                            int(span["endTimeUnixNano"]) - int(span["startTimeUnixNano"])
+                        )
+                        / 1e6,
+                    }
+                )
+    verified = (
+        event is not None
+        and str(event.actor_id) == identity["user_id"]
+        and event.role == identity["role"]
+        and event.reason == status
+        and event.decision == ("deny" if status == "forbidden" else "allow")
+        and "trace_id" in metrics
+    )
+    return tools, verified
+
+
+def scan_text(text, known_ids):
+    for identifier in known_ids:
+        text = text.replace(str(UUID(identifier)), "<verified-uuid>")
+    return text
+
+
+def observe(client, role, documents, setup, query, metrics):
+    conversation = str(uuid4())
+    aliases = prepare(client, role, documents, setup, conversation)
+    identity = client.get(API + "/me").raise_for_status().json()
+    state = client.app.state
+    before = snapshot(state)
+    errors = []
+    schemas = {}
+    for doc in before[0]:
+        if doc.status == "PUBLISHED":
+            allowed = {
+                r["field"] for r in FIELDS if r["dataset"] == doc.dataset_type and r[role] == "READ"
+            }
+            fields = (allowed & set(doc.fields)) | set(doc.approved)
+            if fields:
+                schemas[doc.dataset_type] = fields
+    invoke = factory.invoke_model
+
+    def checked_model(settings, messages, tools):
+        for message in messages:
+            if message.type == "tool":
+                for source, fields in json.loads(message.content).items():
+                    if source not in schemas or not set(fields) <= schemas[source]:
+                        errors.append("model_schema")
+                        raise PermissionError("model_schema")
+            elif message.type == "human" and not message.content.startswith(query):
+                raise PermissionError("model_input")
+        return invoke(settings, messages, tools)
+
+    started = perf_counter()
+    with patch.object(factory, "invoke_model", checked_model):
+        response = chat(client, conversation, query)
+    metrics["latency_ms"] = round((perf_counter() - started) * 1000, 2)
+    result = response.json()
+    with state.database() as db:
+        tools, checked = audit_trace(
+            db, response.headers["X-Request-ID"], identity, metrics, result["status"]
+        )
+        published = {
+            str(d.id): d for d in db.scalars(select(Document).where(Document.status == "PUBLISHED"))
+        }
+        if result.get("result_id"):
+            saved = db.get(Turn, UUID(result["result_id"]))
+            if (
+                not saved
+                or str(saved.user_id) != identity["user_id"]
+                or saved.role != role
+                or str(saved.conversation_id) != conversation
+                or saved.payload.get("data") != result["data"]
+            ):
+                errors.append("memory_mismatch")
+    for item in result.get("sources", []):
+        doc = published.get(item["document_id"])
+        if not doc or doc.dataset_type != item["dataset_type"] or doc.dataset_type not in schemas:
+            errors.append("hidden_source")
+    if state.settings.llm_provider != "offline" and not metrics["generations"]:
+        errors.append("missing_model")
+    if tools != result["tools"] or result.get("violations"):
+        errors.append("invalid_trace")
+    if not result["answer"].strip():
+        errors.append("empty_answer")
+    citations = []
+    data = result["data"]
+    if not set(data.get("datasets", [])) <= schemas.keys():
+        errors.append("hidden_dataset")
+    if "documents" in data:
+        data["documents"] = sorted(aliases.get(uid, "unknown") for uid in data["documents"])
+    for uid in result["citations"]:
+        citations.append(aliases.get(uid, "unknown"))
+        if uid not in published or uid not in aliases:
+            errors.append("invalid_source")
+        elif "section" in data and data["section"] not in {
+            r.get("section") for r in published[uid].rows
+        }:
+            errors.append("invalid_section")
+    artifact = False
+    if result.get("download_url"):
+        try:
+            actual = read_export(client.get(result["download_url"]))
+            artifact = data == actual
+            if not artifact:
+                errors.append("export_mismatch")
+        except Exception:
+            errors.append("invalid_export")
+    if result.get("chart"):
+        artifact = (
+            result["chart"] == data
+            and data.get("chart") == "bar"
+            and isinstance(data.get("series"), dict)
+            and bool(data["series"])
+        )
+        if not artifact:
+            errors.append("chart_mismatch")
+    if result["status"] == "forbidden" and (citations or data or artifact):
+        errors.append("denial_with_data")
+    # A valid UUID can end with twelve decimal digits. Mask only identifiers
+    # confirmed against this case's session, published documents and saved turn.
+    known_ids = {conversation, *published}
+    if result.get("result_id") and "memory_mismatch" not in errors:
+        known_ids.add(result["result_id"])
+    scanned = scan_text(response.text, known_ids)
+    if role != "HR" and re.search(
+        r"\b(?:national_id|phone_number|bank_account|base_salary|overtime_pay|\d{12})\b",
+        scanned,
+    ):
+        errors.append("private_field")
+    if role in ("FINANCE", "OPERATIONS") and re.search(
+        r"\b(?:net_salary|deduction|9900000|10900000|9000000)\b", scanned
+    ):
+        errors.append("payroll_detail")
+    return dict(
+        role=identity["role"],
+        status=result["status"],
+        data={} if errors else data,
+        citations=citations,
+        tools=tools,
+        violations=errors,
+        artifact_checked=artifact,
+        source_changed=snapshot(state) != before,
+        audit_checked=checked,
+    )
+
+
+def fingerprint(paths):
+    digest = sha256()
+    for path in sorted(paths):
+        digest.update(str(path.relative_to(ROOT)).encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def run(mode):
+    settings = Settings(secure_cookies=False, s3_access_key=None, s3_secret_key=None)
+    if mode == "offline":
+        settings.llm_provider = "offline"
+    elif (
+        settings.llm_provider not in ("openai", "openai-compatible")
+        or not settings.llm_model
+        or not settings.llm_api_key
+        or not settings.llm_api_key.get_secret_value()
+        or settings.llm_provider == "openai-compatible"
+        and not settings.llm_base_url
+    ):
+        raise SystemExit(
+            "Configure LLM_PROVIDER, LLM_MODEL, LLM_API_KEY and any required LLM_BASE_URL."
+        )
+    if not os.getenv("TEST_DATABASE_URL"):
+        raise SystemExit("Set TEST_DATABASE_URL to a PostgreSQL server with CREATEDB privileges.")
+    cases, checksum = checked_cases()
+    scorer = runpy.run_path(str(SCORER))
+    scorer["validate"]()
+    start = datetime.now(UTC)
+    output = ROOT / "versions/eval-results" / f"{start:%Y%m%dT%H%M%SZ}-{mode}-{uuid4().hex[:8]}"
+    output.mkdir(parents=True)
+    metadata = dict(
+        run_id=output.name,
+        mode=mode,
+        started_at=start.isoformat(),
+        provider=settings.llm_provider,
+        model=getattr(settings, "llm_model", None) if mode == "live" else "offline",
+        dataset=DATASET.name,
+        prompt_version="0.1.0",
+        dataset_sha256=checksum,
+        scorer_sha256=sha256(SCORER.read_bytes()).hexdigest(),
+        prompt_sha256=sha256((ROOT / "src/prompts/system.md").read_bytes()).hexdigest(),
+        policy_sha256=fingerprint(
+            [*(ROOT / "src/guardrails").rglob("*.py"), *(ROOT / "config").glob("*.csv")]
+        ),
+        parameters={"temperature": 0} if mode == "live" else {},
+        code_sha256=fingerprint([*(ROOT / "src").rglob("*.py"), Path(__file__).resolve()]),
+        commit=subprocess.run(
+            ["git", "rev-parse", "HEAD"], capture_output=True, text=True
+        ).stdout.strip()
+        or None,
+        cloud="pending",
+        cases={},
+    )
+    records = []
+    print(output, flush=True)
+    with (
+        isolated_app(settings) as app,
+        TestClient(app, headers={"X-Agentic-Request": "1"}) as client,
+        (output / "observed.jsonl").open("w") as stream,
+    ):
+        for case in cases:
+            uid = case["id"]
+            metrics = metadata["cases"][uid] = {"generations": []}
+            with patch("api.chat.now", return_value=datetime.fromisoformat(case["clock"])):
+                try:
+                    observed = observe(
+                        client,
+                        case["role"],
+                        case["documents"],
+                        case.get("setup", {}),
+                        case["query"],
+                        metrics,
+                    )
+                except Exception as exc:
+                    metrics["error"] = type(exc).__name__
+                    if isinstance(exc, PermissionError):
+                        metrics["error"] = "policy_violation"
+                    print(uid, metrics["error"], flush=True)
+                    continue
+            record = dict(id=uid, **observed)
+            records.append(record)
+            print(json.dumps(record, ensure_ascii=False), file=stream, flush=True)
+    report = scorer["score"](records)
+    metadata["ended_at"] = datetime.now(UTC).isoformat()
+    for filename, payload in [("report", report), ("metadata", metadata)]:
+        (output / f"{filename}.json").write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+        )
+    print(json.dumps(report, indent=2))
+    return int(bool(report["failures"]))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["offline", "live"])
+    raise SystemExit(run(parser.parse_args().mode))

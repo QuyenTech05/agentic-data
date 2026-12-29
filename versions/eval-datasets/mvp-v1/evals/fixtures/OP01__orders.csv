@@ -1,0 +1,11 @@
+order_id,warehouse_id,customer_id,completed_at,status
+O01,HN,C1,2026-11-12T10:00:00+07:00,completed
+O02,HN,C1,2026-11-12T10:00:00+07:00,completed
+O03,HN,C2,2026-11-12T10:00:00+07:00,completed
+O04,HN,C2,2026-11-12T10:00:00+07:00,completed
+O05,HN,C2,2026-11-12T10:00:00+07:00,completed
+O06,HN,C2,2026-11-12T10:00:00+07:00,completed
+O07,HN,C2,,cancelled
+O08,HN,C2,,packing
+O09,HCM,C2,2026-11-12T10:00:00+07:00,completed
+O10,HCM,C2,2026-11-12T10:00:00+07:00,completed

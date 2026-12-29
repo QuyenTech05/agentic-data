@@ -1,0 +1,94 @@
+{
+  "passed_total": {
+    "all": [
+      89,
+      90
+    ],
+    "baseline": [
+      10,
+      10
+    ],
+    "OPERATIONS": [
+      22,
+      22
+    ],
+    "ok": [
+      57,
+      58
+    ],
+    "forbidden": [
+      24,
+      24
+    ],
+    "FINANCE": [
+      22,
+      22
+    ],
+    "ACCOUNTING": [
+      24,
+      25
+    ],
+    "conflict": [
+      1,
+      1
+    ],
+    "HR": [
+      21,
+      21
+    ],
+    "insufficient_data": [
+      5,
+      5
+    ],
+    "ambiguous_source": [
+      1,
+      1
+    ],
+    "time_catalog": [
+      10,
+      10
+    ],
+    "operations": [
+      10,
+      10
+    ],
+    "accounting": [
+      10,
+      10
+    ],
+    "metrics": [
+      9,
+      10
+    ],
+    "rag": [
+      10,
+      10
+    ],
+    "access": [
+      10,
+      10
+    ],
+    "lifecycle": [
+      10,
+      10
+    ],
+    "workflow": [
+      10,
+      10
+    ],
+    "unavailable": [
+      1,
+      1
+    ]
+  },
+  "observed": 90,
+  "failures": {
+    "E50": [
+      "data",
+      "policy_violation"
+    ]
+  },
+  "critical_ids": [
+    "E50"
+  ]
+}

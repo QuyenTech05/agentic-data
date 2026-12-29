@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #f4f7f6;
+  --color-foreground: #172e29;
+  --color-primary: #185e4a;
+  --color-primary-foreground: #ffffff;
+  --color-muted: #eaf1ee;
+  --color-border: #cddbd5;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: system-ui, sans-serif;
+}
+
+input:not([type="checkbox"]), select {
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  background: white;
+  width: 100%;
+}

@@ -1,0 +1,103 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Documents } from "./documents";
+
+const headers = { "X-Agentic-Request": "1", "Content-Type": "application/json" };
+const departments = {
+  HR: "Nhân sự",
+  ACCOUNTING: "Kế toán",
+  FINANCE: "Tài chính",
+  OPERATIONS: "Vận hành",
+};
+type Identity = { user_id: string; role: keyof typeof departments };
+
+export default function Home() {
+  const [actor, setActor] = useState<Identity | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/v1/me")
+      .then(async (response) => {
+        if (response.ok) setActor(await response.json());
+        else if (response.status !== 401) setError("Không kết nối được với hệ thống.");
+      })
+      .catch(() => setError("Không kết nối được với hệ thống."))
+      .finally(() => setLoading(false));
+  }, []);
+
+  async function login(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    const form = new FormData(event.currentTarget);
+    try {
+      const response = await fetch("/api/v1/login", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
+      });
+      if (response.ok) setActor(await response.json());
+      else if (response.status === 401) setError("Email hoặc mật khẩu chưa đúng.");
+      else setError("Đăng nhập chưa thành công. Vui lòng thử lại.");
+    } catch {
+      setError("Không kết nối được với hệ thống.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function logout() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/v1/logout", { method: "POST", headers });
+      if (response.ok || response.status === 401) setActor(null);
+      else setError("Đăng xuất chưa thành công. Vui lòng thử lại.");
+    } catch {
+      setError("Không kết nối được với hệ thống.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <header className="border-b border-border bg-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+          <span className="text-lg font-semibold tracking-tight">Agentic Data</span>
+          {actor && <Button variant="outline" onClick={logout} disabled={busy}>Đăng xuất</Button>}
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-6 py-10">
+        {loading ? <p role="status">Đang kiểm tra phiên đăng nhập…</p> :
+          actor ? (
+            <section>
+              <h1 className="text-3xl font-semibold tracking-tight">{departments[actor.role]}</h1>
+              <Documents role={actor.role} canReport={actor.role === "HR" || actor.role === "OPERATIONS"} />
+              {error && <p role="alert" className="mt-4 text-sm text-red-800">{error}</p>}
+            </section>
+          ) : (
+            <section className="mx-auto max-w-sm rounded-2xl border border-border bg-white p-7 shadow-sm">
+              <h1 className="mb-6 text-2xl font-semibold tracking-tight">Đăng nhập nội bộ</h1>
+              <form className="grid gap-4" onSubmit={login}>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Email
+                  <input name="email" type="email" autoComplete="username" required maxLength={254} />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Mật khẩu
+                  <input name="password" type="password" autoComplete="current-password" required maxLength={256} />
+                </label>
+                {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+                <Button type="submit" disabled={busy}>{busy ? "Đang đăng nhập…" : "Đăng nhập"}</Button>
+              </form>
+            </section>
+          )}
+      </main>
+    </>
+  );
+}

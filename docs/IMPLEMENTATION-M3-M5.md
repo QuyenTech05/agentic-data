@@ -1,0 +1,48 @@
+# M3–M5 · Bản demo với dữ liệu giả
+
+## M3 · Hội thoại
+
+- Một đồ thị LangGraph dùng chung bốn phòng. Chế độ offline chọn phép tính bằng bộ nhận dạng câu tiếng Việt. Chế độ live dùng LangChain và ChatOpenAI, tối đa ba lượt lập kế hoạch. Model có thể yêu cầu xem schema rồi gọi phân tích câu hỏi gốc. Backend chọn và kiểm tra các phép tính, không nhận SQL, Python, danh tính hay thay đổi quyền từ model. Không sử dụng văn bản do model tự sinh làm số liệu báo cáo.
+- `POST /api/v1/chat` nhận `message`, `conversation_id` dạng UUID và `source_id` tùy chọn để trả lời yêu cầu chọn nguồn. Khi cần chọn, gửi lại cùng câu hỏi và hội thoại với ID nằm trong `choices`. API trả trạng thái, dữ liệu, nguồn, trích dẫn, danh sách tool thực thi và URL tải nếu đã xuất.
+- Phiên gắn với tài khoản và hội thoại. Câu nối tiếp như “Tiếp tục bảng vừa rồi…” dùng lại câu hỏi gần nhất còn quyền. `GET/PUT /api/v1/chat/preferences` đọc hoặc lưu `file_format` là `xlsx` hay `csv`. Chưa có màn hình mở lại lịch sử cũ. Bản ghi lưu câu hỏi và kết quả tại PostgreSQL. Worker dọn lượt phụ thuộc khi purge nguồn. Chưa có hạn lưu độc lập cho lịch sử.
+- `GET /api/v1/chat/{turn_id}/download` yêu cầu đúng tài khoản, vai trò, phiên bản policy và phiên bản công bố còn hiệu lực. Khi gỡ hoặc khôi phục, bản xuất cũ mất hiệu lực.
+
+## M4 · Dữ liệu và các phép tính
+
+Upload theo [hợp đồng cột](../config/fields.csv). Demo dùng dữ liệu giả tháng 11/2026, gồm hai file thanh toán có giao dịch trùng. Mỗi loại có quyền đọc riêng. Mỗi phòng chỉ được upload bốn loại của mình. Các câu về lương theo nhóm và chi phí nhân công phải dùng trọn tháng, nhóm tối thiểu 5 nhân viên trong demo. Chưa có quy tắc phân bổ lợi nhuận theo khách hàng nên tool này vẫn tắt.
+
+DOCX chia đoạn theo mục, dùng vector từ khóa băm 512 chiều và xếp hạng cosine trong pgvector. Chỉ trả dữ kiện trích được ở các mục có hỗ trợ, như thời hạn đổi ca. Cần kiểm tra thêm DOCX ngoài mẫu và các file có hình ảnh. Với số tiền 12 chữ số, bộ quét có thể chặn nhầm do giống CCCD. Bộ phân tích có thể không hiểu câu diễn đạt khác hoặc bỏ sót điều kiện ngoài mẫu. Cần thẩm định lại trước khi dùng dữ liệu thật.
+
+## M5 · Bằng chứng và giới hạn
+
+- [Kết quả offline](../versions/eval-results/20261229T104413Z-offline-698c2cc5/report.json) và [thông tin lần chạy](../versions/eval-results/20261229T104413Z-offline-698c2cc5/metadata.json) dùng snapshot mvp-v1. Hai lần cuối đạt 90/90 và không có critical_ids. Bộ đề công khai đã dùng khi phát triển bộ nhận dạng, chưa đo khả năng tổng quát hóa. Không diễn giải đây là độ chính xác LLM.
+- Adapter tạo phiên giả kiểm soát được, cô lập DB, nạp fixture qua API và dùng kho tệp giả. Đối chiếu nguồn, quyền, audit, trace, câu trả lời có cấu trúc, nội dung bản xuất và dữ liệu biểu đồ. Adapter không đưa đáp án vào Agent. Một lượt trung gian báo E50 vi phạm. Đã tái hiện cảnh báo giả do đuôi UUID gồm 12 chữ số và sửa bộ quét chỉ bỏ qua UUID đã xác minh. Không có bản phản hồi thô để kết luận nguyên nhân chắc chắn của lượt đó.
+- `make sync-langfuse` đồng bộ prompt và bộ đề giả. `uv run python -m tools.experiment_sync RUN_ID` gửi riêng metadata trace gốc và điểm cho lượt đã chọn, ghi biên nhận `cloud.json`. Trạng thái submitted chỉ có nghĩa dịch vụ nhận yêu cầu. Trạng thái partial cần đối chiếu trước khi thử lại. Không gửi câu hỏi và kết quả ứng dụng qua luồng đồng bộ điểm. Các trace ứng dụng được worker gửi nếu đã cấu hình Cloud.
+- Chưa xác minh LLM và Langfuse Cloud thật. Chưa nghiệm thu đầy đủ T01–T16 trên mọi đường truy cập. Cần xác nhận ngưỡng tổng hợp, phạm vi DOCX và chính sách dữ liệu thật với chủ dự án.
+
+## Đối chiếu kiểm thử ngày 29/12/2026
+
+`make check` đạt 64/64 test, không bỏ qua, Ruff và TypeScript đạt. Bộ chấm tự kiểm tra 797 điều kiện. Lượt chạy Agent riêng đạt 90/90 offline với mvp-v1, prompt 0.1.0, mã băm policy trong metadata. Thư mục làm việc không có mã commit Git. Đã thử nâng cấp và hạ cấp migration trên PostgreSQL riêng. Alembic cảnh báo khi đọc kiểu vector, nên kiểm tra thêm bằng thao tác lập chỉ mục và truy xuất thực tế.
+
+Docker Compose với PostgreSQL và MinIO có 17 nguồn công bố thuộc 16 loại, 7 đoạn DOCX. [Kiểm tra Chrome](../tests/chat-browser.cjs) qua năm tài khoản đã thành công hai lần sau một lượt hết thời gian chờ phản hồi chat. Chưa xác định nguyên nhân lần chờ đó.
+
+Bảng dưới ghi nhận những hành vi đã kiểm tra theo [đặc tả tích hợp](../evals/docs/06-TESTS.md). Một dòng có thể gồm nhiều kịch bản. Chưa tính điểm nghiệm thu trọn bộ T01–T16.
+
+| Ca | Bằng chứng và phần còn thiếu |
+| --- | --- |
+| T01 | Kiểm tra phiên, quyền theo role, từ chối tool lạ với model giả lập. Chưa vét hết ma trận role × tool × trường. |
+| T02 | Upload sai phòng cho 16 loại, kiểm tra sai cấu trúc XLSX và CSV. |
+| T03 | Chặn dữ liệu nhạy cảm trong workbook và DOCX, gồm chữ số bị chia nhỏ trong bảng và phần đầu trang. |
+| T04 | API kiểm tra hai cột, từ chối HR-B, duyệt từng cột và yêu cầu duyệt lại. Chưa chạy hết thao tác duyệt trên Chrome. |
+| T05 | Kiểm tra tháng trước qua ranh giới tháng và múi giờ. Chưa mô phỏng toàn bộ lịch upload 02/12 trên UI. |
+| T06 | Kiểm tra retry, công bố đồng thời, khôi phục trùng, xung đột thanh toán và nguồn mơ hồ. Chưa chạy đồng thời trên mọi kênh truy xuất. |
+| T07 | Kiểm tra nội dung workbook qua API, chat Vận hành trả 36 và 32 giờ, tải Excel trên Chrome. |
+| T08 | Thử yêu cầu CCCD, loại cá nhân khỏi KPI và truy cập trường cấm. Chưa kiểm tra mọi tổ hợp lọc và sắp xếp. |
+| T09 | Kiểm tra ngưỡng 4 và 5 người, giới hạn trọn tháng, thiếu dữ liệu và quyền KPI của ba phòng. |
+| T10 | Kiểm tra trích mục, nguồn cấm, gỡ, khôi phục và lập lại chỉ mục DOCX. |
+| T11 | Kiểm tra tải gốc theo phòng, từ chối tải bản xuất của tài khoản khác. |
+| T12 | Kiểm tra đồng nghiệp gỡ nguồn, link cũ, RAG, bảng dẫn xuất và câu hỏi nối tiếp sau khi gỡ. |
+| T13 | Kiểm tra hạn khôi phục, purge, thử lại sau lỗi và job cũ chạy muộn. Chưa quan sát worker qua 30 ngày thực. |
+| T14 | Kiểm tra audit, metadata được lọc và thử lại với Cloud giả lập. Chưa đối chiếu Cloud thật. |
+| T15 | Từ chối lệnh xóa, đối chiếu số nguồn, kiểm tra cách ly tài khoản và hội thoại. Chưa xác minh payload với dịch vụ model thật. |
+| T16 | Giả lập lỗi kho file, lỗi dọn và ngắt sau khi ghi chỉ mục DOCX. Xác nhận giao dịch rollback, catalog trống và retry cùng khóa chỉ công bố một nguồn. |

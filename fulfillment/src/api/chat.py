@@ -1,0 +1,278 @@
+from base64 import b64decode
+from datetime import datetime
+from typing import Literal
+from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.encoders import jsonable_encoder
+from pydantic import BaseModel, ConfigDict, Field
+
+from api.auth import CurrentActor, Database
+from guardrails.analytics import selection_key
+from guardrails.datasets import visible_fields
+from knowledge.ingestion import XLSX_MIME
+from memory.chat import POLICY, Preference, Turn, previous_turn
+from tools.database import audit
+from tools.documents import published_docs
+from tools.mcp_client import MCPUnavailable
+from tools.telemetry import Trace
+from workflows.chat import run_agent
+
+router = APIRouter()
+
+
+def now():
+    return datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
+
+
+class Question(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    conversation_id: UUID = Field(default_factory=uuid4)
+    source_id: UUID | None = None
+    message: str = Field(min_length=1, max_length=1500)
+
+
+class Options(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    file_format: Literal["csv", "xlsx"]
+
+
+@router.get("/chat/preferences")
+def preference(db: Database, actor: CurrentActor):
+    item = db.get(Preference, actor.user_id)
+    return {"file_format": item.file_format if item else "xlsx"}
+
+
+@router.put("/chat/preferences")
+def update_preference(options: Options, db: Database, actor: CurrentActor):
+    db.merge(Preference(user_id=actor.user_id, file_format=options.file_format))
+    db.commit()
+    return options
+
+
+ANSWERS = {
+    "ok": "Kết quả tra cứu",
+    "forbidden": "Bạn không có quyền thực hiện yêu cầu này.",
+    "conflict": "Dữ liệu mâu thuẫn. Hãy kiểm tra lại nguồn.",
+    "insufficient_data": "Chưa đủ dữ liệu để trả lời.",
+    "ambiguous_source": "Có nhiều nguồn cho cùng kỳ. Bạn muốn dùng nguồn nào?",
+    "invalid_tool_call": "Trợ lý chưa xử lý được yêu cầu. Bạn có thể thử lại.",
+    "unavailable": "Chức năng này chưa khả dụng.",
+}
+
+
+@router.post("/chat")
+def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
+    from knowledge.retrieval import search_documents
+
+    trace = Trace(request.state.request_id, "chat")
+    prior = previous_turn(db, actor, body.conversation_id)
+    versions = {}
+    selections = {}
+
+    def sources(dataset, start, end):
+        selected_id = selections.get(selection_key(dataset, start, end))
+        docs = published_docs(
+            db, [selected_id] if selected_id else None, dataset=dataset, start=start, end=end
+        )
+        for key, doc in docs.items():
+            versions.setdefault(key, doc.published_at.isoformat())
+        return docs.values()
+
+    def search(query, document_ids):
+        return search_documents(db, actor, query, [UUID(str(k)) for k in document_ids])
+
+    query = body.message
+    if body.source_id is not None:
+        selected = str(body.source_id)
+        if (
+            not prior
+            or prior.payload["status"] != "ambiguous_source"
+            or "selection_key" not in prior.payload
+            or prior.payload["query"] != query
+            or selected not in prior.payload["choices"]
+        ):
+            audit(db, request.state.request_id, actor, "chat", "deny", reason="invalid_selection")
+            db.commit()
+            raise HTTPException(404, "not_found")
+        selections.update(prior.payload.get("selections", {}))
+        selections[prior.payload["selection_key"]] = selected
+        versions.update({key: prior.versions[key] for key in selections.values()})
+
+    if "xuất" in query.lower() and not any(x in query.lower() for x in ("csv", "xlsx", "excel")):
+        query += " " + preference(db, actor)["file_format"]
+    try:
+        raw, tools = run_agent(
+            request.app.state.settings,
+            actor,
+            sources,
+            query,
+            now(),
+            prior.payload if prior else None,
+            trace,
+            search,
+            db.commit,
+            request.app.state.mcp,
+        )
+    except Exception as error:
+        db.rollback()
+        reason = "mcp_unavailable" if isinstance(error, MCPUnavailable) else "agent_error"
+        audit(db, request.state.request_id, actor, "chat", "deny", reason=reason)
+        db.add(trace.finish(failed=True))
+        db.commit()
+        raise HTTPException(503, reason) from error
+    result = jsonable_encoder(raw)
+    status = result["status"]
+    data = result.get("data", {}) if status in ("ok", "conflict") else {}
+    refs = {str(k) for k in result.get("sources", [])} | set(result.get("citations", []))
+    if prior and any(
+        word in query.lower() for word in ("tiếp tục", "vừa rồi", "trước đó", "bảng trên")
+    ):
+        refs.update(prior.versions)
+        versions.update(prior.versions)
+    # Avoid locking every document while a model is planning. Check and lock
+    # only the actual dependencies again before persisting or returning data.
+    docs = published_docs(db, refs, lock=True) if refs else {}
+    if (not refs and data.get("rows")) or any(
+        k not in docs or docs[k].published_at.isoformat() != versions.get(k) for k in refs
+    ):
+        audit(db, request.state.request_id, actor, "chat", "deny", reason="stale_source")
+        db.add(trace.finish(failed=True))
+        db.commit()
+        raise HTTPException(409, "stale_source")
+    public = {
+        k
+        for k in refs
+        if visible_fields(docs[k].dataset_type, docs[k].fields, docs[k].approved, actor.role)
+    }
+    response = {
+        "status": status,
+        "data": data,
+        "tools": tools,
+        "conversation_id": body.conversation_id,
+        "answer": result.get("answer") or ANSWERS[status],
+        "citations": [k for k in result.get("citations", []) if k in public],
+        "sources": [
+            {
+                "document_id": k,
+                "dataset_type": docs[k].dataset_type,
+                "data_from": docs[k].data_from,
+                "data_to": docs[k].data_to,
+            }
+            for k in sorted(public)
+        ]
+        if status in ("ok", "ambiguous_source")
+        else [],
+    }
+    turn_id = uuid4()
+    if status == "ambiguous_source":
+        choices = [k for k in result["data"].get("choices", []) if k in public]
+        if choices:
+            response["choices"] = choices
+            db.add(
+                Turn(
+                    id=turn_id,
+                    user_id=actor.user_id,
+                    role=actor.role,
+                    conversation_id=body.conversation_id,
+                    policy=POLICY,
+                    versions={k: docs[k].published_at.isoformat() for k in refs},
+                    payload={
+                        "query": body.message,
+                        "status": status,
+                        "choices": choices,
+                        "selection_key": result["data"]["selection_key"],
+                        "selections": selections,
+                    },
+                )
+            )
+        else:
+            response["answer"] = "Chưa có nguồn thống nhất cho kỳ này. Hãy liên hệ phòng phụ trách."
+    if status == "ok":
+        payload = {"query": query, "status": status, "data": data}
+        if (
+            "export_data" in tools
+            and data.get("format") in ("csv", "xlsx")
+            and data.get("rows")
+            and refs
+        ):
+            payload["export"] = True
+            payload["columns"] = list(data["rows"][0])
+            response["download_url"] = f"/api/v1/chat/{turn_id}/download"
+        if "generate_chart" in tools and data.get("chart"):
+            response["chart"] = data
+        db.add(
+            Turn(
+                id=turn_id,
+                user_id=actor.user_id,
+                role=actor.role,
+                conversation_id=body.conversation_id,
+                policy=POLICY,
+                versions={k: docs[k].published_at.isoformat() for k in refs},
+                payload=payload,
+            )
+        )
+        response["result_id"] = turn_id
+    audit(
+        db,
+        request.state.request_id,
+        actor,
+        "chat",
+        "deny" if status in {"forbidden", "invalid_tool_call"} else "allow",
+        resource_id=turn_id,
+        reason=status,
+    )
+    db.add(trace.finish(failed=status != "ok"))
+    db.commit()
+    return response
+
+
+@router.get("/chat/{turn_id}/download")
+def download(turn_id: UUID, request: Request, db: Database, actor: CurrentActor):
+    turn = db.get(Turn, turn_id)
+    if (
+        not turn
+        or turn.user_id != actor.user_id
+        or not turn.payload.get("export")
+        or not turn.valid(actor, published_docs(db, turn.versions, lock=True))
+    ):
+        audit(db, request.state.request_id, actor, "download_export", "deny", resource_id=turn_id)
+        db.commit()
+        raise HTTPException(404, "not_found")
+    data = turn.payload["data"]
+    fmt = data["format"]
+    rows = data["rows"]
+    try:
+        content = b64decode(
+            request.app.state.mcp.call(
+                actor,
+                "export_data",
+                rows=rows,
+                format=fmt,
+                columns=turn.payload["columns"],
+                render=True,
+            )
+        )
+    except MCPUnavailable as error:
+        audit(
+            db,
+            request.state.request_id,
+            actor,
+            "download_export",
+            "deny",
+            resource_id=turn_id,
+            reason="mcp_unavailable",
+        )
+        db.commit()
+        raise HTTPException(503, "mcp_unavailable") from error
+    audit(db, request.state.request_id, actor, "download_export", "allow", resource_id=turn_id)
+    db.commit()
+    return Response(
+        content,
+        media_type=XLSX_MIME if fmt == "xlsx" else "text/csv",
+        headers={
+            "Content-Disposition": f'attachment; filename="report.{fmt}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

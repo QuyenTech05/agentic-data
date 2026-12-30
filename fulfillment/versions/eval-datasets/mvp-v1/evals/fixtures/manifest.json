@@ -1,0 +1,267 @@
+{
+  "HR01": {
+    "dataset": "HR01",
+    "file": "HR01__employees.xlsx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": [
+      "uniform_size"
+    ]
+  },
+  "HR01-pending": {
+    "dataset": "HR01",
+    "file": "HR01-pending__employees.xlsx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PENDING_REVIEW",
+    "approved_columns": []
+  },
+  "HR01-oct": {
+    "dataset": "HR01",
+    "file": "HR01-oct__employees.xlsx",
+    "data_from": "2026-10-01",
+    "data_to": "2026-10-31",
+    "uploaded_at": "2026-11-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": [
+      "uniform_size"
+    ]
+  },
+  "HR02": {
+    "dataset": "HR02",
+    "file": "HR02__attendance.csv",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "OP03": {
+    "dataset": "OP03",
+    "file": "OP03__productivity.csv",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "OP03-gap": {
+    "dataset": "OP03",
+    "file": "OP03-gap__productivity.csv",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "HR03": {
+    "dataset": "HR03",
+    "file": "HR03__payroll.xlsx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "HR03-small": {
+    "dataset": "HR03",
+    "file": "HR03-small__payroll.xlsx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "HR03-alt": {
+    "dataset": "HR03",
+    "file": "HR03-alt__payroll.xlsx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "HR04": {
+    "dataset": "HR04",
+    "file": "HR04__hr_policy.docx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "HR04-oct": {
+    "dataset": "HR04",
+    "file": "HR04-oct__hr_policy.docx",
+    "data_from": "2026-10-01",
+    "data_to": "2026-10-31",
+    "uploaded_at": "2026-11-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "HR04-trash": {
+    "dataset": "HR04",
+    "file": "HR04-trash__hr_policy.docx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "TRASHED",
+    "approved_columns": []
+  },
+  "AC01": {
+    "dataset": "AC01",
+    "file": "AC01__invoices.xlsx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "AC02-a": {
+    "dataset": "AC02",
+    "file": "AC02-a__payments.csv",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "AC02-b": {
+    "dataset": "AC02",
+    "file": "AC02-b__payments.csv",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "AC02-conflict": {
+    "dataset": "AC02",
+    "file": "AC02-conflict__payments.csv",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "AC02-mixed": {
+    "dataset": "AC02",
+    "file": "AC02-mixed__payments.csv",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "AC02-second": {
+    "dataset": "AC02",
+    "file": "AC02-second__payments.csv",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "AC03": {
+    "dataset": "AC03",
+    "file": "AC03__operating_expenses.xlsx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "AC04": {
+    "dataset": "AC04",
+    "file": "AC04__accounts_receivable.xlsx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "FI01": {
+    "dataset": "FI01",
+    "file": "FI01__department_budget.xlsx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "FI02": {
+    "dataset": "FI02",
+    "file": "FI02__warehouse_budget.xlsx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "FI03": {
+    "dataset": "FI03",
+    "file": "FI03__financial_summary.xlsx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "FI04": {
+    "dataset": "FI04",
+    "file": "FI04__financial_policy.docx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "OP01": {
+    "dataset": "OP01",
+    "file": "OP01__orders.csv",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "OP01-none": {
+    "dataset": "OP01",
+    "file": "OP01-none__orders.csv",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "OP02": {
+    "dataset": "OP02",
+    "file": "OP02__inventory.csv",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "OP02-oct": {
+    "dataset": "OP02",
+    "file": "OP02-oct__inventory.csv",
+    "data_from": "2026-10-01",
+    "data_to": "2026-10-31",
+    "uploaded_at": "2026-11-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  },
+  "OP04": {
+    "dataset": "OP04",
+    "file": "OP04__warehouse_sop.docx",
+    "data_from": "2026-11-01",
+    "data_to": "2026-11-30",
+    "uploaded_at": "2026-12-02T08:00:00+07:00",
+    "status": "PUBLISHED",
+    "approved_columns": []
+  }
+}

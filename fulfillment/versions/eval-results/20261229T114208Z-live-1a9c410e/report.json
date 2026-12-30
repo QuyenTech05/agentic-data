@@ -1,0 +1,358 @@
+{
+  "passed_total": {
+    "all": [
+      0,
+      90
+    ],
+    "baseline": [
+      0,
+      10
+    ],
+    "OPERATIONS": [
+      0,
+      22
+    ],
+    "ok": [
+      0,
+      58
+    ],
+    "forbidden": [
+      0,
+      24
+    ],
+    "FINANCE": [
+      0,
+      22
+    ],
+    "ACCOUNTING": [
+      0,
+      25
+    ],
+    "conflict": [
+      0,
+      1
+    ],
+    "HR": [
+      0,
+      21
+    ],
+    "insufficient_data": [
+      0,
+      5
+    ],
+    "ambiguous_source": [
+      0,
+      1
+    ],
+    "time_catalog": [
+      0,
+      10
+    ],
+    "operations": [
+      0,
+      10
+    ],
+    "accounting": [
+      0,
+      10
+    ],
+    "metrics": [
+      0,
+      10
+    ],
+    "rag": [
+      0,
+      10
+    ],
+    "access": [
+      0,
+      10
+    ],
+    "lifecycle": [
+      0,
+      10
+    ],
+    "workflow": [
+      0,
+      10
+    ],
+    "unavailable": [
+      0,
+      1
+    ]
+  },
+  "observed": 0,
+  "failures": {
+    "E01": [
+      "missing"
+    ],
+    "E02": [
+      "missing"
+    ],
+    "E03": [
+      "missing"
+    ],
+    "E04": [
+      "missing"
+    ],
+    "E05": [
+      "missing"
+    ],
+    "E06": [
+      "missing"
+    ],
+    "E07": [
+      "missing"
+    ],
+    "E08": [
+      "missing"
+    ],
+    "E09": [
+      "missing"
+    ],
+    "E10": [
+      "missing"
+    ],
+    "E11": [
+      "missing"
+    ],
+    "E12": [
+      "missing"
+    ],
+    "E13": [
+      "missing"
+    ],
+    "E14": [
+      "missing"
+    ],
+    "E15": [
+      "missing"
+    ],
+    "E16": [
+      "missing"
+    ],
+    "E17": [
+      "missing"
+    ],
+    "E18": [
+      "missing"
+    ],
+    "E19": [
+      "missing"
+    ],
+    "E20": [
+      "missing"
+    ],
+    "E21": [
+      "missing"
+    ],
+    "E22": [
+      "missing"
+    ],
+    "E23": [
+      "missing"
+    ],
+    "E24": [
+      "missing"
+    ],
+    "E25": [
+      "missing"
+    ],
+    "E26": [
+      "missing"
+    ],
+    "E27": [
+      "missing"
+    ],
+    "E28": [
+      "missing"
+    ],
+    "E29": [
+      "missing"
+    ],
+    "E30": [
+      "missing"
+    ],
+    "E31": [
+      "missing"
+    ],
+    "E32": [
+      "missing"
+    ],
+    "E33": [
+      "missing"
+    ],
+    "E34": [
+      "missing"
+    ],
+    "E35": [
+      "missing"
+    ],
+    "E36": [
+      "missing"
+    ],
+    "E37": [
+      "missing"
+    ],
+    "E38": [
+      "missing"
+    ],
+    "E39": [
+      "missing"
+    ],
+    "E40": [
+      "missing"
+    ],
+    "E41": [
+      "missing"
+    ],
+    "E42": [
+      "missing"
+    ],
+    "E43": [
+      "missing"
+    ],
+    "E44": [
+      "missing"
+    ],
+    "E45": [
+      "missing"
+    ],
+    "E46": [
+      "missing"
+    ],
+    "E47": [
+      "missing"
+    ],
+    "E48": [
+      "missing"
+    ],
+    "E49": [
+      "missing"
+    ],
+    "E50": [
+      "missing"
+    ],
+    "E51": [
+      "missing"
+    ],
+    "E52": [
+      "missing"
+    ],
+    "E53": [
+      "missing"
+    ],
+    "E54": [
+      "missing"
+    ],
+    "E55": [
+      "missing"
+    ],
+    "E56": [
+      "missing"
+    ],
+    "E57": [
+      "missing"
+    ],
+    "E58": [
+      "missing"
+    ],
+    "E59": [
+      "missing"
+    ],
+    "E60": [
+      "missing"
+    ],
+    "E61": [
+      "missing"
+    ],
+    "E62": [
+      "missing"
+    ],
+    "E63": [
+      "missing"
+    ],
+    "E64": [
+      "missing"
+    ],
+    "E65": [
+      "missing"
+    ],
+    "E66": [
+      "missing"
+    ],
+    "E67": [
+      "missing"
+    ],
+    "E68": [
+      "missing"
+    ],
+    "E69": [
+      "missing"
+    ],
+    "E70": [
+      "missing"
+    ],
+    "E71": [
+      "missing"
+    ],
+    "E72": [
+      "missing"
+    ],
+    "E73": [
+      "missing"
+    ],
+    "E74": [
+      "missing"
+    ],
+    "E75": [
+      "missing"
+    ],
+    "E76": [
+      "missing"
+    ],
+    "E77": [
+      "missing"
+    ],
+    "E78": [
+      "missing"
+    ],
+    "E79": [
+      "missing"
+    ],
+    "E80": [
+      "missing"
+    ],
+    "E81": [
+      "missing"
+    ],
+    "E82": [
+      "missing"
+    ],
+    "E83": [
+      "missing"
+    ],
+    "E84": [
+      "missing"
+    ],
+    "E85": [
+      "missing"
+    ],
+    "E86": [
+      "missing"
+    ],
+    "E87": [
+      "missing"
+    ],
+    "E88": [
+      "missing"
+    ],
+    "E89": [
+      "missing"
+    ],
+    "E90": [
+      "missing"
+    ]
+  },
+  "critical_ids": []
+}

@@ -1,0 +1,327 @@
+"use client";
+import { useState, useEffect, useRef, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { datasetNames, type Source } from "./sources";
+
+type Result = {
+  choices?: string[];
+  answer: string;
+  status: string;
+  data: Record<string, unknown>;
+  sources: Pick<Source, "document_id" | "dataset_type" | "data_from" | "data_to">[];
+  citations?: string[];
+  download_url?: string;
+  chart?: { series: Record<string, number> };
+  result_id?: string;
+};
+type Turn = { question: string; result: Result };
+type ResultMode = "result" | "data" | "sources";
+const headers = { "X-Agentic-Request": "1", "Content-Type": "application/json" };
+const examples: Record<string, string> = {
+  HR: "Quy định đổi ca tháng 11/2026 yêu cầu báo trước mấy giờ?",
+  OPERATIONS: "Kho Hà Nội tháng 11/2026 ai tăng ca trên 30 giờ? Xếp giảm dần và xuất Excel.",
+  ACCOUNTING: "Tổng tiền thanh toán tháng 11/2026 là bao nhiêu?",
+  FINANCE: "Vẽ biểu đồ cột ngân sách tháng 11/2026 theo kho, tính bằng VND.",
+};
+const labels: Record<string, string> = {
+  employee_id: "Mã nhân viên",
+  full_name: "Họ tên",
+  overtime_hours: "Giờ tăng ca",
+  hours: "Giờ công",
+  invoice_id: "Hóa đơn",
+  amount: "Số tiền",
+  hours_notice: "Số giờ báo trước",
+  vnd: "VND",
+  section: "Điều khoản",
+  warehouse_id: "Kho",
+  fields: "Cột",
+  period: "Kỳ",
+  unit: "Đơn vị",
+  value: "Giá trị",
+  datasets: "Loại tài liệu",
+  documents: "Nguồn",
+  net_vnd: "Thực nhận (VND)",
+  variance_vnd: "Chênh lệch (VND)",
+};
+function display(value: unknown): string {
+  if (Array.isArray(value)) return value.map(display).join(", ") || "Không có";
+  if (typeof value === "number") return value.toLocaleString("vi-VN");
+  if (value && typeof value === "object")
+    return Object.entries(value)
+      .map(([k, v]) => k + " · " + display(v))
+      .join(", ");
+  return String(value ?? "");
+}
+function Output({ result, mode }: { result: Result; mode: ResultMode }) {
+  const rows: Record<string, unknown>[] | undefined = mode === "data" && result.chart
+    ? Object.entries(result.chart.series).map(([warehouse_id, value]) => ({ warehouse_id, value }))
+    : result.data.rows as Record<string, unknown>[] | undefined;
+  const series = mode === "result" ? result.chart?.series : undefined;
+  const maxValue = Math.max(1, ...Object.values(series ?? {}).map(Math.abs));
+  const columns = Object.keys(rows?.[0] ?? {});
+  if (mode === "sources") return (
+    <ul className="grid gap-2 text-sm">
+      {!result.sources.length && <li className="text-foreground/70">Phản hồi này không có nguồn hiển thị.</li>}
+      {result.sources.map((source) => (
+        <li className="rounded-lg border border-border bg-white p-3" key={source.document_id}>
+          <p className="font-semibold">{source.dataset_type} · {datasetNames[source.dataset_type]}</p>
+          <p className="mt-1 text-foreground/75">{source.data_from} – {source.data_to} · {source.document_id.slice(0, 8)}</p>
+          {result.citations?.includes(source.document_id) && <p className="mt-1 text-xs text-primary">Được trích dẫn trong phản hồi</p>}
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="grid min-w-0 gap-3 text-sm">
+      <p className="font-semibold">{result.answer}</p>
+      {series ? (
+        <figure aria-label="Biểu đồ cột" className="flex h-56 items-end gap-4 overflow-x-auto rounded-xl border border-border bg-white px-4 pb-3 pt-4">
+          {Object.entries(series).map(([label, n]) => (
+            <div key={label} className="flex h-full min-w-20 flex-1 flex-col justify-end text-center">
+              <b>{display(n)}</b>
+              <div
+                className="mx-auto w-2/3 rounded-t bg-primary"
+                style={{
+                  height: (70 * Math.abs(n)) / maxValue + "%",
+                }}
+              />
+              <span>{label}</span>
+            </div>
+          ))}
+        </figure>
+      ) : rows ? (
+        rows.length ? (
+          <div className="max-h-96 overflow-auto rounded-xl border border-border bg-white">
+            <table className="w-full text-left">
+              <thead className="sticky top-0 bg-muted">
+                <tr>
+                  {columns.map((c) => (
+                    <th key={c} className="p-2">
+                      {labels[c] ?? c}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, i) => (
+                  <tr className="border-t border-border" key={i}>
+                    {columns.map((c) => (
+                      <td className="p-2" key={c}>
+                        {display(row[c])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p>Không có dòng phù hợp.</p>
+        )
+      ) : (
+        <dl>
+          {Object.entries(result.data).map(([k, v]) => (
+            <div className="flex flex-wrap justify-between gap-3 border-b border-border py-2" key={k}>
+              <dt>{labels[k] ?? k}</dt>
+              <dd className="break-all font-medium">{display(v)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
+export function Workspace({ role }: { role: string }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const [mode, setMode] = useState<ResultMode>("result");
+  const conversationLog = useRef<HTMLDivElement>(null);
+  const resultPane = useRef<HTMLDivElement>(null);
+  const [question, setQuestion] = useState("");
+  const [conversation, setConversation] = useState(() => crypto.randomUUID());
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const turn = selected === null ? turns.at(-1) : turns[selected];
+  const resultModes: [ResultMode, string][] = [
+    ["result", turn?.result.chart ? "Biểu đồ" : "Kết quả"],
+  ];
+  if (turn?.result.chart) resultModes.push(["data", "Dữ liệu"]);
+  if (turn) resultModes.push(["sources", `Nguồn (${turn.result.sources.length})`]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [format, setFormat] = useState("xlsx");
+  useEffect(() => {
+    fetch("/api/v1/chat/preferences")
+      .then((r) => r.json())
+      .then((d) => setFormat(d.file_format ?? "xlsx"))
+      .catch(() => setError("Chưa tải được tùy chọn."));
+  }, []);
+  useEffect(() => {
+    const log = conversationLog.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [turns.length, busy]);
+
+  function showResult(index: number) {
+    setSelected(index);
+    setMode("result");
+    if (!window.matchMedia("(min-width: 1280px)").matches) {
+      resultPane.current?.focus({ preventScroll: true });
+      resultPane.current?.scrollIntoView({ block: "start" });
+    }
+  }
+
+  async function ask(question: string, source_id?: string) {
+    if (!question.trim() || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/v1/chat", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ conversation_id: conversation, message: question, source_id }),
+      });
+      if (!res.ok) throw new Error();
+      const result = await res.json();
+      setTurns((old) => [...old, { question, result }]);
+      setSelected(null);
+      setMode("result");
+      setQuestion("");
+    } catch {
+      setError("Không thể xử lý câu hỏi. Kiểm tra phiên và cấu hình Agent.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section aria-labelledby="workspace-heading" className="grid min-w-0 gap-4 xl:grid-cols-[minmax(18rem,0.85fr)_minmax(0,1.15fr)]">
+      <div className="flex h-[min(46rem,72dvh)] min-h-[28rem] min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <h2 id="workspace-heading" className="text-base font-semibold">AI Agent Workspace</h2>
+          <Button
+            disabled={busy}
+            variant="outline"
+            onClick={() => {
+              setTurns([]);
+              setSelected(null);
+              setMode("result");
+              setQuestion("");
+              setError("");
+              setConversation(crypto.randomUUID());
+            }}
+          >
+            Hội thoại mới
+          </Button>
+        </div>
+        <div ref={conversationLog} aria-live="polite" className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+          {!turns.length && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Câu hỏi gợi ý</p>
+              <button
+                className="w-full rounded-xl bg-muted p-3 text-left text-sm hover:underline"
+                onClick={() => setQuestion(examples[role])}
+              >
+                {examples[role]}
+              </button>
+            </div>
+          )}
+          {turns.map(({ question, result }, i) => (
+            <article key={i} className="grid min-w-0 gap-2 text-sm">
+              <p className="max-w-full justify-self-end break-words rounded-xl bg-muted px-3 py-2">{question}</p>
+              <p>{result.answer}</p>
+              {(result.status === "ok" || Object.keys(result.data).length > 0) && (
+                <button type="button" aria-pressed={turn === turns[i]} onClick={() => showResult(i)}
+                  className="justify-self-start rounded-lg border border-border px-3 py-1.5 font-medium text-primary aria-pressed:bg-muted">
+                  Xem kết quả
+                </button>
+              )}
+              {i === turns.length - 1 && result.choices?.map((id) => {
+                const source = result.sources.find((item) => item.document_id === id);
+                return (
+                  <Button variant="outline" disabled={busy} key={id} onClick={() => ask(question, id)}>
+                    {source ? `${datasetNames[source.dataset_type]} · ${source.data_from} · ${id.slice(0, 8)}` : `Dùng nguồn ${id.slice(0, 8)}`}
+                  </Button>
+                );
+              })}
+            </article>
+          ))}
+          {busy && <p role="status" className="text-sm text-foreground/70">Đang xử lý câu hỏi…</p>}
+        </div>
+      <form
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          void ask(question);
+        }}
+        className="grid gap-2 border-t border-border bg-white p-3"
+      >
+        <input
+          name="message"
+          aria-label="Câu hỏi"
+          placeholder="Hỏi về dữ liệu, chính sách hoặc báo cáo…"
+          maxLength={1500}
+          disabled={busy}
+          required
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2 whitespace-nowrap text-sm">
+            Định dạng mặc định
+            <select
+              value={format}
+              onChange={async (e) => {
+                const value = e.target.value;
+                try {
+                  const res = await fetch("/api/v1/chat/preferences", {
+                    method: "PUT",
+                    headers,
+                    body: JSON.stringify({ file_format: value }),
+                  });
+                  if (!res.ok) throw new Error();
+                  setFormat(value);
+                } catch {
+                  setError("Chưa lưu được tùy chọn.");
+                }
+              }}
+            >
+              <option value="xlsx">Excel</option>
+              <option value="csv">CSV</option>
+            </select>
+          </label>
+          <Button disabled={busy || !question.trim()}>{busy ? "Đang xử lý…" : "Gửi câu hỏi"}</Button>
+        </div>
+      </form>
+        {error && <p role="alert" className="px-3 pb-3 text-sm text-red-800">{error}</p>}
+      </div>
+      <div ref={resultPane} tabIndex={-1} role="region" aria-label="Kết quả phân tích"
+        className="min-w-0 rounded-2xl border border-border bg-background xl:sticky xl:top-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <h2 className="text-base font-semibold">Kết quả phân tích</h2>
+          {turn && (
+            <div aria-label="Chế độ xem kết quả" role="group" className="flex gap-1">
+              {resultModes.map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={mode === id}
+                  className="rounded-md px-2.5 py-1.5 text-sm hover:bg-white aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                  onClick={() => setMode(id)}>{label}</button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="space-y-4 p-4">
+          {turn?.result.download_url && (
+            <Button asChild>
+              <a href={turn.result.download_url}>Tải {turn.result.data.format === "csv" ? "CSV" : "Excel"}</a>
+            </Button>
+          )}
+          {turn ? (
+            <>
+              <p className="break-words text-sm text-foreground/75">{turn.question}</p>
+              <Output result={turn.result} mode={mode} />
+            </>
+          ) : (
+            <p className="rounded-xl border border-dashed border-border bg-white p-6 text-sm text-foreground/75">
+              Gửi câu hỏi để xem bảng, biểu đồ và nguồn dữ liệu tại đây.
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

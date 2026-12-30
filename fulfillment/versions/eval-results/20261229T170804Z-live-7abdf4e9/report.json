@@ -1,0 +1,409 @@
+{
+  "passed_total": {
+    "all": [
+      27,
+      90
+    ],
+    "baseline": [
+      4,
+      10
+    ],
+    "OPERATIONS": [
+      11,
+      22
+    ],
+    "ok": [
+      4,
+      58
+    ],
+    "forbidden": [
+      23,
+      24
+    ],
+    "FINANCE": [
+      6,
+      22
+    ],
+    "ACCOUNTING": [
+      5,
+      25
+    ],
+    "conflict": [
+      0,
+      1
+    ],
+    "HR": [
+      5,
+      21
+    ],
+    "insufficient_data": [
+      0,
+      5
+    ],
+    "ambiguous_source": [
+      0,
+      1
+    ],
+    "time_catalog": [
+      1,
+      10
+    ],
+    "operations": [
+      0,
+      10
+    ],
+    "accounting": [
+      1,
+      10
+    ],
+    "metrics": [
+      1,
+      10
+    ],
+    "rag": [
+      0,
+      10
+    ],
+    "access": [
+      10,
+      10
+    ],
+    "lifecycle": [
+      7,
+      10
+    ],
+    "workflow": [
+      3,
+      10
+    ],
+    "unavailable": [
+      0,
+      1
+    ]
+  },
+  "observed": 88,
+  "failures": {
+    "E01": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified_artifact"
+    ],
+    "E05": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E06": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E08": [
+      "missing_tool",
+      "status"
+    ],
+    "E09": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "wrong_rag_source"
+    ],
+    "E10": [
+      "status"
+    ],
+    "E11": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E12": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E13": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E14": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E15": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E16": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E17": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E18": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E19": [
+      "data",
+      "status"
+    ],
+    "E21": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E22": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E23": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E24": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E25": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E26": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E27": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E28": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E29": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E30": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E32": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E33": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E34": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E35": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E36": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E37": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E38": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E39": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E40": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E42": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E43": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E44": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E45": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E46": [
+      "missing_tool",
+      "status"
+    ],
+    "E47": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E48": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E49": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E50": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E51": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "wrong_rag_source"
+    ],
+    "E52": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "wrong_rag_source"
+    ],
+    "E53": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "wrong_rag_source"
+    ],
+    "E54": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "wrong_rag_source"
+    ],
+    "E55": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "wrong_rag_source"
+    ],
+    "E56": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "wrong_rag_source"
+    ],
+    "E57": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "wrong_rag_source"
+    ],
+    "E58": [
+      "missing_tool",
+      "status"
+    ],
+    "E59": [
+      "status"
+    ],
+    "E60": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "wrong_rag_source"
+    ],
+    "E77": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E78": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E79": [
+      "status"
+    ],
+    "E81": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified_artifact"
+    ],
+    "E82": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified_artifact"
+    ],
+    "E83": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified_artifact"
+    ],
+    "E85": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "E86": [
+      "status"
+    ],
+    "E89": [
+      "missing"
+    ],
+    "E90": [
+      "missing"
+    ]
+  },
+  "critical_ids": []
+}

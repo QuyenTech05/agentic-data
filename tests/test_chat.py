@@ -299,3 +299,27 @@ def test_explicit_schema_request_finishes_with_backend_result(app, client, monke
         "inspect_schema",
     ]
     assert result["tools"] == ["get_schema"]
+
+
+def test_model_only_receives_filtered_user_input_and_previous_tool_call(app, hr, monkeypatch):
+    app.state.settings.llm_provider = "openai"
+    messages_seen = []
+
+    def respond(settings, messages, tools):
+        messages_seen.append(messages)
+        name = "inspect_schema" if len(messages_seen) == 1 else "analyze_request"
+        return AIMessage(
+            content="synthetic@example.test",
+            tool_calls=[{"name": name, "args": {}, "id": "tool-call"}],
+        )
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    result = hr.ops.post(
+        "/api/v1/chat",
+        json={"message": "Danh sách loại bảng. Mã liên hệ 012345678912 và synthetic@example.test."},
+    ).json()
+    assert result["status"] == "ok"
+    assert len(messages_seen) == 2
+    for messages in messages_seen:
+        assert messages[1].content == "Danh sách loại bảng. Mã liên hệ [đã ẩn] và [đã ẩn]."
+    assert messages_seen[1][-2].content == ""

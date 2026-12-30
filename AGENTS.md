@@ -6,6 +6,9 @@
 - Đặt prompt đang dùng trong `src/prompts/`. Đặt cấu hình chạy trong `config/` và lấy khóa API cùng thông tin xác thực từ biến môi trường.
 - Đặt bộ nhớ theo phiên, người dùng hoặc tenant trong `src/memory/`. Đặt pipeline nạp dữ liệu và truy xuất tri thức trong `src/knowledge/`.
 - Đặt kiểm tra quyền và xử lý dữ liệu nhạy cảm trong `src/guardrails/`. Đặt các điểm tiếp nhận yêu cầu trong `src/api/`.
+- Khi xác nhận lỗi, tạo GitHub issue ngay trong repository của dự án. Ghi cách tái hiện, kết quả mong đợi, kết quả thực tế và bằng chứng đã lọc. Nếu đã có issue cho cùng lỗi, cập nhật issue đó.
+- Áp dụng Pre-Agent trên backend trước khi gửi bất kỳ dữ liệu nào cho LLM. Dùng danh tính từ phiên, chặn yêu cầu ngoài quyền và lọc dữ liệu nhạy cảm khỏi đầu vào. Áp dụng Post-Tool trước khi gửi kết quả tool, schema hoặc trích dẫn cho model và người dùng.
+- Bọc toàn bộ tool của AI Agent qua MCP. Trước mỗi lần gọi, kiểm quyền ở Pre-Tool và kiểm tham số bằng Pydantic `BaseModel` theo schema của tool, kể cả tool không có tham số. MCP server kiểm lại đầu vào và quyền thực thi. Không gửi dữ liệu, danh tính hoặc quyền do model tự khai làm căn cứ cấp quyền.
 - Đặt bộ đánh giá chất lượng agent trong `evals/` và đặt kiểm thử đơn vị, kiểm thử tích hợp trong `tests/`.
 - Lưu các phiên bản prompt trong `versions/prompts/`, các phiên bản bộ dữ liệu đánh giá trong `versions/eval-datasets/` và kết quả từng lần chạy trong `versions/eval-results/`.
 AGENTS.md — Nền tảng dữ liệu tập trung cho công ty fulfillment

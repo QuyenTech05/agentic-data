@@ -4,14 +4,20 @@ import json
 from decimal import Decimal
 from typing import TypedDict
 
-from langchain.messages import HumanMessage, SystemMessage, ToolMessage
+from langchain.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from agents import factory
 from guardrails.analytics import authorize_request
 from guardrails.datasets import visible_fields
 from guardrails.policy import Denied, require_tool
+from guardrails.privacy import filter_model_query
 from tools.telemetry import Outcome, Usage
+
+
+class EmptyToolArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
 
 
 class State(TypedDict):
@@ -35,13 +41,15 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
     schema_only = requests_schema(checked_query)
     executed = []
     allowed = [name for name, roles in factory.REGISTRY.items() if actor.role in roles]
+    parameters = EmptyToolArguments.model_json_schema()
+    parameters.pop("title")
     tools = {
         name: {
             "type": "function",
             "function": {
                 "name": name,
                 "description": description,
-                "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+                "parameters": parameters,
             },
         }
         for name, description in [
@@ -97,16 +105,21 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
                 step.usage = Usage.from_rates(usage["input_tokens"], usage["output_tokens"], *rates)
             calls = reply.tool_calls
             names = [c["name"] for c in calls]
+            valid_arguments = not reply.invalid_tool_calls
+            if valid_arguments:
+                try:
+                    for call_args in calls:
+                        EmptyToolArguments.model_validate(call_args["args"])
+                except ValidationError:
+                    valid_arguments = False
             action = "retry"
             if pending:
                 expected = pending["next_tool"]
-                valid = (
-                    names == [expected] and not reply.invalid_tool_calls and calls[0]["args"] == {}
-                )
+                valid = names == [expected] and valid_arguments
                 action = expected if valid else "invalid_tool_call"
             elif any(name not in offered for name in names):
                 action = "invalid_tool_call"
-            elif not reply.invalid_tool_calls and all(c["args"] == {} for c in calls):
+            elif valid_arguments:
                 if names == ["inspect_schema", "analyze_request"]:
                     action = "inspect_then_analyze"
                 elif names == ["analyze_request"]:
@@ -115,11 +128,18 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
                     action = "inspect_schema"
             if action in ("retry", "invalid_tool_call"):
                 step.outcome = Outcome.FAILED
-        return {
-            "action": action,
-            "messages": [*state["messages"], reply],
-            "steps": state["steps"] + 1,
-        }
+        messages = state["messages"]
+        if action in {"inspect_schema", "analyze_request", "inspect_then_analyze"}:
+            checked_calls = [
+                {
+                    "name": call_name,
+                    "args": {},
+                    "id": f"call_{state['steps']}_{i}" if c.get("id") else None,
+                }
+                for i, (call_name, c) in enumerate(zip(names, calls, strict=True))
+            ]
+            messages = [*messages, AIMessage(content="", tool_calls=checked_calls)]
+        return {"action": action, "messages": messages, "steps": state["steps"] + 1}
 
     def observe(state):
         messages = state["messages"]
@@ -205,7 +225,7 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
     )
     messages = [
         SystemMessage(content=factory.PROMPT + "\nPhép được phép: " + ", ".join(allowed)),
-        HumanMessage(content=query),
+        HumanMessage(content=filter_model_query(query)),
     ]
     state = graph.compile().invoke({"messages": messages, "result": {}, "action": "", "steps": 0})
     return state["result"] or {"status": "invalid_tool_call"}, executed

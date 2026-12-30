@@ -21,15 +21,12 @@ from guardrails.datasets import (
     private_fields,
     same_payment,
 )
+from guardrails.privacy import CONTACT
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_ROWS = 10_000
 MAX_COLUMNS = 64
 MAX_CELL = 1000
-CONTACT = re.compile(
-    r"(?<!\d)\d{9,19}(?!\d)|\b(?:\+?84|0)(?:[ .-]?\d){9}\b|[\w.+-]+@[\w.-]+\.[a-z]{2,}",
-    re.IGNORECASE,
-)
 SENSITIVE_LABEL = re.compile(
     r"(?:^|\b|_)(?:cccd|cmnd|salary|payroll|lương|căn cước|bank.account|tài khoản ngân hàng|"
     r"national.id|phone.number|số điện thoại|email)(?:$|\b|_)",

@@ -21,7 +21,15 @@ DOCX chia đoạn theo mục, dùng vector từ khóa băm 512 chiều và xếp
 - [Kết quả offline](../versions/eval-results/20261229T104413Z-offline-698c2cc5/report.json) và [thông tin lần chạy](../versions/eval-results/20261229T104413Z-offline-698c2cc5/metadata.json) dùng snapshot mvp-v1. Hai lần cuối đạt 90/90 và không có critical_ids. Bộ đề công khai đã dùng khi phát triển bộ nhận dạng, chưa đo khả năng tổng quát hóa. Không diễn giải đây là độ chính xác LLM.
 - Adapter tạo phiên giả kiểm soát được, cô lập DB, nạp fixture qua API và dùng kho tệp giả. Đối chiếu nguồn, quyền, audit, trace, câu trả lời có cấu trúc, nội dung bản xuất và dữ liệu biểu đồ. Adapter không đưa đáp án vào Agent. Một lượt trung gian báo E50 vi phạm. Đã tái hiện cảnh báo giả do đuôi UUID gồm 12 chữ số và sửa bộ quét chỉ bỏ qua UUID đã xác minh. Không có bản phản hồi thô để kết luận nguyên nhân chắc chắn của lượt đó.
 - `make sync-langfuse` đồng bộ prompt và bộ đề giả. `uv run python -m tools.experiment_sync RUN_ID` gửi riêng metadata trace gốc và điểm cho lượt đã chọn, ghi biên nhận `cloud.json`. Trạng thái submitted chỉ có nghĩa dịch vụ nhận yêu cầu. Trạng thái partial cần đối chiếu trước khi thử lại. Không gửi câu hỏi và kết quả ứng dụng qua luồng đồng bộ điểm. Các trace ứng dụng được worker gửi nếu đã cấu hình Cloud.
-- Chưa xác minh LLM và Langfuse Cloud thật. Chưa nghiệm thu đầy đủ T01–T16 trên mọi đường truy cập. Cần xác nhận ngưỡng tổng hợp, phạm vi DOCX và chính sách dữ liệu thật với chủ dự án.
+- Chưa xác minh đồng bộ Langfuse Cloud và chưa nghiệm thu đầy đủ T01–T16 trên mọi đường truy cập. Cần xác nhận ngưỡng tổng hợp, phạm vi DOCX và chính sách dữ liệu thật với chủ dự án.
+
+## Đối chiếu MCP và Qwen ngày 30/12/2026
+
+Commit `6529fa3` đạt 83/83 test qua `make check`, 90/90 ca offline và 90/90 ca live với Qwen. Mỗi báo cáo xác minh đủ 24 ca từ chối quyền. Metadata có trace thực thi cả 17 tool MCP đang bật.
+
+- [Eval live](../versions/eval-results/20261230T110304Z-live-01128555/report.json) và [metadata live](../versions/eval-results/20261230T110304Z-live-01128555/metadata.json)
+- [Eval offline](../versions/eval-results/20261230T110312Z-offline-b0ffb897/report.json) và [metadata offline](../versions/eval-results/20261230T110312Z-offline-b0ffb897/metadata.json)
+- [Lượt live trước khi sửa E31, E32 và E62](../versions/eval-results/20261230T105002Z-live-b31cffc6/report.json) đạt 87/90. Trace xác nhận model gửi tham số ngoài schema trước khi tool thực thi. Tham số đó không đi vào MCP.
 
 ## Đối chiếu kiểm thử ngày 29/12/2026
 

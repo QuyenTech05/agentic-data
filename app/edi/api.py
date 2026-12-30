@@ -16,6 +16,7 @@ from app.edi.authorization import (
     workspace_role,
 )
 from app.edi.database import connect
+from app.edi.document_routes import document_routes
 from app.edi.identity import IdentityProvider, LocalIdentityProvider
 from app.edi.storage import Originals
 
@@ -141,6 +142,7 @@ def _build_api(dsn: str, root: Path, identity: Callable[..., IdentityProvider]) 
                 audit_denial(conn, "source_integrity", actor=actor, workspace=workspace)
         raise HTTPException(404, "Source unavailable")
 
+    document_routes(api, authenticated, originals, PREFIX)
     return api
 
 

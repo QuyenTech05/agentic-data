@@ -3,7 +3,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psycopg
 import pytest
@@ -57,7 +57,7 @@ def test_local_boundary(tmp_path):
     with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 45678)) as client:
         assert client.get("/missing", headers={"Host": "untrusted.example"}).status_code == 403
         assert client.get("/missing", headers={"X-Forwarded-For": "127.0.0.1"}).status_code == 403
-    assert len(app.routes) == 5
+    assert not any(segment in route.path for route in app.routes for segment in ("/query", "/review", "/candidates"))
 
 
 def test_acl_and_source_lifecycle(database, tmp_path, monkeypatch):
@@ -78,24 +78,24 @@ def test_acl_and_source_lifecycle(database, tmp_path, monkeypatch):
     content = b"synthetic,125"
     def write():
         with connect(runtime) as conn:
-            return originals.register_fixture(conn, workspace, document, io.BytesIO(content))
+            return originals.register_original(conn, workspace, document, io.BytesIO(content))
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         first, second = list(pool.map(lambda _: write(), range(2)))
     assert first == second
     with connect(runtime) as runtime_conn:
-        other_version = originals.register_fixture(runtime_conn, other_workspace, other_document, io.BytesIO(content))
+        other_version = originals.register_original(runtime_conn, other_workspace, other_document, io.BytesIO(content))
         assert originals.orphans(runtime_conn) == []
         with monkeypatch.context() as patch:
             patch.setattr("app.edi.storage.MAX_BYTES", 4)
             with pytest.raises(ValueError, match="size limit"):
-                originals.register_fixture(runtime_conn, workspace, document, io.BytesIO(content))
+                originals.register_original(runtime_conn, workspace, document, io.BytesIO(content))
         with monkeypatch.context() as patch:
             def fail_install(*_):
                 raise OSError("simulated private volume failure")
             patch.setattr("app.edi.storage.os.link", fail_install)
             with pytest.raises(OSError):
-                originals.register_fixture(runtime_conn, workspace, document, io.BytesIO(b"second"))
+                originals.register_original(runtime_conn, workspace, document, io.BytesIO(b"second"))
         assert runtime_conn.execute("SELECT count(*) AS count FROM edi.versions WHERE document_id=%s",
                                     (document,)).fetchone()["count"] == 1
 
@@ -230,3 +230,89 @@ def test_concurrent_membership_changes_leave_one_active_admin(database, tmp_path
             SELECT COUNT(*) AS count FROM edi.members m JOIN edi.users u ON u.id=m.user_id
             WHERE m.workspace_id=%s AND m.role='admin' AND u.active
         """, (workspace,)).fetchone()["count"] == 1
+
+
+def test_upload_worker_evidence_and_isolation(database, tmp_path):
+    from app.edi.ingestion import run_once
+
+    migration, runtime = database
+    with connect(migration) as conn:
+        user, token, workspace = provision_user(conn, "M1 ingestion")
+        _, foreign_token, _ = provision_user(conn, "M1 other workspace")
+    app = create_local_app(runtime, tmp_path, "development")
+    headers = {"Authorization": f"Bearer {token}"}
+    foreign = {"Authorization": f"Bearer {foreign_token}"}
+    upload_url = f"{PREFIX}/workspaces/{workspace}/documents"
+    data = {"source": "synthetic", "security_class": "restricted"}
+    files = {"file": ("report.csv", b"metric,2024\nrevenue,125\n")}
+    with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 45678)) as client:
+        assert client.post(upload_url, files=files, data=data, headers=foreign).status_code == 404
+        assert client.post(upload_url, files={"file": ("bad.exe", b"file")}, data=data, headers=headers).status_code == 415
+        uploaded = client.post(upload_url, files=files, data=data, headers=headers)
+        assert uploaded.status_code == 202, uploaded.text
+        ids = uploaded.json()
+        assert client.post(upload_url, files=files, data=data, headers=headers).json() == ids
+        status_url = f"{PREFIX}/jobs/{ids['job_id']}"
+        assert client.get(status_url, headers=headers).json()["status"] == "queued"
+        assert client.get(status_url, headers=foreign).status_code == 404
+        assert client.post(status_url + "/retry", headers=foreign).status_code == 404
+        assert client.post(status_url + "/retry", headers=headers).json()["status"] == "queued"
+        assert run_once(runtime, Originals(tmp_path))
+        result = client.get(status_url, headers=headers)
+        assert result.status_code == 200
+        assert result.json()["status"] == "needs_metadata_review", result.text
+        evidence_url = f"{status_url}/evidence/3"
+        assert client.get(evidence_url, headers=foreign).status_code == 404
+        evidence = client.get(evidence_url, headers=headers).json()["evidence"]
+        assert evidence["locator"] == {"kind": "csv", "row": 2, "column": 2}
+        assert evidence["raw_text"] == "125"
+        stored = Originals(tmp_path).path(workspace, UUID(ids["document_id"]), UUID(ids["version_id"]))
+        stored.write_bytes(b"X" * stored.stat().st_size)
+        assert client.get(evidence_url, headers=headers).status_code == 404
+        stored.write_bytes(files["file"][1])
+        assert client.get(evidence_url, headers=headers).status_code == 200
+        assert client.get(f"{status_url}/evidence/-1", headers=headers).status_code == 404
+        with connect(migration) as conn:
+            conn.execute("DELETE FROM edi.document_grants WHERE document_id=%s AND user_id=%s",
+                         (ids["document_id"], user))
+        assert client.get(evidence_url, headers=headers).status_code == 404
+
+        broken = client.post(upload_url, files={"file": ("broken.pdf", b"invalid pdf")}, data=data, headers=headers)
+        assert broken.status_code == 202
+        assert run_once(runtime, Originals(tmp_path))
+        bad_status = client.get(f"{PREFIX}/jobs/{broken.json()['job_id']}", headers=headers).json()
+        assert (bad_status["status"], bad_status["reason"], bad_status["evidence_count"]) == (
+            "failed", "invalid_file", 0,
+        )
+        assert client.post(f"{PREFIX}/jobs/{broken.json()['job_id']}/retry", headers=headers).status_code == 409
+
+
+def test_worker_recovers_expired_lease_without_duplicate_processing(database, tmp_path):
+    import io
+
+    from app.edi.ingestion import claim, run_once
+
+    migration, runtime = database
+    with connect(migration) as conn:
+        _, _, workspace = provision_user(conn, "M1 lease")
+        document = uuid4()
+        conn.execute("INSERT INTO edi.documents VALUES (%s,%s,'Lease','fixture')", (workspace, document))
+    originals = Originals(tmp_path)
+    with connect(runtime) as conn:
+        version = originals.register_original(conn, workspace, document, io.BytesIO(b"metric,2024\nassets,125"))
+        job = uuid4()
+        conn.execute("""
+            INSERT INTO edi.ingestion_jobs (id,workspace_id,document_id,version_id,format,security_class)
+            VALUES (%s,%s,%s,%s,'csv','restricted')
+        """, (job, workspace, document, version))
+    with connect(runtime) as conn:
+        first = claim(conn)
+        assert first["id"] == job
+    with connect(runtime) as conn:
+        assert claim(conn) is None
+        conn.execute("UPDATE edi.ingestion_jobs SET lease_until=now()-interval '1 second' WHERE id=%s", (job,))
+    assert run_once(runtime, originals)
+    with connect(runtime) as conn:
+        final = conn.execute("SELECT status, attempts, lease_token FROM edi.ingestion_jobs WHERE id=%s",
+                             (job,)).fetchone()
+    assert final == {"status": "needs_metadata_review", "attempts": 2, "lease_token": None}

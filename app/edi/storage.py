@@ -17,7 +17,7 @@ class Originals:
     def path(self, workspace: UUID, document: UUID, version: UUID) -> Path:
         return self.root / workspace.hex / document.hex / version.hex
 
-    def register_fixture(self, conn, workspace: UUID, document: UUID, source) -> UUID:
+    def register_original(self, conn, workspace: UUID, document: UUID, source) -> UUID:
         digest = hashlib.sha256()
         size = 0
         with NamedTemporaryFile(dir=self.root) as staged:

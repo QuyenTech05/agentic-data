@@ -1,6 +1,7 @@
 """One bounded graph. Models can inspect visible schemas or request a checked calculation."""
 
 import json
+from contextlib import nullcontext
 from decimal import Decimal
 from typing import TypedDict
 
@@ -9,7 +10,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from agents import factory
-from guardrails.analytics import authorize_request
+from guardrails.analytics import authorize_request, requests_schema
 from guardrails.datasets import visible_fields
 from guardrails.policy import Denied, require_tool
 from guardrails.privacy import filter_model_query
@@ -31,7 +32,7 @@ class State(TypedDict):
 def run_agent(
     settings, actor, docs, query, clock, previous, trace, search, release_connection, mcp
 ):
-    from agents.analysis import analyze, finish_output, requests_schema
+    from agents.analysis import analyze, finish_output
 
     with trace.step("pre_agent", kind="span") as step:
         try:
@@ -141,6 +142,15 @@ def run_agent(
                     action = "inspect_schema"
             if action in ("retry", "invalid_tool_call"):
                 step.outcome = Outcome.FAILED
+            if (
+                action == "retry"
+                and state["steps"] == 2
+                and names == ["analyze_request"]
+                and not reply.invalid_tool_calls
+                and not valid_arguments
+            ):
+                # Discard the proposal. The read-only backend can evaluate the original request.
+                action = "backend_analysis"
         messages = state["messages"]
         if action in {"inspect_schema", "analyze_request", "inspect_then_analyze"}:
             checked_calls = [
@@ -182,20 +192,33 @@ def run_agent(
                         ),
                     ]
                 }
-            if action in ("analyze_request", "inspect_then_analyze", "inspect_schema"):
-                result = analyze(
-                    query,
-                    actor.role,
-                    docs,
-                    clock,
-                    previous,
-                    call,
-                    search=search,
-                    execute=execute,
-                    defer_output=settings.llm_provider != "offline",
-                )
+            if action in (
+                "analyze_request",
+                "inspect_then_analyze",
+                "inspect_schema",
+                "backend_analysis",
+            ):
+                fallback = action == "backend_analysis"
+                with (
+                    trace.step("backend_analysis_fallback", kind="span")
+                    if fallback
+                    else nullcontext()
+                ):
+                    result = analyze(
+                        query,
+                        actor.role,
+                        docs,
+                        clock,
+                        previous,
+                        call,
+                        search=search,
+                        execute=execute,
+                        defer_output=settings.llm_provider != "offline",
+                    )
                 if result["status"] != "ok" or "next_tool" not in result:
                     return {"result": result}
+                if fallback:
+                    return {"result": {"status": "invalid_tool_call"}}
                 require_tool(actor, result["next_tool"], factory.REGISTRY)
                 calls = messages[-1].tool_calls
                 if not all(c.get("id") for c in calls):

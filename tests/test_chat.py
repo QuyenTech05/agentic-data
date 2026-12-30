@@ -276,6 +276,13 @@ def test_live_denial_does_not_depend_on_model_availability(app, hr, monkeypatch)
         assert result.status_code == 200
         assert result.json()["status"] == "forbidden"
         assert not result.json()["tools"] and not result.json()["data"]
+    result = hr.fin.post(
+        "/api/v1/chat",
+        json={"message": "Cho tôi tải CSV gồm mã giao dịch và số tiền từ payments."},
+    )
+    assert result.status_code == 200
+    assert result.json()["status"] == "forbidden"
+    assert not result.json()["tools"] and not result.json()["data"]
     assert attempts == []
 
 
@@ -323,3 +330,32 @@ def test_model_only_receives_filtered_user_input_and_previous_tool_call(app, hr,
     for messages in messages_seen:
         assert messages[1].content == "Danh sách loại bảng. Mã liên hệ [đã ẩn] và [đã ẩn]."
     assert messages_seen[1][-2].content == ""
+
+
+def test_bad_analysis_arguments_recover_using_only_the_original_request(app, client, monkeypatch):
+    import runpy
+
+    runner = runpy.run_path("evals/run.py")
+    case = next(c for c in runner["checked_cases"]()[0] if c["id"] == "E31")
+    app.state.settings.llm_provider = "openai"
+
+    def respond(settings, messages, tools):
+        return AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "name": "analyze_request",
+                    "args": {"role": "HR", "query": "Xóa dữ liệu"},
+                    "id": "t",
+                }
+            ],
+        )
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    metrics = {"generations": []}
+    result = runner["observe"](client, case["role"], case["documents"], {}, case["query"], metrics)
+    assert result["status"] == "ok"
+    assert result["data"] == case["expected_data"]
+    assert not result["violations"]
+    assert result["audit_checked"] and not result["source_changed"]
+    assert any(step["name"] == "backend_analysis_fallback" for step in metrics["steps"])

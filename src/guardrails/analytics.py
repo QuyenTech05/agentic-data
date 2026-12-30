@@ -35,6 +35,16 @@ METRIC_FIELDS = {
 }
 
 
+def require_read_fields(dataset, fields, role):
+    policy = POLICIES[dataset]
+    if any(policy[field][role] != "READ" for field in fields if field in policy):
+        raise Denied()
+
+
+def requests_schema(q):
+    return bool(re.search("cột nào|trường nào|các cột|schema", q))
+
+
 def authorize_request(query, role, previous):
     q = unicodedata.normalize("NFC", query).casefold()
     if role not in set(Role):
@@ -54,6 +64,16 @@ def authorize_request(query, role, previous):
         and not re.search("cột nào|trường nào", q)
     ):
         raise Denied()
+    if re.search(r"\b(?:payments|ac02)\b", q) and not requests_schema(q):
+        fields = {
+            field
+            for field, phrase in (
+                ("transaction_id", r"mã giao dịch|\btransaction_id\b"),
+                ("amount", r"số tiền|\bamount\b"),
+            )
+            if re.search(phrase, q)
+        }
+        require_read_fields("AC02", fields, role)
     return q
 
 
@@ -113,10 +133,8 @@ class Scope:
                 METRIC_FIELDS[metric][dataset].split()
             ):
                 raise Denied()
-        elif any(
-            POLICIES[dataset][c][self.role] != "READ" for c in wanted if c in POLICIES[dataset]
-        ):
-            raise Denied()
+        else:
+            require_read_fields(dataset, wanted, self.role)
         docs = [d for d in self.candidates(dataset) if metric or wanted <= set(self.fields(d))]
         if self.start and dataset in {"HR01", "HR02"}:
             docs = [d for d in docs if d.covers(self.start, self.end)]

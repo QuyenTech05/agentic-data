@@ -6,7 +6,13 @@ from decimal import InvalidOperation
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from guardrails.analytics import Scope, StopAnalysis, authorize_request, require_data
+from guardrails.analytics import (
+    Scope,
+    StopAnalysis,
+    authorize_request,
+    requests_schema,
+    require_data,
+)
 from guardrails.policy import Actor, Denied, Role
 from tools.analytics import indexed, metric, select_rows
 from tools.business_dates import capture
@@ -98,10 +104,6 @@ def attendance(scope, q, warehouse, call, execute):
             record[field] = totals[employee]
         result.append(record)
     return result[0] if len(result) == 1 and field not in result[0] else {"rows": result}
-
-
-def requests_schema(q):
-    return bool(re.search("cột nào|trường nào|các cột|schema", q))
 
 
 def compute(scope, q, call, search, execute):

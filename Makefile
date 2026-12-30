@@ -11,7 +11,7 @@ ask:
 	python -m app.cli ask "$(Q)"
 check:
 	ruff check app tests eval
-	python -m pytest -q
+	python -m pytest -q tests
 eval:
 	python -m eval.run_eval
 

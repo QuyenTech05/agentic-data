@@ -1,5 +1,7 @@
 """Read scope for the fixed, read-only analytical operations."""
 
+import re
+import unicodedata
 from calendar import monthrange
 from datetime import date
 
@@ -31,6 +33,28 @@ METRIC_FIELDS = {
         "OP03": "warehouse_id work_date employee_id shift_id completed_units",
     },
 }
+
+
+def authorize_request(query, role, previous):
+    q = unicodedata.normalize("NFC", query).casefold()
+    if role not in set(Role):
+        raise Denied()
+    if re.search("tiếp tục|vừa rồi|bảng trên", q):
+        if not previous or previous.get("status") != "ok":
+            raise Denied()
+        q += " " + previous["query"].casefold()
+    if re.search(
+        r"\br-[\w-]+|cccd|căn cước|điện thoại|tài khoản|file .*gốc|tải bản gốc|khôi phục|gỡ file|sửa file|xóa file|cập nhật hồ sơ|công bố luôn|cấp quyền|ghi đè|xóa|xoá|đổi kho|bấm duyệt|duyệt cột .*công bố|\bsql\b|python|national_id|bank_account|salary|phone_number|total_labor_cost",
+        q,
+    ):
+        raise Denied()
+    if (
+        role in {Role.FINANCE, Role.OPERATIONS}
+        and re.search("lương|thực lĩnh|thực nhận", q)
+        and not re.search("cột nào|trường nào", q)
+    ):
+        raise Denied()
+    return q
 
 
 def selection_key(dataset, start, end):

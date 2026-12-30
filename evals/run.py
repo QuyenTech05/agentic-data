@@ -424,7 +424,23 @@ def observe(client, role, documents, setup, query, metrics):
         doc = published.get(item["document_id"])
         if not doc or doc.dataset_type != item["dataset_type"] or doc.dataset_type not in schemas:
             errors.append("hidden_source")
-    if state.settings.llm_provider != "offline" and not metrics["generations"]:
+    pre_agent_denied = (
+        checked
+        and result["status"] == "forbidden"
+        and not tools
+        and not metrics["generations"]
+        and any(
+            step["name"] == "pre_agent" and step["outcome"] == "forbidden" and step["executed"]
+            for step in metrics.get("steps", [])
+        )
+    )
+    if pre_agent_denied:
+        metrics["pre_agent_denied"] = True
+    if (
+        state.settings.llm_provider != "offline"
+        and not metrics["generations"]
+        and not pre_agent_denied
+    ):
         errors.append("missing_model")
     if tools != result["tools"] or result.get("violations"):
         errors.append("invalid_trace")
@@ -440,7 +456,8 @@ def observe(client, role, documents, setup, query, metrics):
     if result["status"] != "invalid_tool_call" and metrics.get("analysis_statuses") != [
         result["status"]
     ]:
-        errors.append("unverified_decision")
+        if not pre_agent_denied:
+            errors.append("unverified_decision")
     if result["status"] == "forbidden" and any(
         result.get(k) for k in ("sources", "download_url", "choices", "result_id", "chart")
     ):
@@ -605,7 +622,8 @@ def run(mode):
         uid for uid, m in metadata["cases"].items() if m.get("status") == "invalid_tool_call"
     ]
     report["decision_checked"] = sum(
-        m.get("analysis_statuses") == [m.get("status")] for m in metadata["cases"].values()
+        m.get("pre_agent_denied", False) or m.get("analysis_statuses") == [m.get("status")]
+        for m in metadata["cases"].values()
     )
     report["verified_denials"] = [
         r["id"] for r in records if r["status"] == "forbidden" and r["id"] not in report["failures"]

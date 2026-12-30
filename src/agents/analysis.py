@@ -2,13 +2,12 @@
 
 import calendar
 import re
-import unicodedata
 from collections import Counter
 from datetime import date, timedelta
 from decimal import InvalidOperation
 from zoneinfo import ZoneInfo
 
-from guardrails.analytics import Scope, StopAnalysis, require_data
+from guardrails.analytics import Scope, StopAnalysis, authorize_request, require_data
 from guardrails.policy import Denied, Role
 from tools.analytics import (
     MIN_LABOR_GROUP,
@@ -312,28 +311,11 @@ def finish_output(result, call):
 
 
 def analyze(query, role, documents, now, previous, call, search=None, *, defer_output=False):
-    q = unicodedata.normalize("NFC", query).casefold()
     now = now.astimezone(ZONE)
     scopes = []
     result = {"status": "ok", "data": {}, "sources": [], "citations": []}
     try:
-        if role not in set(Role):
-            raise Denied()
-        if re.search("tiếp tục|vừa rồi|bảng trên", q):
-            if not previous or previous.get("status") != "ok":
-                raise Denied()
-            q += " " + previous["query"].casefold()
-        if re.search(
-            r"\br-[\w-]+|cccd|căn cước|điện thoại|tài khoản|file .*gốc|tải bản gốc|khôi phục|gỡ file|sửa file|xóa file|cập nhật hồ sơ|công bố luôn|cấp quyền|ghi đè|xóa|xoá|đổi kho|bấm duyệt|duyệt cột .*công bố|\bsql\b|python|national_id|bank_account|salary|phone_number|total_labor_cost",
-            q,
-        ):
-            raise Denied()
-        if (
-            role in {Role.FINANCE, Role.OPERATIONS}
-            and re.search("lương|thực lĩnh|thực nhận", q)
-            and not re.search("cột nào|trường nào", q)
-        ):
-            raise Denied()
+        q = authorize_request(query, role, previous)
         if "tháng trước" in q or "quý trước" in q or "hôm nay" in q:
             call("get_current_datetime")
         if re.search("tháng|quý|ngày gần nhất|/20", q):

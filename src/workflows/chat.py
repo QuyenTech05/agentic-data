@@ -8,6 +8,7 @@ from langchain.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
 
 from agents import factory
+from guardrails.analytics import authorize_request
 from guardrails.datasets import visible_fields
 from guardrails.policy import Denied, require_tool
 from tools.telemetry import Outcome, Usage
@@ -23,6 +24,13 @@ class State(TypedDict):
 
 def run_agent(settings, actor, docs, query, clock, previous, trace, search, release_connection):
     from agents.analysis import analyze, finish_output
+
+    with trace.step("pre_agent", kind="span") as step:
+        try:
+            authorize_request(query, actor.role, previous)
+        except Denied:
+            step.outcome = Outcome.DENIED
+            return {"status": "forbidden"}, []
 
     executed = []
     allowed = [name for name, roles in factory.REGISTRY.items() if actor.role in roles]

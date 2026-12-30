@@ -57,6 +57,7 @@ ANSWERS = {
     "conflict": "Dữ liệu mâu thuẫn. Hãy kiểm tra lại nguồn.",
     "insufficient_data": "Chưa đủ dữ liệu để trả lời.",
     "ambiguous_source": "Có nhiều nguồn cho cùng kỳ. Bạn muốn dùng nguồn nào?",
+    "invalid_tool_call": "Trợ lý chưa xử lý được yêu cầu. Bạn có thể thử lại.",
     "unavailable": "Chức năng này chưa khả dụng.",
 }
 
@@ -212,7 +213,7 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
         request.state.request_id,
         actor,
         "chat",
-        "deny" if status == "forbidden" else "allow",
+        "deny" if status in {"forbidden", "invalid_tool_call"} else "allow",
         resource_id=turn_id,
         reason=status,
     )

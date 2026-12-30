@@ -12,6 +12,8 @@ make dev
 make seed-demo
 ~~~
 
+Khi đổi cấu hình model, chỉ sửa nhóm `LLM_*` trong `.env` rồi chạy `make dev`. PostgreSQL giữ mật khẩu lúc tạo volume. Nếu migration báo `password authentication failed` sau khi sửa file, khôi phục `POSTGRES_PASSWORD` đã dùng lúc khởi tạo. MinIO yêu cầu `S3_ACCESS_KEY` từ 3 ký tự và `S3_SECRET_KEY` từ 8 ký tự. `DEMO_PASSWORD` cần ít nhất 12 ký tự khi seed và chỉ áp dụng cho tài khoản tạo mới. Giữ nguyên volume để bảo toàn dữ liệu.
+
 Mở [giao diện local](http://localhost:3000). Dùng mật khẩu `DEMO_PASSWORD` trong `.env` với một trong năm tài khoản `hr-a@example.test`, `hr-b@example.test`, `accounting@example.test`, `finance@example.test`, `operations@example.test`. Lệnh seed dùng dữ liệu giả kỳ 11/2026 của bốn phòng và công bố qua API. Tài khoản demo và mật khẩu dùng chung dành cho môi trường local với dữ liệu giả.
 
 Đăng nhập bằng tài khoản Vận hành. Ở mục **Báo cáo tăng ca**, chọn tháng 11/2026, kho `HN` và ngưỡng 30 giờ. Bảng phải trả `E04` 36 giờ và `E01` 32 giờ theo thứ tự đó. Nút tải Excel và CSV tạo file từ kết quả đã được cấp quyền. Dùng Nhân sự để xem quy trình upload, duyệt cột, tải file gốc và khôi phục.

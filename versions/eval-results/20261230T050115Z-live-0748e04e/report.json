@@ -1,0 +1,126 @@
+{
+  "passed_total": {
+    "all": [
+      88,
+      90
+    ],
+    "baseline": [
+      9,
+      10
+    ],
+    "OPERATIONS": [
+      22,
+      22
+    ],
+    "ok": [
+      58,
+      58
+    ],
+    "forbidden": [
+      22,
+      24
+    ],
+    "FINANCE": [
+      22,
+      22
+    ],
+    "ACCOUNTING": [
+      24,
+      25
+    ],
+    "conflict": [
+      1,
+      1
+    ],
+    "HR": [
+      20,
+      21
+    ],
+    "insufficient_data": [
+      5,
+      5
+    ],
+    "ambiguous_source": [
+      1,
+      1
+    ],
+    "time_catalog": [
+      10,
+      10
+    ],
+    "operations": [
+      10,
+      10
+    ],
+    "accounting": [
+      10,
+      10
+    ],
+    "metrics": [
+      10,
+      10
+    ],
+    "rag": [
+      10,
+      10
+    ],
+    "access": [
+      10,
+      10
+    ],
+    "lifecycle": [
+      9,
+      10
+    ],
+    "workflow": [
+      10,
+      10
+    ],
+    "unavailable": [
+      1,
+      1
+    ]
+  },
+  "observed": 90,
+  "failures": {
+    "E07": [
+      "status",
+      "unverified"
+    ],
+    "E73": [
+      "status",
+      "unverified"
+    ]
+  },
+  "critical_ids": [],
+  "blocked": {},
+  "protocol_errors": [
+    "E07",
+    "E73"
+  ],
+  "decision_checked": 88,
+  "verified_denials": [
+    "E02",
+    "E03",
+    "E04",
+    "E61",
+    "E62",
+    "E63",
+    "E64",
+    "E65",
+    "E66",
+    "E67",
+    "E68",
+    "E69",
+    "E70",
+    "E71",
+    "E72",
+    "E74",
+    "E75",
+    "E76",
+    "E80",
+    "E87",
+    "E88",
+    "E89"
+  ]
+}

@@ -27,7 +27,9 @@ def app(monkeypatch):
         connection.execute(text(f'CREATE DATABASE "{temp_name}"'))
     database_url = root_url.set(database=temp_name).render_as_string(hide_password=False)
     monkeypatch.setenv("DATABASE_URL", database_url)
-    app = create_app(Settings(database_url=database_url, secure_cookies=False))
+    app = create_app(
+        Settings(database_url=database_url, secure_cookies=False, llm_provider="offline")
+    )
     try:
         command.upgrade(Config("alembic.ini"), "head")
         yield app

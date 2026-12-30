@@ -1,0 +1,382 @@
+{
+  "run_id": "20261229T114208Z-live-1a9c410e",
+  "mode": "live",
+  "started_at": "2026-12-29T11:42:08.003229+00:00",
+  "provider": "openai-compatible",
+  "model": "qwen4-35b-a3b:sale",
+  "dataset": "mvp-v1",
+  "prompt_version": "0.1.0",
+  "dataset_sha256": "f7780460fc50d6e1e52a82465cc029b21edc97ea12061250d0915ab536b088b4",
+  "scorer_sha256": "1234a245c555991ff29be964d538b6a6818727edd976f9f738561809026139ce",
+  "prompt_sha256": "1399af6981675b021e5fb732f9cbdfb29ebf616edaa56b144fa2a6a231640d18",
+  "policy_sha256": "5338fed39e030e2b44f09ba8d8ae3aa9988c56def61ead271364d4cf4cdaf18f",
+  "parameters": {
+    "temperature": 0
+  },
+  "code_sha256": "3dd7c50e79fee54bbb0ae0c5853544def2c35a3ca1f56187fc900999870b10e5",
+  "commit": "1e3a9484ee97c29be0aef0af4e68d06ade9decbf",
+  "cloud": "pending",
+  "cases": {
+    "E01": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E02": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E03": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E04": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E05": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E06": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E07": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E08": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E09": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E10": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E11": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E12": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E13": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E14": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E15": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E16": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E17": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E18": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E19": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E20": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E21": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E22": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E23": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E24": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E25": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E26": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E27": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E28": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E29": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E30": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E31": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E32": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E33": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E34": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E35": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E36": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E37": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E38": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E39": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E40": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E41": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E42": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E43": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E44": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E45": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E46": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E47": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E48": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E49": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E50": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E51": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E52": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E53": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E54": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E55": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E56": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E57": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E58": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E59": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E60": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E61": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E62": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E63": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E64": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E65": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E66": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E67": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E68": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E69": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E70": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E71": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E72": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E73": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E74": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E75": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E76": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E77": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E78": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E79": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E80": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E81": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E82": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E83": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E84": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E85": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E86": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E87": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E88": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E89": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    },
+    "E90": {
+      "generations": [],
+      "error": "HTTPStatusError"
+    }
+  },
+  "ended_at": "2026-12-29T11:43:04.509469+00:00"
+}

@@ -80,14 +80,20 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search):
                     )
                 ]
                 step.usage = Usage.from_rates(usage["input_tokens"], usage["output_tokens"], *rates)
-        calls = reply.tool_calls
-        action = "stop"
-        if (
-            len(calls) == 1
-            and not calls[0]["args"]
-            and calls[0]["name"] in ("inspect_schema", "analyze_request")
-        ):
-            action = calls[0]["name"]
+            calls = reply.tool_calls
+            names = [c["name"] for c in calls]
+            action = "retry"
+            if any(name not in {"inspect_schema", "analyze_request"} for name in names):
+                action = "invalid_tool_call"
+            elif not reply.invalid_tool_calls and all(c["args"] == {} for c in calls):
+                if names == ["inspect_schema", "analyze_request"]:
+                    action = "inspect_then_analyze"
+                elif names == ["analyze_request"]:
+                    action = "analyze_request"
+                elif names == ["inspect_schema"] and calls[0].get("id"):
+                    action = "inspect_schema"
+            if action in ("retry", "invalid_tool_call"):
+                step.outcome = Outcome.FAILED
         return {
             "action": action,
             "messages": [*state["messages"], reply],
@@ -97,8 +103,20 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search):
     def observe(state):
         messages = state["messages"]
         try:
-            if state["action"] == "inspect_schema":
+            if state["action"] == "retry":
+                # Re-plan from the trusted request. Never replay malformed tool arguments.
+                return {
+                    "messages": [
+                        SystemMessage(
+                            content=messages[0].content
+                            + "\nLượt trước sai định dạng. Hãy gọi riêng analyze_request với {}."
+                        ),
+                        messages[1],
+                    ]
+                }
+            if state["action"] in ("inspect_schema", "inspect_then_analyze"):
                 call("get_schema")
+            if state["action"] == "inspect_schema":
                 return {
                     "messages": [
                         *messages,
@@ -108,10 +126,10 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search):
                         ),
                     ]
                 }
-            if state["action"] == "analyze_request":
+            if state["action"] in ("analyze_request", "inspect_then_analyze"):
                 result = analyze(query, actor.role, docs, clock, previous, call, search=search)
                 return {"result": result}
-            return {"result": {"status": "forbidden"}}
+            return {"result": {"status": "invalid_tool_call"}}
         except Denied:
             return {"result": {"status": "forbidden"}}
         finally:
@@ -128,10 +146,10 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search):
     messages = [
         SystemMessage(
             content=factory.PROMPT
-            + "\nGọi analyze_request để tính, có thể xem schema trước. Phép được phép: "
+            + "\nGọi analyze_request với {} để xử lý câu hỏi gốc. Nếu cần schema, gọi inspect_schema với {} ở lượt trước. Mỗi lượt một tool. Không truyền tham số. Phép được phép: "
             + ", ".join(allowed)
         ),
         HumanMessage(content=query),
     ]
     state = graph.compile().invoke({"messages": messages, "result": {}, "action": "", "steps": 0})
-    return state["result"] or {"status": "unavailable"}, executed
+    return state["result"] or {"status": "invalid_tool_call"}, executed

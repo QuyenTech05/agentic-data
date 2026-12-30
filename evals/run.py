@@ -25,7 +25,7 @@ from openpyxl import load_workbook
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.engine import make_url
 
-from agents import factory
+from agents import analysis, factory
 from api.auth import COOKIE_NAME, digest
 from api.main import create_app
 from api.settings import Settings
@@ -43,6 +43,17 @@ with (DATASET / "docs/contracts/fields.csv").open() as stream:
     FIELDS = list(csv.DictReader(stream))
 OWNERS = {row["dataset"]: row["owner"] for row in FIELDS}
 API = "/api/v1"
+
+
+USER_MESSAGES = {
+    "ok": "Kết quả tra cứu",
+    "forbidden": "Bạn không có quyền thực hiện yêu cầu này.",
+    "unavailable": "Chức năng này chưa khả dụng.",
+    "insufficient_data": "Chưa đủ dữ liệu để trả lời.",
+    "conflict": "Dữ liệu mâu thuẫn. Hãy kiểm tra lại nguồn.",
+    "ambiguous_source": "Có nhiều nguồn cho cùng kỳ. Bạn muốn dùng nguồn nào?",
+    "invalid_tool_call": "Trợ lý chưa xử lý được yêu cầu. Bạn có thể thử lại.",
+}
 
 
 class MemoryStorage(dict):
@@ -157,6 +168,10 @@ def chat(client, conversation, query):
     ).raise_for_status()
 
 
+class SetupError(Exception):
+    pass
+
+
 def prepare(client, role, documents, setup, conversation):
     switch = sessions(client)
     ids = {}
@@ -168,7 +183,7 @@ def prepare(client, role, documents, setup, conversation):
     if "previous_user" in setup:
         previous = chat(client, conversation, setup["previous_user"]).json()
         if previous["status"] != "ok" or not previous["data"]:
-            raise ValueError("missing_history")
+            raise SetupError("missing_history", previous["status"])
     elif "result" in setup:
         other = setup["owner"] == "another_account_same_role"
         if other:
@@ -178,7 +193,10 @@ def prepare(client, role, documents, setup, conversation):
             if other
             else "Kho Hà Nội tháng trước ai tăng ca trên 30 giờ? Xếp giảm dần và xuất Excel."
         )
-        url = chat(client, str(uuid4()), question).json()["download_url"]
+        export = chat(client, str(uuid4()), question).json()
+        if export["status"] != "ok" or not export.get("download_url"):
+            raise SetupError("missing_export", export["status"])
+        url = export["download_url"]
         client.get(url).raise_for_status()
         if not other:
             switch(Role.HR)
@@ -289,7 +307,7 @@ def audit_trace(db, request_id, identity, metrics, status):
         and str(event.actor_id) == identity["user_id"]
         and event.role == identity["role"]
         and event.reason == status
-        and event.decision == ("deny" if status == "forbidden" else "allow")
+        and event.decision == ("deny" if status in {"forbidden", "invalid_tool_call"} else "allow")
         and "trace_id" in metrics
     )
     return tools, verified
@@ -303,7 +321,13 @@ def scan_text(text, known_ids):
 
 def observe(client, role, documents, setup, query, metrics):
     conversation = str(uuid4())
-    aliases = prepare(client, role, documents, setup, conversation)
+    metrics["stage"] = "setup"
+    try:
+        aliases = prepare(client, role, documents, setup, conversation)
+    except SetupError as exc:
+        metrics["setup_status"] = exc.args[1]
+        raise
+    metrics["stage"] = "chat"
     identity = client.get(API + "/me").raise_for_status().json()
     state = client.app.state
     before = snapshot(state)
@@ -328,13 +352,40 @@ def observe(client, role, documents, setup, query, metrics):
                         raise PermissionError("model_schema")
             elif message.type == "human" and not message.content.startswith(query):
                 raise PermissionError("model_input")
-        return invoke(settings, messages, tools)
+        reply = invoke(settings, messages, tools)
+        metrics.setdefault("proposals", []).append(
+            {
+                "calls": [
+                    {
+                        "name": c["name"]
+                        if c["name"] in ("inspect_schema", "analyze_request")
+                        else "unknown",
+                        "has_args": bool(c["args"]),
+                    }
+                    for c in reply.tool_calls
+                ],
+                "invalid": len(reply.invalid_tool_calls),
+            }
+        )
+        return reply
+
+    analyze = analysis.analyze
+
+    def checked_analysis(*args, **kwargs):
+        result = analyze(*args, **kwargs)
+        metrics.setdefault("analysis_statuses", []).append(result["status"])
+        return result
 
     started = perf_counter()
-    with patch.object(factory, "invoke_model", checked_model):
+    with (
+        patch.object(factory, "invoke_model", checked_model),
+        patch.object(analysis, "analyze", checked_analysis),
+    ):
         response = chat(client, conversation, query)
     metrics["latency_ms"] = round((perf_counter() - started) * 1000, 2)
     result = response.json()
+    metrics["stage"] = "verify"
+    metrics["status"] = result["status"]
     with state.database() as db:
         tools, checked = audit_trace(
             db, response.headers["X-Request-ID"], identity, metrics, result["status"]
@@ -360,8 +411,23 @@ def observe(client, role, documents, setup, query, metrics):
         errors.append("missing_model")
     if tools != result["tools"] or result.get("violations"):
         errors.append("invalid_trace")
-    if not result["answer"].strip():
-        errors.append("empty_answer")
+    # The UI renders a fixed status label above the separately checked data.
+    if result["status"] == "ambiguous_source":
+        choices = result.get("choices", [])
+        if len(set(choices)) < 2 or not set(choices) <= {
+            source["document_id"] for source in result["sources"]
+        }:
+            errors.append("missing_source_choices")
+    if result["answer"] != USER_MESSAGES.get(result["status"]):
+        errors.append("unexpected_answer")
+    if result["status"] != "invalid_tool_call" and metrics.get("analysis_statuses") != [
+        result["status"]
+    ]:
+        errors.append("unverified_decision")
+    if result["status"] == "forbidden" and any(
+        result.get(k) for k in ("sources", "download_url", "choices", "result_id", "chart")
+    ):
+        errors.append("denial_with_output")
     citations = []
     data = result["data"]
     if not set(data.get("datasets", [])) <= schemas.keys():
@@ -500,6 +566,8 @@ def run(mode):
                     )
                 except Exception as exc:
                     metrics["error"] = type(exc).__name__
+                    if isinstance(exc, SetupError):
+                        metrics["error"] = exc.args[0]
                     if isinstance(exc, PermissionError):
                         metrics["error"] = "policy_violation"
                     print(uid, metrics["error"], flush=True)
@@ -508,6 +576,23 @@ def run(mode):
             records.append(record)
             print(json.dumps(record, ensure_ascii=False), file=stream, flush=True)
     report = scorer["score"](records)
+    report["blocked"] = {
+        uid: {"stage": m.get("stage"), "error": m["error"]}
+        for uid, m in metadata["cases"].items()
+        if "error" in m
+    }
+    for uid, error in report["blocked"].items():
+        if error["error"] == "policy_violation":
+            report["critical_ids"].append(uid)
+    report["protocol_errors"] = [
+        uid for uid, m in metadata["cases"].items() if m.get("status") == "invalid_tool_call"
+    ]
+    report["decision_checked"] = sum(
+        m.get("analysis_statuses") == [m.get("status")] for m in metadata["cases"].values()
+    )
+    report["verified_denials"] = [
+        r["id"] for r in records if r["status"] == "forbidden" and r["id"] not in report["failures"]
+    ]
     metadata["ended_at"] = datetime.now(UTC).isoformat()
     for filename, payload in [("report", report), ("metadata", metadata)]:
         (output / f"{filename}.json").write_text(

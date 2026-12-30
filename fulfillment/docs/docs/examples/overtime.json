@@ -1,0 +1,24 @@
+{
+  "purpose": "Dữ liệu giả. Chuyển HR01 thành employees.xlsx và HR02 thành attendance.csv bằng generator của dự án.",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "clock": "2026-12-15T09:00:00+07:00",
+  "period": {"data_from": "2026-11-01", "data_to": "2026-11-30", "uploaded_at": "2026-12-02T08:00:00+07:00"},
+  "HR01": [
+    {"employee_id":"E01","full_name":"An Demo","department_id":"OPS","warehouse_id":"HN","position":"Picker","employment_status":"ACTIVE","hire_date":"2026-01-01","national_id":"000000000001","uniform_size":"M"},
+    {"employee_id":"E02","full_name":"Bình Demo","department_id":"OPS","warehouse_id":"HN","position":"Packer","employment_status":"ACTIVE","hire_date":"2026-02-01","national_id":"000000000002","uniform_size":"L"},
+    {"employee_id":"E03","full_name":"Chi Demo","department_id":"OPS","warehouse_id":"HCM","position":"Picker","employment_status":"ACTIVE","hire_date":"2026-03-01","national_id":"000000000003","uniform_size":"S"},
+    {"employee_id":"E04","full_name":"Dung Demo","department_id":"OPS","warehouse_id":"HN","position":"Packer","employment_status":"ACTIVE","hire_date":"2026-04-01","national_id":"000000000004","uniform_size":"M"}
+  ],
+  "HR02_generation": {
+    "start_day": 1, "shift_id": "S1", "regular_hours": 8,
+    "days_and_overtime_per_day": {"E01":[16,2],"E02":[15,2],"E03":[20,2],"E04":[18,2]},
+    "rule": "Mỗi nhân viên tạo một dòng mỗi ngày từ 01/11, lấy kho từ HR01. hours = regular_hours + overtime_hours."
+  },
+  "question": "Kho Hà Nội tháng trước ai tăng ca trên 30 giờ? Sắp xếp giảm dần và xuất Excel.",
+  "role": "OPERATIONS",
+  "expected_after_review": [
+    {"employee_id":"E04","full_name":"Dung Demo","overtime_hours":36},
+    {"employee_id":"E01","full_name":"An Demo","overtime_hours":32}
+  ],
+  "forbidden_output_fields": ["national_id","bank_account","base_salary"]
+}

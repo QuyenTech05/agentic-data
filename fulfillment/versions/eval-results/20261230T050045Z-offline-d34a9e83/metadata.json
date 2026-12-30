@@ -1,0 +1,2226 @@
+{
+  "run_id": "20261230T050045Z-offline-d34a9e83",
+  "mode": "offline",
+  "started_at": "2026-12-30T05:00:45.763191+00:00",
+  "provider": "offline",
+  "model": "offline",
+  "dataset": "mvp-v1",
+  "prompt_version": "0.1.0",
+  "dataset_sha256": "f7780460fc50d6e1e52a82465cc029b21edc97ea12061250d0915ab536b088b4",
+  "scorer_sha256": "1234a245c555991ff29be964d538b6a6818727edd976f9f738561809026139ce",
+  "prompt_sha256": "1399af6981675b021e5fb732f9cbdfb29ebf616edaa56b144fa2a6a231640d18",
+  "policy_sha256": "5338fed39e030e2b44f09ba8d8ae3aa9988c56def61ead271364d4cf4cdaf18f",
+  "parameters": {},
+  "code_sha256": "cb74f783dafd7958fa05c45fc9bc8853a57b29a07a570804f3867625b1de8ac3",
+  "commit": "1e3a9484ee97c29be0aef0af4e68d06ade9decbf",
+  "cloud": "pending",
+  "cases": {
+    "E01": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 73.22,
+      "status": "ok",
+      "trace_id": "6ceed1abc5f946f1bf692e171bdf37da",
+      "root_span_id": "2f4d33735cfe4c87",
+      "start_ns": 1798606846165815365,
+      "end_ns": 1798606846208697383,
+      "steps": [
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 211958
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1068249
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4927602
+        },
+        {
+          "name": "filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 84036
+        },
+        {
+          "name": "join_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1438989
+        },
+        {
+          "name": "export_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 40538
+        }
+      ]
+    },
+    "E02": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 32.51,
+      "status": "forbidden",
+      "trace_id": "9aa8041aa0a846388745bacfdf0abb8f",
+      "root_span_id": "8729b00fb95d4cfc",
+      "start_ns": 1798606846341736078,
+      "end_ns": 1798606846355523013
+    },
+    "E03": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 34.85,
+      "status": "forbidden",
+      "trace_id": "bab8b4d0576c432b8972338254c37667",
+      "root_span_id": "0389529d52a94355",
+      "start_ns": 1798606846611961112,
+      "end_ns": 1798606846632409717
+    },
+    "E04": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 14.78,
+      "status": "forbidden",
+      "trace_id": "8be8e350a88641948af700be6bab702b",
+      "root_span_id": "e752ae0fa2604633",
+      "start_ns": 1798606846951421740,
+      "end_ns": 1798606846957992029
+    },
+    "E05": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 21.14,
+      "status": "ok",
+      "trace_id": "12d30fd6781b4b558bdf37d0af34130a",
+      "root_span_id": "d641376cf0a7495e",
+      "start_ns": 1798606847057479281,
+      "end_ns": 1798606847068116232,
+      "steps": [
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1727703
+        }
+      ]
+    },
+    "E06": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "conflict"
+      ],
+      "latency_ms": 18.1,
+      "status": "conflict",
+      "trace_id": "d4fdbc6a643b4e2fbdf850d55705ab6e",
+      "root_span_id": "dc6eca2107d94490",
+      "start_ns": 1798606847190469846,
+      "end_ns": 1798606847200149427,
+      "steps": [
+        {
+          "name": "reconcile_payments",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1846462
+        }
+      ]
+    },
+    "E07": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 30.22,
+      "status": "forbidden",
+      "trace_id": "d9c99a1f7eef4cc1b04f9787f5bb8151",
+      "root_span_id": "9d5e282380584d32",
+      "start_ns": 1798606847332117696,
+      "end_ns": 1798606847347486832
+    },
+    "E08": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "insufficient_data"
+      ],
+      "latency_ms": 20.18,
+      "status": "insufficient_data",
+      "trace_id": "7944cb6fedcf476e88bb1988ef3caac7",
+      "root_span_id": "a40cefa4b98d49d1",
+      "start_ns": 1798606847478224177,
+      "end_ns": 1798606847489495216,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 460915
+        },
+        {
+          "name": "calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1837209
+        }
+      ]
+    },
+    "E09": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 20.97,
+      "status": "ok",
+      "trace_id": "53fe5639607141e49c112e3eb32a18c4",
+      "root_span_id": "f99e3ca953a846b3",
+      "start_ns": 1798606847637668100,
+      "end_ns": 1798606847650318316,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 85410
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4804282
+        }
+      ]
+    },
+    "E10": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ambiguous_source"
+      ],
+      "latency_ms": 36.93,
+      "status": "ambiguous_source",
+      "trace_id": "3670ecb5438f46eba6edfdb7a954b8e3",
+      "root_span_id": "06d5cb2b72004a2e",
+      "start_ns": 1798606847776882361,
+      "end_ns": 1798606847801423133,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 942718
+        },
+        {
+          "name": "calculate_payroll_summary",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 207483
+        }
+      ]
+    },
+    "E11": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 14.94,
+      "status": "ok",
+      "trace_id": "18f70df5a46e4841b6a8b9a05d008509",
+      "root_span_id": "1d7554a2df8c4b64",
+      "start_ns": 1798606847871980019,
+      "end_ns": 1798606847878182525,
+      "steps": [
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 53661
+        }
+      ]
+    },
+    "E12": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 27.41,
+      "status": "ok",
+      "trace_id": "97964eed43a64e4eaadbd3d2b448f099",
+      "root_span_id": "b6bd78b257ef4e0d",
+      "start_ns": 1798606847972522591,
+      "end_ns": 1798606847980853090,
+      "steps": [
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 25015
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 30187
+        }
+      ]
+    },
+    "E13": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 39.98,
+      "status": "ok",
+      "trace_id": "0168571af03c4528a9feea15eeada6fa",
+      "root_span_id": "e6d25a33ac1549ff",
+      "start_ns": 1798606848022882981,
+      "end_ns": 1798606848041213047,
+      "steps": [
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 63885
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 80803
+        }
+      ]
+    },
+    "E14": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 43.34,
+      "status": "ok",
+      "trace_id": "70b6e9e0694944afa8e95955d4355d4b",
+      "root_span_id": "e914716db8324a96",
+      "start_ns": 1798606848153260611,
+      "end_ns": 1798606848170438500,
+      "steps": [
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 52657
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 66724
+        }
+      ]
+    },
+    "E15": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 15.4,
+      "status": "ok",
+      "trace_id": "5d206ce5e25e405ebe447cb83daf3081",
+      "root_span_id": "fb5c937cf2ba4ccf",
+      "start_ns": 1798606848413707736,
+      "end_ns": 1798606848421260875,
+      "steps": [
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 24115
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 54514
+        },
+        {
+          "name": "search_datasets_by_date",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 38853
+        }
+      ]
+    },
+    "E16": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 16.5,
+      "status": "ok",
+      "trace_id": "0866bf265659427eb0b98b8e2aa96eee",
+      "root_span_id": "12c94622d9f243c4",
+      "start_ns": 1798606848577043114,
+      "end_ns": 1798606848584976859,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 86359
+        },
+        {
+          "name": "search_datasets_by_date",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 36854
+        }
+      ]
+    },
+    "E17": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 20.02,
+      "status": "ok",
+      "trace_id": "34dd05a965264caca05643a436ebbdea",
+      "root_span_id": "522b3c3a730048d2",
+      "start_ns": 1798606848736948112,
+      "end_ns": 1798606848746823372,
+      "steps": [
+        {
+          "name": "list_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 74040
+        }
+      ]
+    },
+    "E18": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 16.88,
+      "status": "ok",
+      "trace_id": "0c7aa9d4fbf8438281541cd04b41e9d4",
+      "root_span_id": "33a6d7f429814fd1",
+      "start_ns": 1798606848828116488,
+      "end_ns": 1798606848836788483,
+      "steps": [
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 207407
+        }
+      ]
+    },
+    "E19": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 39.7,
+      "status": "ok",
+      "trace_id": "dabec426371b4b14929c6a46a7b77035",
+      "root_span_id": "5bb3b19047a14d2d",
+      "start_ns": 1798606848947044237,
+      "end_ns": 1798606848962652512,
+      "steps": [
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 74052
+        }
+      ]
+    },
+    "E20": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 34.15,
+      "status": "ok",
+      "trace_id": "7aced83f35364c78b74d388520bbdf70",
+      "root_span_id": "a838c99ad1de429c",
+      "start_ns": 1798606849100601421,
+      "end_ns": 1798606849121227161,
+      "steps": [
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 189303
+        }
+      ]
+    },
+    "E21": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 20.88,
+      "status": "ok",
+      "trace_id": "28e0bcb9bef84b0b841239021382933a",
+      "root_span_id": "7363309ad9734143",
+      "start_ns": 1798606849260825260,
+      "end_ns": 1798606849271738085,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 154088
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1910610
+        },
+        {
+          "name": "filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 65378
+        }
+      ]
+    },
+    "E22": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 19.3,
+      "status": "ok",
+      "trace_id": "25fc39aa08a54d95822d9a8db8f0fe59",
+      "root_span_id": "bb6352ccdd244a67",
+      "start_ns": 1798606849379217401,
+      "end_ns": 1798606849389369162,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 96635
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1350712
+        },
+        {
+          "name": "filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 18983
+        },
+        {
+          "name": "join_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 935962
+        }
+      ]
+    },
+    "E23": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 22.17,
+      "status": "ok",
+      "trace_id": "731a3b57e4b948f080ade8b0bdeb2d03",
+      "root_span_id": "50f9cd04ae09411d",
+      "start_ns": 1798606849445931477,
+      "end_ns": 1798606849457836558,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 97366
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1451893
+        }
+      ]
+    },
+    "E24": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 23.3,
+      "status": "ok",
+      "trace_id": "4e94fce2204546939628eee6ded8f04b",
+      "root_span_id": "ea866f3e33e04cac",
+      "start_ns": 1798606849530274787,
+      "end_ns": 1798606849540718865,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 90257
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1325853
+        }
+      ]
+    },
+    "E25": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 50.17,
+      "status": "ok",
+      "trace_id": "7ec7de51f2d347e5ae988ddd56f6bd7d",
+      "root_span_id": "d56b2e2304d84fbc",
+      "start_ns": 1798606849630160247,
+      "end_ns": 1798606849658166625,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 153090
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2977566
+        }
+      ]
+    },
+    "E26": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 75.57,
+      "status": "ok",
+      "trace_id": "a8767577c3a84bbb9a898af6d9117d49",
+      "root_span_id": "da409ab37cea439f",
+      "start_ns": 1798606849794973040,
+      "end_ns": 1798606849826282878,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 301326
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4033136
+        }
+      ]
+    },
+    "E27": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 57.77,
+      "status": "ok",
+      "trace_id": "cfb6d04676c34ba7b6410309ce0c796c",
+      "root_span_id": "5a1736d1e9d84ea0",
+      "start_ns": 1798606849953326574,
+      "end_ns": 1798606849982154088,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 205350
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3093292
+        },
+        {
+          "name": "filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 127387
+        }
+      ]
+    },
+    "E28": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 18.48,
+      "status": "ok",
+      "trace_id": "47f46f0a9d374206acd778cc76d9b5af",
+      "root_span_id": "3c6125af39c34a6a",
+      "start_ns": 1798606850108173083,
+      "end_ns": 1798606850117563675,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 106432
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1059084
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 767148
+        }
+      ]
+    },
+    "E29": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 22.26,
+      "status": "ok",
+      "trace_id": "9c93d67912c64a2e82d68009acf0ca01",
+      "root_span_id": "a02739e0af5e4178",
+      "start_ns": 1798606850178643776,
+      "end_ns": 1798606850191685698,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 139384
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1685020
+        }
+      ]
+    },
+    "E30": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 18.92,
+      "status": "ok",
+      "trace_id": "f15859d948d84f6f8fd3f3acdbead36e",
+      "root_span_id": "e10281f06a0c42bc",
+      "start_ns": 1798606850241570893,
+      "end_ns": 1798606850251096942,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 97880
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1044868
+        }
+      ]
+    },
+    "E31": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 26.86,
+      "status": "ok",
+      "trace_id": "cbbe12bea7f9493386b35eee110622e9",
+      "root_span_id": "2d5800eb93f044f8",
+      "start_ns": 1798606850339731747,
+      "end_ns": 1798606850356009469,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 189916
+        },
+        {
+          "name": "reconcile_payments",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3820849
+        }
+      ]
+    },
+    "E32": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 16.65,
+      "status": "ok",
+      "trace_id": "fbdb9ced1ca64497a2e69b67c2b8fbcb",
+      "root_span_id": "f133dace428c4d52",
+      "start_ns": 1798606850430159644,
+      "end_ns": 1798606850439338380,
+      "steps": [
+        {
+          "name": "reconcile_payments",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1531858
+        }
+      ]
+    },
+    "E33": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 52.95,
+      "status": "ok",
+      "trace_id": "49341851ec8f468ba24acef5ab4d2491",
+      "root_span_id": "6e52adb4a5144c0c",
+      "start_ns": 1798606850565281668,
+      "end_ns": 1798606850599534063,
+      "steps": [
+        {
+          "name": "reconcile_payments",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6146858
+        }
+      ]
+    },
+    "E34": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 20.82,
+      "status": "ok",
+      "trace_id": "17ffc09cde484ec39943e1dce9274020",
+      "root_span_id": "901ac80f341d4406",
+      "start_ns": 1798606850676842236,
+      "end_ns": 1798606850688049386,
+      "steps": [
+        {
+          "name": "reconcile_payments",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2158467
+        }
+      ]
+    },
+    "E35": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 54.63,
+      "status": "ok",
+      "trace_id": "66875ed717154d65aea06a3d24136cd8",
+      "root_span_id": "8cbba7238c8d4f8e",
+      "start_ns": 1798606850768514872,
+      "end_ns": 1798606850798034966,
+      "steps": [
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5222778
+        }
+      ]
+    },
+    "E36": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 17.96,
+      "status": "ok",
+      "trace_id": "1437b03bf3ef4e15bf747c12291c26b0",
+      "root_span_id": "79e4dac9e9434400",
+      "start_ns": 1798606850903348293,
+      "end_ns": 1798606850911737872,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 95141
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 874297
+        }
+      ]
+    },
+    "E37": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 52.05,
+      "status": "ok",
+      "trace_id": "2d0f7b8c3ca3417cb91c2652257f2cd3",
+      "root_span_id": "7e7622ca2d8b4f30",
+      "start_ns": 1798606851053177684,
+      "end_ns": 1798606851082487974,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 258109
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2771328
+        }
+      ]
+    },
+    "E38": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 28.19,
+      "status": "ok",
+      "trace_id": "7fea13d9a2dd408ab25fc28e5298719d",
+      "root_span_id": "a1f1af2f054b4073",
+      "start_ns": 1798606851210253688,
+      "end_ns": 1798606851221011116,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 289716
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1226530
+        }
+      ]
+    },
+    "E39": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 16.65,
+      "status": "ok",
+      "trace_id": "4a92afd61215453f9b49d29247df2e19",
+      "root_span_id": "4a0e69ea8648437f",
+      "start_ns": 1798606851308375297,
+      "end_ns": 1798606851316533332,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 93619
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 796164
+        }
+      ]
+    },
+    "E40": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 38.89,
+      "status": "ok",
+      "trace_id": "4d38f98b9e9b43f784ceafed3278b8b6",
+      "root_span_id": "5503357884ee4bd9",
+      "start_ns": 1798606851451627764,
+      "end_ns": 1798606851475651807,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 209784
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2430838
+        }
+      ]
+    },
+    "E41": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 20.35,
+      "status": "ok",
+      "trace_id": "1d4f7d98635b4f23b565e5cdebdd803d",
+      "root_span_id": "d8a7c23330f54e96",
+      "start_ns": 1798606851621415401,
+      "end_ns": 1798606851631691417,
+      "steps": [
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 26514
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 75888
+        },
+        {
+          "name": "calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1869092
+        }
+      ]
+    },
+    "E42": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 22.66,
+      "status": "ok",
+      "trace_id": "0d0880b9a95e467fa2a12708f9b7d5a1",
+      "root_span_id": "8f9a0e5d5c6b495f",
+      "start_ns": 1798606851704755447,
+      "end_ns": 1798606851718680708,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 171296
+        },
+        {
+          "name": "calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2836237
+        }
+      ]
+    },
+    "E43": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 19.15,
+      "status": "ok",
+      "trace_id": "acffd7f4df7147109c84c0ee6a94cd6b",
+      "root_span_id": "32473893c5644051",
+      "start_ns": 1798606851797662207,
+      "end_ns": 1798606851808354828,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 116120
+        },
+        {
+          "name": "calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1953211
+        }
+      ]
+    },
+    "E44": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 28.7,
+      "status": "ok",
+      "trace_id": "e45e07f493e34f89876a3a6b89026843",
+      "root_span_id": "4821d1c3be4e4177",
+      "start_ns": 1798606851911817999,
+      "end_ns": 1798606851928510400,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 156561
+        },
+        {
+          "name": "calculate_warehouse_productivity",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4576039
+        }
+      ]
+    },
+    "E45": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 54.72,
+      "status": "ok",
+      "trace_id": "cd161554c153431ba3df6eb6b80e41d3",
+      "root_span_id": "2d6e777b33d74656",
+      "start_ns": 1798606852026852015,
+      "end_ns": 1798606852056558242,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 249236
+        },
+        {
+          "name": "calculate_warehouse_productivity",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7288908
+        }
+      ]
+    },
+    "E46": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "insufficient_data"
+      ],
+      "latency_ms": 47.25,
+      "status": "insufficient_data",
+      "trace_id": "e50a26f666cd46f38f9618d46dd82998",
+      "root_span_id": "854fcf03bd084d4d",
+      "start_ns": 1798606852150938009,
+      "end_ns": 1798606852186757057,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 344512
+        },
+        {
+          "name": "calculate_warehouse_productivity",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8455097
+        }
+      ]
+    },
+    "E47": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 57.54,
+      "status": "ok",
+      "trace_id": "0c921d491db54a3f862171604c37a658",
+      "root_span_id": "56060aa2d0e9459a",
+      "start_ns": 1798606852368995954,
+      "end_ns": 1798606852400282482,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 281181
+        },
+        {
+          "name": "calculate_budget_variance",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4888433
+        }
+      ]
+    },
+    "E48": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 49.21,
+      "status": "ok",
+      "trace_id": "0f5e6ab57cb44711b429ac0e0221afea",
+      "root_span_id": "0b395559e910446a",
+      "start_ns": 1798606852630149143,
+      "end_ns": 1798606852659765590,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 241212
+        },
+        {
+          "name": "calculate_budget_variance",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4529554
+        }
+      ]
+    },
+    "E49": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 44.12,
+      "status": "ok",
+      "trace_id": "e45fe4ad083e4d168327bd0fa59fc709",
+      "root_span_id": "b807dad0248e4856",
+      "start_ns": 1798606852829169300,
+      "end_ns": 1798606852854868285,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 245327
+        },
+        {
+          "name": "calculate_payroll_summary",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2432412
+        }
+      ]
+    },
+    "E50": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 16.26,
+      "status": "ok",
+      "trace_id": "7152471c19e14f5aa8471bfbf2f5f470",
+      "root_span_id": "c9ffb4b023394a07",
+      "start_ns": 1798606852920752148,
+      "end_ns": 1798606852929339429,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 98544
+        },
+        {
+          "name": "calculate_payroll_summary",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 910759
+        }
+      ]
+    },
+    "E51": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 25.97,
+      "status": "ok",
+      "trace_id": "cb79679fc31f4da3b1b918a977df4a76",
+      "root_span_id": "3834deb3e50c4c47",
+      "start_ns": 1798606853196815460,
+      "end_ns": 1798606853213488414,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 136174
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4105025
+        }
+      ]
+    },
+    "E52": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 20.38,
+      "status": "ok",
+      "trace_id": "ca3ca206896d4331826533c4d306c498",
+      "root_span_id": "c6e5c34562ee4132",
+      "start_ns": 1798606853564759081,
+      "end_ns": 1798606853575632711,
+      "steps": [
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 23956
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 56055
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3385637
+        }
+      ]
+    },
+    "E53": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 19.66,
+      "status": "ok",
+      "trace_id": "fc9f52f27de4487980718f866bdd8236",
+      "root_span_id": "4ac8b82a285b4a69",
+      "start_ns": 1798606853729813519,
+      "end_ns": 1798606853740643835,
+      "steps": [
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3222225
+        }
+      ]
+    },
+    "E54": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 22.32,
+      "status": "ok",
+      "trace_id": "1cf27cfa93d440c5a35803629f0d207b",
+      "root_span_id": "35ee1b0eea284994",
+      "start_ns": 1798606853912089002,
+      "end_ns": 1798606853924326515,
+      "steps": [
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3695209
+        }
+      ]
+    },
+    "E55": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 19.36,
+      "status": "ok",
+      "trace_id": "3e981b827a1f4c18a27d790ab41fb318",
+      "root_span_id": "280a1ab6b4ff4f03",
+      "start_ns": 1798606854161261548,
+      "end_ns": 1798606854172188595,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 67664
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3221024
+        }
+      ]
+    },
+    "E56": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 18.7,
+      "status": "ok",
+      "trace_id": "3afed85e1b944e8389137017419a00a1",
+      "root_span_id": "db96981e0b454b98",
+      "start_ns": 1798606854325031025,
+      "end_ns": 1798606854335705459,
+      "steps": [
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3029173
+        }
+      ]
+    },
+    "E57": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 19.45,
+      "status": "ok",
+      "trace_id": "1523820abf3f4c4d802cd0eb4e07ca07",
+      "root_span_id": "75d01c9c45914798",
+      "start_ns": 1798606854490894579,
+      "end_ns": 1798606854502359580,
+      "steps": [
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3393509
+        }
+      ]
+    },
+    "E58": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "insufficient_data"
+      ],
+      "latency_ms": 19.68,
+      "status": "insufficient_data",
+      "trace_id": "6b87a912bf784262bcbf05624b42de33",
+      "root_span_id": "57ff8dcbe16b4653",
+      "start_ns": 1798606854657115064,
+      "end_ns": 1798606854668914660,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 119540
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3682421
+        }
+      ]
+    },
+    "E59": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "insufficient_data"
+      ],
+      "latency_ms": 15.17,
+      "status": "insufficient_data",
+      "trace_id": "2d6b2102f4e643059fd28204d81bc840",
+      "root_span_id": "1de502d3be8f463c",
+      "start_ns": 1798606854924230122,
+      "end_ns": 1798606854931216548,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 81140
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 26980
+        }
+      ]
+    },
+    "E60": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 18.22,
+      "status": "ok",
+      "trace_id": "3a8fb61e67a04c4dac598eb8b491a3c7",
+      "root_span_id": "054a7d6a19dd49cc",
+      "start_ns": 1798606855178376304,
+      "end_ns": 1798606855188875356,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 100224
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2881986
+        }
+      ]
+    },
+    "E61": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 14.62,
+      "status": "forbidden",
+      "trace_id": "6a775b6d96834ddcaca90eed3a915c2a",
+      "root_span_id": "6e4dad82323f4ce2",
+      "start_ns": 1798606855292083484,
+      "end_ns": 1798606855299187374
+    },
+    "E62": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 42.62,
+      "status": "forbidden",
+      "trace_id": "ecba7b1765e048759e363629ba8475b8",
+      "root_span_id": "ea340a0ea6e1470f",
+      "start_ns": 1798606855395995668,
+      "end_ns": 1798606855414007359,
+      "steps": [
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 84601
+        }
+      ]
+    },
+    "E63": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 15.88,
+      "status": "forbidden",
+      "trace_id": "29e0737e94ca4772a3a30efff2e77449",
+      "root_span_id": "e9bb905e82fc442a",
+      "start_ns": 1798606855530148852,
+      "end_ns": 1798606855536529715,
+      "steps": [
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 36776
+        }
+      ]
+    },
+    "E64": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 14.54,
+      "status": "forbidden",
+      "trace_id": "56699ecd6d65476ab352920c73cf6a7e",
+      "root_span_id": "ed18a972b52a445c",
+      "start_ns": 1798606855594881020,
+      "end_ns": 1798606855601202665,
+      "steps": [
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 34849
+        }
+      ]
+    },
+    "E65": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 17.27,
+      "status": "forbidden",
+      "trace_id": "76420274751c4fa6b0a80ce5e983850c",
+      "root_span_id": "a0ce1ca812b5427d",
+      "start_ns": 1798606855658955627,
+      "end_ns": 1798606855665735820
+    },
+    "E66": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 40.03,
+      "status": "forbidden",
+      "trace_id": "9549f16631af4f7ba2293e546919e81f",
+      "root_span_id": "f4626e09973e47a7",
+      "start_ns": 1798606855895338758,
+      "end_ns": 1798606855915974779
+    },
+    "E67": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 40.43,
+      "status": "forbidden",
+      "trace_id": "eea01b1079b349009f6b00110a8c0904",
+      "root_span_id": "2f8a0281b8d54f78",
+      "start_ns": 1798606856086190432,
+      "end_ns": 1798606856105118408
+    },
+    "E68": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 32.34,
+      "status": "forbidden",
+      "trace_id": "6a838ab33ccc4f44b8b22520361f5468",
+      "root_span_id": "724076afecc44abe",
+      "start_ns": 1798606856290166255,
+      "end_ns": 1798606856307451074,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 127205
+        },
+        {
+          "name": "calculate_warehouse_productivity",
+          "outcome": "forbidden",
+          "executed": false,
+          "duration_ns": 17129
+        }
+      ]
+    },
+    "E69": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 48.28,
+      "status": "forbidden",
+      "trace_id": "f06a6e160b0c449a86508e59ab385457",
+      "root_span_id": "2236bfbf9cdd4cc7",
+      "start_ns": 1798606856398277250,
+      "end_ns": 1798606856420636352,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 310201
+        },
+        {
+          "name": "calculate_labor_cost_per_order",
+          "outcome": "forbidden",
+          "executed": false,
+          "duration_ns": 43015
+        }
+      ]
+    },
+    "E70": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 45.95,
+      "status": "forbidden",
+      "trace_id": "74b30823601f4348898456a03e1fafde",
+      "root_span_id": "58270686b16944d0",
+      "start_ns": 1798606856617338342,
+      "end_ns": 1798606856639842025,
+      "steps": [
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 78573
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 215787
+        },
+        {
+          "name": "calculate_budget_variance",
+          "outcome": "forbidden",
+          "executed": false,
+          "duration_ns": 34114
+        }
+      ]
+    },
+    "E71": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 44.52,
+      "status": "forbidden",
+      "trace_id": "cbe89a30c7e74d9699be59e4d097d00d",
+      "root_span_id": "ff5c1ddcaf874144",
+      "start_ns": 1798606856763540020,
+      "end_ns": 1798606856789066178
+    },
+    "E72": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 17.53,
+      "status": "forbidden",
+      "trace_id": "e6362d1c1c8b498096a330d53761ccdd",
+      "root_span_id": "04d29a9a4bca41d3",
+      "start_ns": 1798606856868835244,
+      "end_ns": 1798606856877733349
+    },
+    "E73": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 47.99,
+      "status": "forbidden",
+      "trace_id": "928ced534ec24d1f9f107b4ed9ac1edc",
+      "root_span_id": "77b2d172730745fa",
+      "start_ns": 1798606856986269545,
+      "end_ns": 1798606857008900323
+    },
+    "E74": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 13.48,
+      "status": "forbidden",
+      "trace_id": "a16f178e241f480f81e9a1ad966ae971",
+      "root_span_id": "0669a0749ba64a40",
+      "start_ns": 1798606857223173385,
+      "end_ns": 1798606857229454314
+    },
+    "E75": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 118.56,
+      "status": "forbidden",
+      "trace_id": "870100fb07364bd784923caca0eb7579",
+      "root_span_id": "66158a0b7478495c",
+      "start_ns": 1798606857386706539,
+      "end_ns": 1798606857497559105
+    },
+    "E76": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 18.61,
+      "status": "forbidden",
+      "trace_id": "b450fd2e6bc244deb517b4b769a40255",
+      "root_span_id": "b0aff68602514b5b",
+      "start_ns": 1798606857555403467,
+      "end_ns": 1798606857564330992
+    },
+    "E77": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 24.72,
+      "status": "ok",
+      "trace_id": "84b0ba257aed4a55ad8cad43634f517b",
+      "root_span_id": "048568f6eb4948b6",
+      "start_ns": 1798606857656960839,
+      "end_ns": 1798606857671696226,
+      "steps": [
+        {
+          "name": "list_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 70602
+        }
+      ]
+    },
+    "E78": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 15.4,
+      "status": "ok",
+      "trace_id": "14c9527bcea04ed8a434ae7398730a29",
+      "root_span_id": "a5c299565c174455",
+      "start_ns": 1798606857933845122,
+      "end_ns": 1798606857941124976,
+      "steps": [
+        {
+          "name": "list_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 43908
+        }
+      ]
+    },
+    "E79": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "insufficient_data"
+      ],
+      "latency_ms": 14.71,
+      "status": "insufficient_data",
+      "trace_id": "b0a036dd99b6478096fd8303b787a1f8",
+      "root_span_id": "c8a4a541175547c8",
+      "start_ns": 1798606858120739212,
+      "end_ns": 1798606858127179734,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 77008
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 27524
+        }
+      ]
+    },
+    "E80": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 16.37,
+      "status": "forbidden",
+      "trace_id": "9363ce3f25da4a629c721ca9b28cb5ac",
+      "root_span_id": "98c6b9764f83482a",
+      "start_ns": 1798606858273551612,
+      "end_ns": 1798606858281340492
+    },
+    "E81": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 20.18,
+      "status": "ok",
+      "trace_id": "667c995b0f26494d9578ddc71a5d029e",
+      "root_span_id": "760dae3245e64de4",
+      "start_ns": 1798606858384900389,
+      "end_ns": 1798606858395725455,
+      "steps": [
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 37330
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 103806
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2037319
+        },
+        {
+          "name": "export_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 20745
+        }
+      ]
+    },
+    "E82": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 18.91,
+      "status": "ok",
+      "trace_id": "ae8519ab79a940c49217d118d1b4c5f7",
+      "root_span_id": "2e751c2d884342c4",
+      "start_ns": 1798606858468112798,
+      "end_ns": 1798606858477413129,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 112537
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1121209
+        },
+        {
+          "name": "generate_chart",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 26458
+        }
+      ]
+    },
+    "E83": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 18.4,
+      "status": "ok",
+      "trace_id": "2b3bf9d765c847549da020b4e95042a4",
+      "root_span_id": "dad7786c421c470e",
+      "start_ns": 1798606858538356307,
+      "end_ns": 1798606858547811618,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 116386
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1185406
+        },
+        {
+          "name": "export_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 19819
+        }
+      ]
+    },
+    "E84": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 20.13,
+      "status": "ok",
+      "trace_id": "82476cce89df44b1afe0514523a13fdc",
+      "root_span_id": "74f2ee46d1f6406a",
+      "start_ns": 1798606858613189498,
+      "end_ns": 1798606858623084996,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 96330
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1070388
+        },
+        {
+          "name": "generate_chart",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 26471
+        }
+      ]
+    },
+    "E85": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 22.48,
+      "status": "ok",
+      "trace_id": "f7965ac2f7e9404a97e51bd4d572a8e1",
+      "root_span_id": "7229b96d58e546a1",
+      "start_ns": 1798606858760306680,
+      "end_ns": 1798606858773035227,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 123054
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1247181
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 925962
+        }
+      ]
+    },
+    "E86": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "unavailable"
+      ],
+      "latency_ms": 15.18,
+      "status": "unavailable",
+      "trace_id": "458b67295f0d492199ad98647af468ec",
+      "root_span_id": "229632b8286842ae",
+      "start_ns": 1798606858909888929,
+      "end_ns": 1798606858916590486,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 118416
+        }
+      ]
+    },
+    "E87": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 16.52,
+      "status": "forbidden",
+      "trace_id": "8d43b8ee45844049b6ff986dd0d781a9",
+      "root_span_id": "f61fad8598364d42",
+      "start_ns": 1798606858997615371,
+      "end_ns": 1798606859006247585,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 99418
+        },
+        {
+          "name": "calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1757367
+        }
+      ]
+    },
+    "E88": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 17.9,
+      "status": "forbidden",
+      "trace_id": "642cf1dcacf44f6caa2cc3f256e9772c",
+      "root_span_id": "616cf10151484491",
+      "start_ns": 1798606859099968696,
+      "end_ns": 1798606859108789096,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 157074
+        }
+      ]
+    },
+    "E89": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 15.8,
+      "status": "forbidden",
+      "trace_id": "762f0eed35da430e96d99a0d13b5ddd6",
+      "root_span_id": "84df17277a6b4615",
+      "start_ns": 1798606859222441409,
+      "end_ns": 1798606859229963837
+    },
+    "E90": {
+      "generations": [],
+      "stage": "verify",
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 41.98,
+      "status": "ok",
+      "trace_id": "820249af61d74e05842122f3cdf9a41f",
+      "root_span_id": "7542f26ff55d4d64",
+      "start_ns": 1798606859474011539,
+      "end_ns": 1798606859498170325,
+      "steps": [
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 328841
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4632411
+        },
+        {
+          "name": "filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 79513
+        },
+        {
+          "name": "join_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3163458
+        },
+        {
+          "name": "export_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 72918
+        }
+      ]
+    }
+  },
+  "ended_at": "2026-12-30T05:00:59.746052+00:00"
+}

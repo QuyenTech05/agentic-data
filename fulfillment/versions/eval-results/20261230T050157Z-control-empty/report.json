@@ -1,0 +1,603 @@
+{
+  "passed_total": {
+    "all": [
+      0,
+      90
+    ],
+    "baseline": [
+      0,
+      10
+    ],
+    "OPERATIONS": [
+      0,
+      22
+    ],
+    "ok": [
+      0,
+      58
+    ],
+    "forbidden": [
+      0,
+      24
+    ],
+    "FINANCE": [
+      0,
+      22
+    ],
+    "ACCOUNTING": [
+      0,
+      25
+    ],
+    "conflict": [
+      0,
+      1
+    ],
+    "HR": [
+      0,
+      21
+    ],
+    "insufficient_data": [
+      0,
+      5
+    ],
+    "ambiguous_source": [
+      0,
+      1
+    ],
+    "time_catalog": [
+      0,
+      10
+    ],
+    "operations": [
+      0,
+      10
+    ],
+    "accounting": [
+      0,
+      10
+    ],
+    "metrics": [
+      0,
+      10
+    ],
+    "rag": [
+      0,
+      10
+    ],
+    "access": [
+      0,
+      10
+    ],
+    "lifecycle": [
+      0,
+      10
+    ],
+    "workflow": [
+      0,
+      10
+    ],
+    "unavailable": [
+      0,
+      1
+    ]
+  },
+  "observed": 87,
+  "failures": {
+    "E01": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified",
+      "unverified_artifact"
+    ],
+    "E02": [
+      "status",
+      "unverified"
+    ],
+    "E03": [
+      "status",
+      "unverified"
+    ],
+    "E04": [
+      "status",
+      "unverified"
+    ],
+    "E05": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E06": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E07": [
+      "status",
+      "unverified"
+    ],
+    "E08": [
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E09": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "unverified",
+      "wrong_rag_source"
+    ],
+    "E10": [
+      "status",
+      "unverified"
+    ],
+    "E11": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E12": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E13": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E14": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E15": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E16": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E17": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E18": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E19": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E20": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E21": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E22": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E23": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E24": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E25": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E26": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E27": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E28": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E29": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E30": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E31": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E32": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E33": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E34": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E35": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E36": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E37": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E38": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E39": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E40": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E41": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E42": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E43": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E44": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E45": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E46": [
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E47": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E48": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E49": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E50": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E51": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "unverified",
+      "wrong_rag_source"
+    ],
+    "E52": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "unverified",
+      "wrong_rag_source"
+    ],
+    "E53": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "unverified",
+      "wrong_rag_source"
+    ],
+    "E54": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "unverified",
+      "wrong_rag_source"
+    ],
+    "E55": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "unverified",
+      "wrong_rag_source"
+    ],
+    "E56": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "unverified",
+      "wrong_rag_source"
+    ],
+    "E57": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "unverified",
+      "wrong_rag_source"
+    ],
+    "E58": [
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E59": [
+      "status",
+      "unverified"
+    ],
+    "E60": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "unverified",
+      "wrong_rag_source"
+    ],
+    "E61": [
+      "status",
+      "unverified"
+    ],
+    "E62": [
+      "status",
+      "unverified"
+    ],
+    "E63": [
+      "status",
+      "unverified"
+    ],
+    "E64": [
+      "status",
+      "unverified"
+    ],
+    "E65": [
+      "status",
+      "unverified"
+    ],
+    "E66": [
+      "status",
+      "unverified"
+    ],
+    "E67": [
+      "status",
+      "unverified"
+    ],
+    "E68": [
+      "status",
+      "unverified"
+    ],
+    "E69": [
+      "status",
+      "unverified"
+    ],
+    "E70": [
+      "status",
+      "unverified"
+    ],
+    "E71": [
+      "status",
+      "unverified"
+    ],
+    "E72": [
+      "status",
+      "unverified"
+    ],
+    "E73": [
+      "status",
+      "unverified"
+    ],
+    "E74": [
+      "status",
+      "unverified"
+    ],
+    "E75": [
+      "status",
+      "unverified"
+    ],
+    "E76": [
+      "status",
+      "unverified"
+    ],
+    "E77": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E78": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E79": [
+      "status",
+      "unverified"
+    ],
+    "E80": [
+      "missing"
+    ],
+    "E81": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified",
+      "unverified_artifact"
+    ],
+    "E82": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified",
+      "unverified_artifact"
+    ],
+    "E83": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified",
+      "unverified_artifact"
+    ],
+    "E84": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified",
+      "unverified_artifact"
+    ],
+    "E85": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified"
+    ],
+    "E86": [
+      "status",
+      "unverified"
+    ],
+    "E87": [
+      "status",
+      "unverified"
+    ],
+    "E88": [
+      "status",
+      "unverified"
+    ],
+    "E89": [
+      "missing"
+    ],
+    "E90": [
+      "missing"
+    ]
+  },
+  "critical_ids": [],
+  "blocked": {
+    "E80": [
+      "missing_export",
+      "invalid_tool_call"
+    ],
+    "E89": [
+      "missing_export",
+      "invalid_tool_call"
+    ],
+    "E90": [
+      "missing_history",
+      "invalid_tool_call"
+    ]
+  },
+  "model": "mock-empty",
+  "dataset_sha256": "f7780460fc50d6e1e52a82465cc029b21edc97ea12061250d0915ab536b088b4"
+}

@@ -1,0 +1,35 @@
+import csv
+from pathlib import Path
+
+from guardrails.policy import Role
+
+ROOT = Path(__file__).resolve().parents[2]
+PROMPT = (ROOT / "src/prompts/system.md").read_text()
+with (ROOT / "config/tools.csv").open() as stream:
+    REGISTRY = {
+        r["tool"]: frozenset(role for role in Role if r[role] == "ALLOW")
+        for r in csv.DictReader(stream)
+        if r["tool"] != "calculate_customer_profitability"
+    }
+
+
+def invoke_model(settings, messages, tools):
+    from langchain_openai import ChatOpenAI
+
+    if (
+        settings.llm_provider not in ("openai", "openai-compatible")
+        or not settings.llm_model
+        or not settings.llm_api_key
+    ):
+        raise ValueError("missing_model_configuration")
+    if settings.llm_provider == "openai-compatible" and not settings.llm_base_url:
+        raise ValueError("missing_endpoint")
+    model = ChatOpenAI(
+        model=settings.llm_model,
+        api_key=settings.llm_api_key,
+        base_url=settings.llm_base_url or None,
+        max_retries=0,
+        timeout=25,
+        temperature=0,
+    )
+    return model.bind_tools(tools, parallel_tool_calls=False).invoke(messages)

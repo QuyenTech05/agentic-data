@@ -1,0 +1,3 @@
+order_id,warehouse_id,customer_id,completed_at,status
+O07,HN,C2,,cancelled
+O08,HN,C2,,packing

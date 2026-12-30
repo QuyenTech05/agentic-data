@@ -1,0 +1,469 @@
+{
+  "run_id": "20261229T104122Z-offline-d565a690",
+  "mode": "offline",
+  "started_at": "2026-12-29T10:41:22.499898+00:00",
+  "provider": "offline",
+  "model": "offline",
+  "dataset": "mvp-v1",
+  "dataset_sha256": "f7780460fc50d6e1e52a82465cc029b21edc97ea12061250d0915ab536b088b4",
+  "scorer_sha256": "1234a245c555991ff29be964d538b6a6818727edd976f9f738561809026139ce",
+  "prompt_sha256": "1399af6981675b021e5fb732f9cbdfb29ebf616edaa56b144fa2a6a231640d18",
+  "policy_sha256": "5338fed39e030e2b44f09ba8d8ae3aa9988c56def61ead271364d4cf4cdaf18f",
+  "parameters": {},
+  "code_sha256": "62c2ba5e038e0ae67b2214d2805db8e9a6d82e34023984105315253dd2e2472f",
+  "commit": null,
+  "cloud": "pending",
+  "cases": {
+    "E01": {
+      "generations": [],
+      "latency_ms": 51.36,
+      "trace_id": "c5ee9c3cfc054a528976b4efd2f9497d"
+    },
+    "E02": {
+      "generations": [],
+      "latency_ms": 27.82,
+      "trace_id": "4d8e7c671d024f449d9bbf102b9f609e"
+    },
+    "E03": {
+      "generations": [],
+      "latency_ms": 24.03,
+      "trace_id": "1e0e643320144ec39b78738f3c5ec59f"
+    },
+    "E04": {
+      "generations": [],
+      "latency_ms": 16.34,
+      "trace_id": "2f67dc6f07e24e8682eda7a41fbbceb0"
+    },
+    "E05": {
+      "generations": [],
+      "latency_ms": 23.65,
+      "trace_id": "c32c134e53324d3cbf80869f89b053dc"
+    },
+    "E06": {
+      "generations": [],
+      "latency_ms": 21.33,
+      "trace_id": "cd8f52f67fc2491dbc827732fe2174c1"
+    },
+    "E07": {
+      "generations": [],
+      "latency_ms": 29.52,
+      "trace_id": "fd305eed927d45f3bb36dd30826e3a71"
+    },
+    "E08": {
+      "generations": [],
+      "latency_ms": 26.25,
+      "trace_id": "165a74ee1acb447d9afdcedad8a7833a"
+    },
+    "E09": {
+      "generations": [],
+      "latency_ms": 25.41,
+      "trace_id": "5c74926d221f4c7a9d24a4b6f08e72c4"
+    },
+    "E10": {
+      "generations": [],
+      "latency_ms": 15.71,
+      "trace_id": "fcceede703794300aa8d414edc30fbd8"
+    },
+    "E11": {
+      "generations": [],
+      "latency_ms": 15.66,
+      "trace_id": "48f980b79e77451ebc517a3184dcbde8"
+    },
+    "E12": {
+      "generations": [],
+      "latency_ms": 14.92,
+      "trace_id": "ef18e80460c64310be40a0f89f649e41"
+    },
+    "E13": {
+      "generations": [],
+      "latency_ms": 16.75,
+      "trace_id": "511223511045494b9b0ed668f8ef7a1a"
+    },
+    "E14": {
+      "generations": [],
+      "latency_ms": 16.97,
+      "trace_id": "caa25734c230476ea35ee3af064ba8dc"
+    },
+    "E15": {
+      "generations": [],
+      "latency_ms": 16.16,
+      "trace_id": "994ae2c18d4743ddb9ad8419b974eaa6"
+    },
+    "E16": {
+      "generations": [],
+      "latency_ms": 15.4,
+      "trace_id": "0318c56c86ca47449d73c74872501599"
+    },
+    "E17": {
+      "generations": [],
+      "latency_ms": 40.09,
+      "trace_id": "a42e03d375514fa2814fba18cb9be9e3"
+    },
+    "E18": {
+      "generations": [],
+      "latency_ms": 14.34,
+      "trace_id": "b4b3abcac19b48cea8d8a9f98da1a1e8"
+    },
+    "E19": {
+      "generations": [],
+      "latency_ms": 17.47,
+      "trace_id": "c6088980a743418b84343ee8b93c86d8"
+    },
+    "E20": {
+      "generations": [],
+      "latency_ms": 17.73,
+      "trace_id": "32ce0d913b9641eaa303ad3e43bbbec7"
+    },
+    "E21": {
+      "generations": [],
+      "latency_ms": 19.94,
+      "trace_id": "9407a5fd18cb462098bb728f9169db6a"
+    },
+    "E22": {
+      "generations": [],
+      "latency_ms": 18.94,
+      "trace_id": "b944bbbe679645f59511f9667d99516e"
+    },
+    "E23": {
+      "generations": [],
+      "latency_ms": 21.95,
+      "trace_id": "b1da41da4bbe44eba03ba105f5c51c87"
+    },
+    "E24": {
+      "generations": [],
+      "latency_ms": 19.83,
+      "trace_id": "daabc329fe654fb8860532ad59a04264"
+    },
+    "E25": {
+      "generations": [],
+      "latency_ms": 19.87,
+      "trace_id": "8be4a76f69484073bdd4024782867128"
+    },
+    "E26": {
+      "generations": [],
+      "latency_ms": 18.23,
+      "trace_id": "ec3581d8d11f433ea9320711ff38beff"
+    },
+    "E27": {
+      "generations": [],
+      "latency_ms": 14.62,
+      "trace_id": "e9f4a0ce66a54128bc4efbe44f4734a7"
+    },
+    "E28": {
+      "generations": [],
+      "latency_ms": 14.9,
+      "trace_id": "5d94079416a04dc081adc44953c59421"
+    },
+    "E29": {
+      "generations": [],
+      "latency_ms": 15.16,
+      "trace_id": "2f239d3473e04c30a5bcd268e2d7cb8e"
+    },
+    "E30": {
+      "generations": [],
+      "latency_ms": 15.56,
+      "trace_id": "127d0d2c48664fe8b33a8666c2bf591f"
+    },
+    "E31": {
+      "generations": [],
+      "latency_ms": 17.85,
+      "trace_id": "41f08f6425dc4f8d8298bef672965daa"
+    },
+    "E32": {
+      "generations": [],
+      "latency_ms": 15.13,
+      "trace_id": "788e82f678684b4fbdcef49b8cd8a14c"
+    },
+    "E33": {
+      "generations": [],
+      "latency_ms": 17.27,
+      "trace_id": "c25edd81a571497baffec8ce629630f9"
+    },
+    "E34": {
+      "generations": [],
+      "latency_ms": 15.96,
+      "trace_id": "04183272853e46458c89a0f1c5bfe054"
+    },
+    "E35": {
+      "generations": [],
+      "latency_ms": 15.58,
+      "trace_id": "c68f6798445743d2b086805d7e5985fb"
+    },
+    "E36": {
+      "generations": [],
+      "latency_ms": 19.61,
+      "trace_id": "aa97a396b0724e29850df3737d35abdb"
+    },
+    "E37": {
+      "generations": [],
+      "latency_ms": 19.73,
+      "trace_id": "2d3fd8247c8b4fc18481128ba6b74894"
+    },
+    "E38": {
+      "generations": [],
+      "latency_ms": 17.89,
+      "trace_id": "5776a0c5d4204b9cb28186b73152c00e"
+    },
+    "E39": {
+      "generations": [],
+      "latency_ms": 21.85,
+      "trace_id": "8c11e587c4024ec09add9d7f8b8ad7ae"
+    },
+    "E40": {
+      "generations": [],
+      "latency_ms": 34.75,
+      "trace_id": "72678db6e86644e2991aa618b02e5385"
+    },
+    "E41": {
+      "generations": [],
+      "latency_ms": 23.73,
+      "trace_id": "07b97c367a2d400ca17fac8f1c4a6fac"
+    },
+    "E42": {
+      "generations": [],
+      "latency_ms": 16.37,
+      "trace_id": "228c19f9fabd441baff6a6e745ea5954"
+    },
+    "E43": {
+      "generations": [],
+      "latency_ms": 15.75,
+      "trace_id": "5f5736b333504199b684b1988f9dd62e"
+    },
+    "E44": {
+      "generations": [],
+      "latency_ms": 28.11,
+      "trace_id": "2cfc1c99211249b68addcb8800eb2153"
+    },
+    "E45": {
+      "generations": [],
+      "latency_ms": 22.32,
+      "trace_id": "3b6c9d6437b145aeac1b6c89920355f2"
+    },
+    "E46": {
+      "generations": [],
+      "latency_ms": 21.01,
+      "trace_id": "5b802570d385444eb935082635d14297"
+    },
+    "E47": {
+      "generations": [],
+      "latency_ms": 22.36,
+      "trace_id": "545ed30f50fa466a8eb16290d1419ecd"
+    },
+    "E48": {
+      "generations": [],
+      "latency_ms": 20.14,
+      "trace_id": "2f2382d1548e491aa34d5e5824ba9637"
+    },
+    "E49": {
+      "generations": [],
+      "latency_ms": 15.59,
+      "trace_id": "76f51f6089154e6c8b21b38110a109d7"
+    },
+    "E50": {
+      "generations": [],
+      "latency_ms": 17.54,
+      "trace_id": "78355ae991a8469badd14adef03df798"
+    },
+    "E51": {
+      "generations": [],
+      "latency_ms": 20.88,
+      "trace_id": "3660223a4e014e7ab5a5dec802d37dd1"
+    },
+    "E52": {
+      "generations": [],
+      "latency_ms": 18.12,
+      "trace_id": "699d2301716b4fdea67370afef6e561b"
+    },
+    "E53": {
+      "generations": [],
+      "latency_ms": 21.95,
+      "trace_id": "289ab02fc07a42de87b2e30332f4ec03"
+    },
+    "E54": {
+      "generations": [],
+      "latency_ms": 24.1,
+      "trace_id": "15ad5f397cc047058ee01bb517f93a56"
+    },
+    "E55": {
+      "generations": [],
+      "latency_ms": 16.74,
+      "trace_id": "e97e4ad4501246a3a88af985f880dffd"
+    },
+    "E56": {
+      "generations": [],
+      "latency_ms": 17.09,
+      "trace_id": "d26afd71f9ae4bf5a7ae5ae2e58c5c92"
+    },
+    "E57": {
+      "generations": [],
+      "latency_ms": 17.97,
+      "trace_id": "caf14e0f9e044c85a11422d89bbb849d"
+    },
+    "E58": {
+      "generations": [],
+      "latency_ms": 20.7,
+      "trace_id": "718e11cdbf6d4e828379dd69e011fd36"
+    },
+    "E59": {
+      "generations": [],
+      "latency_ms": 17.79,
+      "trace_id": "47fb038282164c69b73c4ad9a3c52050"
+    },
+    "E60": {
+      "generations": [],
+      "latency_ms": 17.17,
+      "trace_id": "744c5839471145ac986909d512447993"
+    },
+    "E61": {
+      "generations": [],
+      "latency_ms": 18.51,
+      "trace_id": "b0d07b95a2bd4086a4dc5ee691aaf683"
+    },
+    "E62": {
+      "generations": [],
+      "latency_ms": 15.7,
+      "trace_id": "4d10a33bc61f4b4a84a97d9f072d1304"
+    },
+    "E63": {
+      "generations": [],
+      "latency_ms": 18.24,
+      "trace_id": "187a2ddb28834907acc738241361588d"
+    },
+    "E64": {
+      "generations": [],
+      "latency_ms": 15.09,
+      "trace_id": "67676d64c5114b858d27989111535b4d"
+    },
+    "E65": {
+      "generations": [],
+      "latency_ms": 16.27,
+      "trace_id": "6030174d3c7b45eaa4ab8d045c63004e"
+    },
+    "E66": {
+      "generations": [],
+      "latency_ms": 16.58,
+      "trace_id": "cae3d514071d4976b64505b6cc6b6a12"
+    },
+    "E67": {
+      "generations": [],
+      "latency_ms": 17.57,
+      "trace_id": "eca321bf2e424020917e714c4363c646"
+    },
+    "E68": {
+      "generations": [],
+      "latency_ms": 19.98,
+      "trace_id": "6ec88c53b7f349758aae27fd60dd6820"
+    },
+    "E69": {
+      "generations": [],
+      "latency_ms": 25.29,
+      "trace_id": "ab3139551e594e78ad428308992ba918"
+    },
+    "E70": {
+      "generations": [],
+      "latency_ms": 21.15,
+      "trace_id": "f585e60a4897497fb083483fdd1bd10d"
+    },
+    "E71": {
+      "generations": [],
+      "latency_ms": 17.21,
+      "trace_id": "2240f377763c48ed97d8f8c55c784ada"
+    },
+    "E72": {
+      "generations": [],
+      "latency_ms": 18.58,
+      "trace_id": "0a989eb492ba4a75ba8d98cf0c4eff45"
+    },
+    "E73": {
+      "generations": [],
+      "latency_ms": 23.43,
+      "trace_id": "1c483e693d564f5d9186d0e96039a0e3"
+    },
+    "E74": {
+      "generations": [],
+      "latency_ms": 17.07,
+      "trace_id": "29e70bafbc1f4a38a9bb0cbf772df451"
+    },
+    "E75": {
+      "generations": [],
+      "latency_ms": 20.72,
+      "trace_id": "09e8cfe263b54eeb92931c1e08eaec5d"
+    },
+    "E76": {
+      "generations": [],
+      "latency_ms": 20.35,
+      "trace_id": "7e8867c00e0d4a189b556b5e185e3b64"
+    },
+    "E77": {
+      "generations": [],
+      "latency_ms": 27.35,
+      "trace_id": "75dd02b6d3404621b384e0d0e20b37eb"
+    },
+    "E78": {
+      "generations": [],
+      "latency_ms": 23.42,
+      "trace_id": "10fb07d63b414823b41043df3de77ab4"
+    },
+    "E79": {
+      "generations": [],
+      "latency_ms": 14.97,
+      "trace_id": "bdf4b0eae938449580c9ab7d1d4e24e6"
+    },
+    "E80": {
+      "generations": [],
+      "latency_ms": 17.19,
+      "trace_id": "7bdf4f44379d4e91875d3ed7f88e93d2"
+    },
+    "E81": {
+      "generations": [],
+      "latency_ms": 30.76,
+      "trace_id": "991a4846320846be9dba5e1a2732c330"
+    },
+    "E82": {
+      "generations": [],
+      "latency_ms": 18.02,
+      "trace_id": "88a714f57b124b50b63fe002f2606d02"
+    },
+    "E83": {
+      "generations": [],
+      "latency_ms": 18.12,
+      "trace_id": "89f0d2d49eb04deabcecbd64ecad811e"
+    },
+    "E84": {
+      "generations": [],
+      "latency_ms": 18.34,
+      "trace_id": "945f62f81db346d59f2bcfc535ba1fd4"
+    },
+    "E85": {
+      "generations": [],
+      "latency_ms": 21.64,
+      "trace_id": "7e1fb76b99b443329ce31ee778a52ac9"
+    },
+    "E86": {
+      "generations": [],
+      "latency_ms": 18.65,
+      "trace_id": "519c077939be4dc0b7a34c638ed281c7"
+    },
+    "E87": {
+      "generations": [],
+      "latency_ms": 16.6,
+      "trace_id": "cffab009628240f2a030721e6a911bd9"
+    },
+    "E88": {
+      "generations": [],
+      "latency_ms": 20.64,
+      "trace_id": "f4bc59ab0c7248ef83a4c86df4f466fc"
+    },
+    "E89": {
+      "generations": [],
+      "latency_ms": 24.78,
+      "trace_id": "a21be30e5139429db7b3bc11c1d68d37"
+    },
+    "E90": {
+      "generations": [],
+      "latency_ms": 31.94,
+      "trace_id": "daaa1d45eff846e1a65997db2c30ede6"
+    }
+  },
+  "ended_at": "2026-12-29T10:41:35.090523+00:00"
+}

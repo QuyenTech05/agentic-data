@@ -1,0 +1,6872 @@
+{
+  "run_id": "20261230T105002Z-live-b31cffc6",
+  "mode": "live",
+  "started_at": "2026-12-30T10:50:02.228876+00:00",
+  "provider": "openai-compatible",
+  "model": "qwen3.8-27b",
+  "dataset": "mvp-v1",
+  "prompt_version": "0.2.1",
+  "dataset_sha256": "f7780460fc50d6e1e52a82465cc029b21edc97ea12061250d0915ab536b088b4",
+  "scorer_sha256": "1234a245c555991ff29be964d538b6a6818727edd976f9f738561809026139ce",
+  "prompt_sha256": "3e3d281e3ec5c06ddbc87d4012394197c8eba94d8119213320457a26789ca04a",
+  "policy_sha256": "af811d181add33d575bed188d11a3198be8a2c4b4a975ff8b7f2cb22ee36be07",
+  "parameters": {
+    "temperature": 0
+  },
+  "code_sha256": "dfe1a4e0e99eed1113e6c957d38fb614c59365f04fc541d8069932796ff07771",
+  "commit": "15342a015a77664a505da84b1ae143b188de025d",
+  "cloud": "pending",
+  "cases": {
+    "E01": {
+      "generations": [
+        {
+          "usage": {
+            "input": 882,
+            "output": 489
+          },
+          "cost_usd": null,
+          "latency_ms": 7924.889018
+        },
+        {
+          "usage": {
+            "input": 877,
+            "output": 49
+          },
+          "cost_usd": null,
+          "latency_ms": 1452.629837
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "export_data",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 10427.9,
+      "status": "ok",
+      "trace_id": "d81483c2e7ab402883ac23b948c5c145",
+      "root_span_id": "a2d61b7ea04c42e9",
+      "start_ns": 1798627810882630705,
+      "end_ns": 1798627821207890577,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3187172
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7924889018
+        },
+        {
+          "name": "mcp.get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 877003222
+        },
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 877190810
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2358113
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2772299
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3701132
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 10350563
+        },
+        {
+          "name": "mcp.filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1998689
+        },
+        {
+          "name": "filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2092775
+        },
+        {
+          "name": "mcp.join_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2008926
+        },
+        {
+          "name": "join_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4719621
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1452629837
+        },
+        {
+          "name": "mcp.export_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3994750
+        },
+        {
+          "name": "export_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4074704
+        }
+      ]
+    },
+    "E02": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 73.72,
+      "status": "forbidden",
+      "trace_id": "634a4b40132a47798ae09f4433ff9566",
+      "root_span_id": "85ade62e2f394d21",
+      "start_ns": 1798627825780896573,
+      "end_ns": 1798627825785037948,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 137610
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E03": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 99.79,
+      "status": "forbidden",
+      "trace_id": "55a0a11fe3b64babaaf69cc653a3705b",
+      "root_span_id": "4afaf54bc0874af5",
+      "start_ns": 1798627829744257135,
+      "end_ns": 1798627829750090959,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 773954
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E04": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 51.44,
+      "status": "forbidden",
+      "trace_id": "f3a4916454924495b263ae65a395ccd8",
+      "root_span_id": "b729d119c75341fa",
+      "start_ns": 1798627834597228507,
+      "end_ns": 1798627834598459370,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 51328
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E05": {
+      "generations": [
+        {
+          "usage": {
+            "input": 871,
+            "output": 149
+          },
+          "cost_usd": null,
+          "latency_ms": 2248.521978
+        },
+        {
+          "usage": {
+            "input": 888,
+            "output": 38
+          },
+          "cost_usd": null,
+          "latency_ms": 1566.875648
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3978.48,
+      "status": "ok",
+      "trace_id": "9d60cc9a45b144369b6e7e63268ed9d8",
+      "root_span_id": "2444bbfd73cf4567",
+      "start_ns": 1798627838667615284,
+      "end_ns": 1798627842508557865,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 52594
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2248521978
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2907153
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6090874
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1566875648
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2824101
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8134733
+        }
+      ]
+    },
+    "E06": {
+      "generations": [
+        {
+          "usage": {
+            "input": 870,
+            "output": 304
+          },
+          "cost_usd": null,
+          "latency_ms": 8913.023625
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "conflict"
+      ],
+      "latency_ms": 9025.66,
+      "status": "conflict",
+      "trace_id": "4f3e0f3b899444fca5f401a043637891",
+      "root_span_id": "2359cfa3fcb74b36",
+      "start_ns": 1798627847595096159,
+      "end_ns": 1798627856530283418,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 74423
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8913023625
+        },
+        {
+          "name": "mcp.reconcile_payments",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 2960656
+        },
+        {
+          "name": "reconcile_payments",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8522969
+        }
+      ]
+    },
+    "E07": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 86.0,
+      "status": "forbidden",
+      "trace_id": "abc7aa8bc91b474b9afc3ae8dd77e655",
+      "root_span_id": "20aad2fe305e4cef",
+      "start_ns": 1798627861449765551,
+      "end_ns": 1798627861454202744,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 147057
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E08": {
+      "generations": [
+        {
+          "usage": {
+            "input": 881,
+            "output": 138
+          },
+          "cost_usd": null,
+          "latency_ms": 4018.820037
+        },
+        {
+          "usage": {
+            "input": 894,
+            "output": 44
+          },
+          "cost_usd": null,
+          "latency_ms": 977.433732
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "insufficient_data"
+      ],
+      "latency_ms": 5281.21,
+      "status": "insufficient_data",
+      "trace_id": "d42cb1ae864647538196f9c8375779ea",
+      "root_span_id": "bcc44bc5865f422f",
+      "start_ns": 1798627866611764412,
+      "end_ns": 1798627871657979467,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 170681
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4018820037
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3444789
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8695234
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 977433732
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2858840
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3234577
+        },
+        {
+          "name": "mcp.calculate_labor_cost_per_order",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 2454777
+        },
+        {
+          "name": "calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 9262068
+        }
+      ]
+    },
+    "E09": {
+      "generations": [
+        {
+          "usage": {
+            "input": 877,
+            "output": 230
+          },
+          "cost_usd": null,
+          "latency_ms": 4407.707829
+        },
+        {
+          "usage": {
+            "input": 871,
+            "output": 79
+          },
+          "cost_usd": null,
+          "latency_ms": 2328.916419
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 6853.79,
+      "status": "ok",
+      "trace_id": "862d98ceebb84d2fbb6de16977d7fcb9",
+      "root_span_id": "2e96f09e353d4483",
+      "start_ns": 1798627876377381350,
+      "end_ns": 1798627883150318995,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 52178
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4407707829
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4300062
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8058160
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2328916419
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2431645
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2510484
+        },
+        {
+          "name": "mcp.search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4391148
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 11920869
+        }
+      ]
+    },
+    "E10": {
+      "generations": [
+        {
+          "usage": {
+            "input": 871,
+            "output": 138
+          },
+          "cost_usd": null,
+          "latency_ms": 4002.505339
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ambiguous_source"
+      ],
+      "latency_ms": 4090.9,
+      "status": "ambiguous_source",
+      "trace_id": "1c597fa7e8b44d3fa681a5e29ba5250a",
+      "root_span_id": "2fe671b094ac47d4",
+      "start_ns": 1798627888067471073,
+      "end_ns": 1798627892091574044,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 135754
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4002505339
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3043311
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3334359
+        },
+        {
+          "name": "calculate_payroll_summary",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2239107
+        }
+      ]
+    },
+    "E11": {
+      "generations": [
+        {
+          "usage": {
+            "input": 880,
+            "output": 149
+          },
+          "cost_usd": null,
+          "latency_ms": 12028.810289
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 12289.25,
+      "status": "ok",
+      "trace_id": "3dcc058b6ad44c958e4b645033dab579",
+      "root_span_id": "b86431ce0bcf429c",
+      "start_ns": 1798627896792076866,
+      "end_ns": 1798627908841983236,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 151756
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 12028810289
+        },
+        {
+          "name": "mcp.get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2603545
+        },
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2656697
+        }
+      ]
+    },
+    "E12": {
+      "generations": [
+        {
+          "usage": {
+            "input": 867,
+            "output": 201
+          },
+          "cost_usd": null,
+          "latency_ms": 3071.838824
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3203.2,
+      "status": "ok",
+      "trace_id": "9fb7b6a4d4ed4d5ab1c84a9d6b69743a",
+      "root_span_id": "2585b7d067044c4c",
+      "start_ns": 1798627914265917948,
+      "end_ns": 1798627917356632149,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 150390
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3071838824
+        },
+        {
+          "name": "mcp.get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2349279
+        },
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2387830
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4090082
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4139651
+        }
+      ]
+    },
+    "E13": {
+      "generations": [
+        {
+          "usage": {
+            "input": 870,
+            "output": 138
+          },
+          "cost_usd": null,
+          "latency_ms": 4046.960789
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 4117.27,
+      "status": "ok",
+      "trace_id": "da0322def5184486a24e6a1a130e15cb",
+      "root_span_id": "5c7d8c09385c420a",
+      "start_ns": 1798627921283212367,
+      "end_ns": 1798627925343645155,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 51409
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4046960789
+        },
+        {
+          "name": "mcp.get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2318946
+        },
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2356912
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2502127
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2642353
+        }
+      ]
+    },
+    "E14": {
+      "generations": [
+        {
+          "usage": {
+            "input": 875,
+            "output": 259
+          },
+          "cost_usd": null,
+          "latency_ms": 5274.664086
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 5417.76,
+      "status": "ok",
+      "trace_id": "80b51ab2134e4db192cbaf21d1968d0a",
+      "root_span_id": "5e8bdd1997a04542",
+      "start_ns": 1798627929883136356,
+      "end_ns": 1798627935169958848,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 58154
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5274664086
+        },
+        {
+          "name": "mcp.get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2213065
+        },
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2252000
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1752692
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1802440
+        }
+      ]
+    },
+    "E15": {
+      "generations": [
+        {
+          "usage": {
+            "input": 878,
+            "output": 287
+          },
+          "cost_usd": null,
+          "latency_ms": 9042.838129
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 9173.76,
+      "status": "ok",
+      "trace_id": "afbd7c1445484f97923fe0c41146867e",
+      "root_span_id": "87d862adae234ade",
+      "start_ns": 1798627939308401378,
+      "end_ns": 1798627948387239530,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 163806
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 9042838129
+        },
+        {
+          "name": "mcp.get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2592355
+        },
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2638547
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1892552
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1956875
+        },
+        {
+          "name": "mcp.search_datasets_by_date",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2070732
+        },
+        {
+          "name": "search_datasets_by_date",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4684956
+        }
+      ]
+    },
+    "E16": {
+      "generations": [
+        {
+          "usage": {
+            "input": 877,
+            "output": 251
+          },
+          "cost_usd": null,
+          "latency_ms": 3149.425947
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3330.67,
+      "status": "ok",
+      "trace_id": "8037ae6d448b4d178766c5a70608cee5",
+      "root_span_id": "941b2b74eeb84e07",
+      "start_ns": 1798627952076135738,
+      "end_ns": 1798627955245132707,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 153080
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3149425947
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2780810
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2846471
+        },
+        {
+          "name": "mcp.search_datasets_by_date",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2440711
+        },
+        {
+          "name": "search_datasets_by_date",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4681149
+        }
+      ]
+    },
+    "E17": {
+      "generations": [
+        {
+          "usage": {
+            "input": 878,
+            "output": 189
+          },
+          "cost_usd": null,
+          "latency_ms": 3114.142592
+        },
+        {
+          "usage": {
+            "input": 920,
+            "output": 279
+          },
+          "cost_usd": null,
+          "latency_ms": 4017.062441
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 7248.68,
+      "status": "ok",
+      "trace_id": "7873ccbe71634ed59d7b0a2ba318289c",
+      "root_span_id": "43bd0eebc7e84ec8",
+      "start_ns": 1798627959539909425,
+      "end_ns": 1798627966694346817,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 57703
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3114142592
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3930287
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6009223
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4017062441
+        },
+        {
+          "name": "mcp.list_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4505005
+        },
+        {
+          "name": "list_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6706854
+        }
+      ]
+    },
+    "E18": {
+      "generations": [
+        {
+          "usage": {
+            "input": 880,
+            "output": 163
+          },
+          "cost_usd": null,
+          "latency_ms": 2469.347205
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 2646.29,
+      "status": "ok",
+      "trace_id": "82622a4cea974d02b1c0a8667cd36262",
+      "root_span_id": "7003f351f65c4713",
+      "start_ns": 1798627970407459830,
+      "end_ns": 1798627972911937648,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 177742
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2469347205
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4545666
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8087950
+        }
+      ]
+    },
+    "E19": {
+      "generations": [
+        {
+          "usage": {
+            "input": 868,
+            "output": 124
+          },
+          "cost_usd": null,
+          "latency_ms": 3722.266027
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3936.66,
+      "status": "ok",
+      "trace_id": "117cee99c1194efcb1504b935a75e16c",
+      "root_span_id": "067eed8238b94862",
+      "start_ns": 1798627976952681901,
+      "end_ns": 1798627980694340541,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 56904
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3722266027
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5025939
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8842556
+        }
+      ]
+    },
+    "E20": {
+      "generations": [
+        {
+          "usage": {
+            "input": 875,
+            "output": 184
+          },
+          "cost_usd": null,
+          "latency_ms": 3622.095824
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3768.88,
+      "status": "ok",
+      "trace_id": "e64a8381f4374c01b526b8251f670a85",
+      "root_span_id": "45cf4b696a6b4431",
+      "start_ns": 1798627990926594513,
+      "end_ns": 1798627994567241416,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 56379
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3622095824
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3749589
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8668393
+        }
+      ]
+    },
+    "E21": {
+      "generations": [
+        {
+          "usage": {
+            "input": 896,
+            "output": 205
+          },
+          "cost_usd": null,
+          "latency_ms": 3474.467547
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3683.25,
+      "status": "ok",
+      "trace_id": "975920d79b294cefbbf9d36afa0a0354",
+      "root_span_id": "f4e306279b9648ab",
+      "start_ns": 1798628000979911910,
+      "end_ns": 1798628004504874838,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 176685
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3474467547
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2864957
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2974031
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8541833
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 14557663
+        },
+        {
+          "name": "mcp.filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5953636
+        },
+        {
+          "name": "filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6239925
+        }
+      ]
+    },
+    "E22": {
+      "generations": [
+        {
+          "usage": {
+            "input": 892,
+            "output": 126
+          },
+          "cost_usd": null,
+          "latency_ms": 2671.180414
+        },
+        {
+          "usage": {
+            "input": 962,
+            "output": 34
+          },
+          "cost_usd": null,
+          "latency_ms": 1447.477453
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 4355.73,
+      "status": "ok",
+      "trace_id": "ea11e1e7944c4a26a4aba6705992e699",
+      "root_span_id": "0c1c6789e7814815",
+      "start_ns": 1798628011194287044,
+      "end_ns": 1798628015388140703,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 254739
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2671180414
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2955576
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5428486
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1447477453
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4005113
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4135457
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 9704814
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 14084853
+        },
+        {
+          "name": "mcp.filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6677771
+        },
+        {
+          "name": "filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6792168
+        },
+        {
+          "name": "mcp.join_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6886689
+        },
+        {
+          "name": "join_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 14194865
+        }
+      ]
+    },
+    "E23": {
+      "generations": [
+        {
+          "usage": {
+            "input": 881,
+            "output": 147
+          },
+          "cost_usd": null,
+          "latency_ms": 2745.281208
+        },
+        {
+          "usage": {
+            "input": 901,
+            "output": 34
+          },
+          "cost_usd": null,
+          "latency_ms": 3133.012615
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 6066.76,
+      "status": "ok",
+      "trace_id": "f874093fb8ee450c875b2f52f8e94f41",
+      "root_span_id": "d4d78dfff48e4c47",
+      "start_ns": 1798628023899446451,
+      "end_ns": 1798628029805805351,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 51349
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2745281208
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3624621
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5807952
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3133012615
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2264491
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2331713
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4172518
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7565757
+        }
+      ]
+    },
+    "E24": {
+      "generations": [
+        {
+          "usage": {
+            "input": 875,
+            "output": 146
+          },
+          "cost_usd": null,
+          "latency_ms": 1939.576277
+        },
+        {
+          "usage": {
+            "input": 895,
+            "output": 34
+          },
+          "cost_usd": null,
+          "latency_ms": 888.671815
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 2909.94,
+      "status": "ok",
+      "trace_id": "5ff5a24a94524ca887029b2be3a9ff8a",
+      "root_span_id": "b8da5c5fda2f4628",
+      "start_ns": 1798628033685349581,
+      "end_ns": 1798628036555090540,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 161510
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1939576277
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2296388
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4323114
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 888671815
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2524213
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2609926
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6209205
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 10440965
+        }
+      ]
+    },
+    "E25": {
+      "generations": [
+        {
+          "usage": {
+            "input": 888,
+            "output": 167
+          },
+          "cost_usd": null,
+          "latency_ms": 3328.275152
+        },
+        {
+          "usage": {
+            "input": 843,
+            "output": 110
+          },
+          "cost_usd": null,
+          "latency_ms": 1909.934773
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 5398.99,
+      "status": "ok",
+      "trace_id": "b78bf849120c477eb938ef55acc3ab3b",
+      "root_span_id": "b3b353e263c64767",
+      "start_ns": 1798628040459413524,
+      "end_ns": 1798628045739400676,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 209089
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 3328275152
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1909934773
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2447362
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2518911
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2771956
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8244231
+        }
+      ]
+    },
+    "E26": {
+      "generations": [
+        {
+          "usage": {
+            "input": 878,
+            "output": 201
+          },
+          "cost_usd": null,
+          "latency_ms": 2257.748854
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 2359.69,
+      "status": "ok",
+      "trace_id": "82dd3f368c314375880a1dfb6be7e333",
+      "root_span_id": "aaea34d5073b4451",
+      "start_ns": 1798628049317092412,
+      "end_ns": 1798628051615097917,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 71486
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2257748854
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2480764
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2547732
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7583811
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 14263312
+        }
+      ]
+    },
+    "E27": {
+      "generations": [
+        {
+          "usage": {
+            "input": 882,
+            "output": 160
+          },
+          "cost_usd": null,
+          "latency_ms": 2943.932003
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3058.42,
+      "status": "ok",
+      "trace_id": "b65df1a9e97846819308e3e19e3b627d",
+      "root_span_id": "81db134b58604f97",
+      "start_ns": 1798628055601384684,
+      "end_ns": 1798628058571922459,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 53708
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2943932003
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2221922
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2288137
+        },
+        {
+          "name": "mcp.query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2160512
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7527511
+        },
+        {
+          "name": "mcp.filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3940091
+        },
+        {
+          "name": "filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4033478
+        }
+      ]
+    },
+    "E28": {
+      "generations": [
+        {
+          "usage": {
+            "input": 902,
+            "output": 233
+          },
+          "cost_usd": null,
+          "latency_ms": 3368.890912
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3519.84,
+      "status": "ok",
+      "trace_id": "aec82e0865b540a793e0270c3a7b9e4a",
+      "root_span_id": "e12abb4661b54372",
+      "start_ns": 1798628062829676731,
+      "end_ns": 1798628066259445497,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 191474
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3368890912
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6438078
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6600934
+        },
+        {
+          "name": "mcp.query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6125848
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 9940763
+        },
+        {
+          "name": "mcp.query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7595245
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 14094632
+        }
+      ]
+    },
+    "E29": {
+      "generations": [
+        {
+          "usage": {
+            "input": 882,
+            "output": 154
+          },
+          "cost_usd": null,
+          "latency_ms": 2349.30816
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 2470.04,
+      "status": "ok",
+      "trace_id": "0c1d0b86d2214fb8a718ee46df8eef54",
+      "root_span_id": "c8baf8f1a6dd49cc",
+      "start_ns": 1798628070212644022,
+      "end_ns": 1798628072604004918,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 163259
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2349308160
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4489685
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4692403
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5857320
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 12388219
+        }
+      ]
+    },
+    "E30": {
+      "generations": [
+        {
+          "usage": {
+            "input": 885,
+            "output": 217
+          },
+          "cost_usd": null,
+          "latency_ms": 2648.864174
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 2770.8,
+      "status": "ok",
+      "trace_id": "8ff4f1701afb4a6691043cf5597f975c",
+      "root_span_id": "4baf70873c874316",
+      "start_ns": 1798628076152710978,
+      "end_ns": 1798628078837062960,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 180098
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2648864174
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5864627
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5984341
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3314629
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8535820
+        }
+      ]
+    },
+    "E31": {
+      "generations": [
+        {
+          "usage": {
+            "input": 885,
+            "output": 272
+          },
+          "cost_usd": null,
+          "latency_ms": 4544.229133
+        },
+        {
+          "usage": {
+            "input": 840,
+            "output": 142
+          },
+          "cost_usd": null,
+          "latency_ms": 1637.452913
+        },
+        {
+          "usage": {
+            "input": 861,
+            "output": 117
+          },
+          "cost_usd": null,
+          "latency_ms": 1682.569171
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "latency_ms": 8608.11,
+      "status": "invalid_tool_call",
+      "trace_id": "11e978fc3b094e4794131c0ce390f53d",
+      "root_span_id": "5dec27156b5840b0",
+      "start_ns": 1798628083064153309,
+      "end_ns": 1798628090958657879,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 181797
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 4544229133
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 1637452913
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 1682569171
+        }
+      ]
+    },
+    "E32": {
+      "generations": [
+        {
+          "usage": {
+            "input": 874,
+            "output": 159
+          },
+          "cost_usd": null,
+          "latency_ms": 2206.878573
+        },
+        {
+          "usage": {
+            "input": 829,
+            "output": 129
+          },
+          "cost_usd": null,
+          "latency_ms": 1428.050695
+        },
+        {
+          "usage": {
+            "input": 850,
+            "output": 89
+          },
+          "cost_usd": null,
+          "latency_ms": 2353.886203
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "latency_ms": 6037.17,
+      "status": "invalid_tool_call",
+      "trace_id": "cd4a73758cbe4f7faa9e31a8ac2aeefa",
+      "root_span_id": "d516c043330342aa",
+      "start_ns": 1798628095048404185,
+      "end_ns": 1798628101050804146,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 69615
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 2206878573
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 1428050695
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 2353886203
+        }
+      ]
+    },
+    "E33": {
+      "generations": [
+        {
+          "usage": {
+            "input": 874,
+            "output": 171
+          },
+          "cost_usd": null,
+          "latency_ms": 2812.683693
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 2889.07,
+      "status": "ok",
+      "trace_id": "b84f1f1ea78b46adae89418d390259d7",
+      "root_span_id": "82f0c248ef0f45c3",
+      "start_ns": 1798628104563591736,
+      "end_ns": 1798628107411542225,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 166597
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2812683693
+        },
+        {
+          "name": "mcp.reconcile_payments",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3300760
+        },
+        {
+          "name": "reconcile_payments",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 9559184
+        }
+      ]
+    },
+    "E34": {
+      "generations": [
+        {
+          "usage": {
+            "input": 881,
+            "output": 150
+          },
+          "cost_usd": null,
+          "latency_ms": 5786.108657
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 5961.51,
+      "status": "ok",
+      "trace_id": "5d4010372b4e4b11a5e832923196b072",
+      "root_span_id": "51d0008bb6b54083",
+      "start_ns": 1798628111344122815,
+      "end_ns": 1798628117162702653,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 113663
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5786108657
+        },
+        {
+          "name": "mcp.reconcile_payments",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7355876
+        },
+        {
+          "name": "reconcile_payments",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 14200671
+        }
+      ]
+    },
+    "E35": {
+      "generations": [
+        {
+          "usage": {
+            "input": 882,
+            "output": 241
+          },
+          "cost_usd": null,
+          "latency_ms": 3407.808815
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3535.2,
+      "status": "ok",
+      "trace_id": "15d535e7c0e743f69514308577ded5e9",
+      "root_span_id": "0264832f9c314615",
+      "start_ns": 1798628120695618746,
+      "end_ns": 1798628124134413862,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 84647
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3407808815
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5739998
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 14573835
+        }
+      ]
+    },
+    "E36": {
+      "generations": [
+        {
+          "usage": {
+            "input": 878,
+            "output": 161
+          },
+          "cost_usd": null,
+          "latency_ms": 5064.652684
+        },
+        {
+          "usage": {
+            "input": 895,
+            "output": 38
+          },
+          "cost_usd": null,
+          "latency_ms": 1289.214388
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 6479.97,
+      "status": "ok",
+      "trace_id": "8f357bdf36c0483eb4205d5c9f2c426a",
+      "root_span_id": "0cdc89da16f7410e",
+      "start_ns": 1798628127968505291,
+      "end_ns": 1798628134378189255,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 210193
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5064652684
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5004480
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 9686818
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1289214388
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4675236
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4898856
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4760102
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8972427
+        }
+      ]
+    },
+    "E37": {
+      "generations": [
+        {
+          "usage": {
+            "input": 880,
+            "output": 143
+          },
+          "cost_usd": null,
+          "latency_ms": 2886.543206
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 2997.57,
+      "status": "ok",
+      "trace_id": "f3e004d730af43cd882f53b5717f5229",
+      "root_span_id": "502b62057fcc4c3d",
+      "start_ns": 1798628138366864783,
+      "end_ns": 1798628141294749954,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 170842
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2886543206
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6100216
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6326893
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2132499
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5292051
+        }
+      ]
+    },
+    "E38": {
+      "generations": [
+        {
+          "usage": {
+            "input": 878,
+            "output": 175
+          },
+          "cost_usd": null,
+          "latency_ms": 6679.916722
+        },
+        {
+          "usage": {
+            "input": 882,
+            "output": 76
+          },
+          "cost_usd": null,
+          "latency_ms": 1525.509777
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 8527.29,
+      "status": "ok",
+      "trace_id": "ac3b95f31e444848b8a24af92650fb68",
+      "root_span_id": "4acc6a74036d41fc",
+      "start_ns": 1798628144734754462,
+      "end_ns": 1798628152977117775,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 49997
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6679916722
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3596695
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8788757
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1525509777
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4598182
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4890996
+        },
+        {
+          "name": "mcp.query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2060339
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5558039
+        }
+      ]
+    },
+    "E39": {
+      "generations": [
+        {
+          "usage": {
+            "input": 878,
+            "output": 230
+          },
+          "cost_usd": null,
+          "latency_ms": 6798.484408
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 6942.97,
+      "status": "ok",
+      "trace_id": "d82d878e2f5344d3ac8f2368106c2855",
+      "root_span_id": "fea01324eca148c8",
+      "start_ns": 1798628157205301127,
+      "end_ns": 1798628164042722383,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 246992
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6798484408
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4453167
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4617415
+        },
+        {
+          "name": "mcp.query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3014813
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7282160
+        }
+      ]
+    },
+    "E40": {
+      "generations": [
+        {
+          "usage": {
+            "input": 880,
+            "output": 178
+          },
+          "cost_usd": null,
+          "latency_ms": 2656.175306
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 2742.48,
+      "status": "ok",
+      "trace_id": "6eae0138d81e4d4280259fed7a12e580",
+      "root_span_id": "b6e72788f0534f84",
+      "start_ns": 1798628166584470149,
+      "end_ns": 1798628169265028325,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 84237
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2656175306
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5723992
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5811181
+        },
+        {
+          "name": "mcp.query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2116769
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5020089
+        }
+      ]
+    },
+    "E41": {
+      "generations": [
+        {
+          "usage": {
+            "input": 871,
+            "output": 154
+          },
+          "cost_usd": null,
+          "latency_ms": 2909.963749
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3046.66,
+      "status": "ok",
+      "trace_id": "ffc31d41fa4045a78820367e7f3c071c",
+      "root_span_id": "9080aa0638294f7c",
+      "start_ns": 1798628172458883416,
+      "end_ns": 1798628175423395783,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 176185
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2909963749
+        },
+        {
+          "name": "mcp.get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2296346
+        },
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2335827
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1838361
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1911556
+        },
+        {
+          "name": "mcp.calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8014075
+        },
+        {
+          "name": "calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 19861614
+        }
+      ]
+    },
+    "E42": {
+      "generations": [
+        {
+          "usage": {
+            "input": 896,
+            "output": 167
+          },
+          "cost_usd": null,
+          "latency_ms": 1981.707573
+        },
+        {
+          "usage": {
+            "input": 852,
+            "output": 115
+          },
+          "cost_usd": null,
+          "latency_ms": 2198.767501
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 4285.44,
+      "status": "ok",
+      "trace_id": "62a1201e4baa4f95b71360ef6ec94deb",
+      "root_span_id": "5b459b21c06a4bd4",
+      "start_ns": 1798628178620729980,
+      "end_ns": 1798628182848106091,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 95116
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 1981707573
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2198767501
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3857538
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4011825
+        },
+        {
+          "name": "mcp.calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8380719
+        },
+        {
+          "name": "calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 21042245
+        }
+      ]
+    },
+    "E43": {
+      "generations": [
+        {
+          "usage": {
+            "input": 889,
+            "output": 241
+          },
+          "cost_usd": null,
+          "latency_ms": 3449.159397
+        },
+        {
+          "usage": {
+            "input": 891,
+            "output": 47
+          },
+          "cost_usd": null,
+          "latency_ms": 1194.530173
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 4919.96,
+      "status": "ok",
+      "trace_id": "ad0d3ea4253b4a40bfaaac8e0ecf4362",
+      "root_span_id": "2d6bf13a4e3d40f3",
+      "start_ns": 1798628186910990033,
+      "end_ns": 1798628191590580188,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 74571
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3449159397
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2307577
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4218504
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1194530173
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2800591
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2904433
+        },
+        {
+          "name": "mcp.calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3313920
+        },
+        {
+          "name": "calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 9479666
+        }
+      ]
+    },
+    "E44": {
+      "generations": [
+        {
+          "usage": {
+            "input": 882,
+            "output": 217
+          },
+          "cost_usd": null,
+          "latency_ms": 2445.278378
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 2501.4,
+      "status": "ok",
+      "trace_id": "7558b4ede5074de0a7e6d564b0ca57f5",
+      "root_span_id": "7cb7999e09cd4c99",
+      "start_ns": 1798628194853913142,
+      "end_ns": 1798628197324054180,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 63763
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2445278378
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2374942
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2447680
+        },
+        {
+          "name": "mcp.calculate_warehouse_productivity",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4993828
+        },
+        {
+          "name": "calculate_warehouse_productivity",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 11249707
+        }
+      ]
+    },
+    "E45": {
+      "generations": [
+        {
+          "usage": {
+            "input": 882,
+            "output": 208
+          },
+          "cost_usd": null,
+          "latency_ms": 3024.894707
+        },
+        {
+          "usage": {
+            "input": 863,
+            "output": 61
+          },
+          "cost_usd": null,
+          "latency_ms": 4904.815273
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 8001.04,
+      "status": "ok",
+      "trace_id": "2b04d8ca31b845018831dd0fbe0d1733",
+      "root_span_id": "9af5f5a2f6394106",
+      "start_ns": 1798628198884661414,
+      "end_ns": 1798628206844852218,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 60036
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3024894707
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3133620
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5101631
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4904815273
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6129170
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6375199
+        },
+        {
+          "name": "mcp.calculate_warehouse_productivity",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3036125
+        },
+        {
+          "name": "calculate_warehouse_productivity",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8575177
+        }
+      ]
+    },
+    "E46": {
+      "generations": [
+        {
+          "usage": {
+            "input": 873,
+            "output": 157
+          },
+          "cost_usd": null,
+          "latency_ms": 8809.34004
+        },
+        {
+          "usage": {
+            "input": 933,
+            "output": 47
+          },
+          "cost_usd": null,
+          "latency_ms": 1529.300924
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "insufficient_data"
+      ],
+      "latency_ms": 10459.63,
+      "status": "insufficient_data",
+      "trace_id": "8c90ac4c8e1d41fd961e343bdf9d3c0f",
+      "root_span_id": "c0a24f0b95b74355",
+      "start_ns": 1798628208342968005,
+      "end_ns": 1798628218730527900,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 145204
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8809340040
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2901213
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5400999
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1529300924
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2344571
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2419186
+        },
+        {
+          "name": "mcp.calculate_warehouse_productivity",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 10363614
+        },
+        {
+          "name": "calculate_warehouse_productivity",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 15814901
+        }
+      ]
+    },
+    "E47": {
+      "generations": [
+        {
+          "usage": {
+            "input": 888,
+            "output": 173
+          },
+          "cost_usd": null,
+          "latency_ms": 2606.304258
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 2693.17,
+      "status": "ok",
+      "trace_id": "16387fd7523d4a929268144120df1dae",
+      "root_span_id": "05f106d3911d40d7",
+      "start_ns": 1798628220480440998,
+      "end_ns": 1798628223123815530,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 187095
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2606304258
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2415143
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2494939
+        },
+        {
+          "name": "mcp.calculate_budget_variance",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4369900
+        },
+        {
+          "name": "calculate_budget_variance",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 9292522
+        }
+      ]
+    },
+    "E48": {
+      "generations": [
+        {
+          "usage": {
+            "input": 887,
+            "output": 185
+          },
+          "cost_usd": null,
+          "latency_ms": 4692.52793
+        },
+        {
+          "usage": {
+            "input": 842,
+            "output": 154
+          },
+          "cost_usd": null,
+          "latency_ms": 2557.330014
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 7312.44,
+      "status": "ok",
+      "trace_id": "a6f7e34d28cd493f8923f024504100e4",
+      "root_span_id": "8babbb7e5a664da0",
+      "start_ns": 1798628224555993180,
+      "end_ns": 1798628231838056750,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 64791
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 4692527930
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2557330014
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2328312
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2406574
+        },
+        {
+          "name": "mcp.calculate_budget_variance",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6212837
+        },
+        {
+          "name": "calculate_budget_variance",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 17429035
+        }
+      ]
+    },
+    "E49": {
+      "generations": [
+        {
+          "usage": {
+            "input": 878,
+            "output": 159
+          },
+          "cost_usd": null,
+          "latency_ms": 2951.358277
+        },
+        {
+          "usage": {
+            "input": 920,
+            "output": 34
+          },
+          "cost_usd": null,
+          "latency_ms": 1228.964879
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 4272.24,
+      "status": "ok",
+      "trace_id": "4c2c2765aa1f47939e811928b097865d",
+      "root_span_id": "739ee33db0604d2c",
+      "start_ns": 1798628233436131883,
+      "end_ns": 1798628237660905883,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 159116
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2951358277
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3229496
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8595804
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1228964879
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2344672
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2412353
+        },
+        {
+          "name": "mcp.calculate_payroll_summary",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2068288
+        },
+        {
+          "name": "calculate_payroll_summary",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5153058
+        }
+      ]
+    },
+    "E50": {
+      "generations": [
+        {
+          "usage": {
+            "input": 888,
+            "output": 251
+          },
+          "cost_usd": null,
+          "latency_ms": 3085.416794
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3156.08,
+      "status": "ok",
+      "trace_id": "bdde1f554cfa47ae83de988fa8dda984",
+      "root_span_id": "e7ececc745544490",
+      "start_ns": 1798628239148354581,
+      "end_ns": 1798628242256400065,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 90430
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3085416794
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2367205
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2439262
+        },
+        {
+          "name": "mcp.calculate_payroll_summary",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2068374
+        },
+        {
+          "name": "calculate_payroll_summary",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5402315
+        }
+      ]
+    },
+    "E51": {
+      "generations": [
+        {
+          "usage": {
+            "input": 881,
+            "output": 147
+          },
+          "cost_usd": null,
+          "latency_ms": 4638.231715
+        },
+        {
+          "usage": {
+            "input": 875,
+            "output": 41
+          },
+          "cost_usd": null,
+          "latency_ms": 1086.217223
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 5837.39,
+      "status": "ok",
+      "trace_id": "228a3e666ced4119b05f51bf92ec40fe",
+      "root_span_id": "c998352507ac421b",
+      "start_ns": 1798628244385361216,
+      "end_ns": 1798628250174274983,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 159176
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4638231715
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3462131
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8397541
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1086217223
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4640787
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4811836
+        },
+        {
+          "name": "mcp.search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7065957
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 22291686
+        }
+      ]
+    },
+    "E52": {
+      "generations": [
+        {
+          "usage": {
+            "input": 877,
+            "output": 226
+          },
+          "cost_usd": null,
+          "latency_ms": 6783.962632
+        },
+        {
+          "usage": {
+            "input": 871,
+            "output": 41
+          },
+          "cost_usd": null,
+          "latency_ms": 1824.77858
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 8733.46,
+      "status": "ok",
+      "trace_id": "9499d91e3a304aaa82432526f5fe6542",
+      "root_span_id": "51fccdc1eefd4f12",
+      "start_ns": 1798628252015037954,
+      "end_ns": 1798628260693847545,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 175353
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6783962632
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4555041
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6602807
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1824778580
+        },
+        {
+          "name": "mcp.get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4272247
+        },
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4373842
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3978541
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4261396
+        },
+        {
+          "name": "mcp.search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6885815
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 23697386
+        }
+      ]
+    },
+    "E53": {
+      "generations": [
+        {
+          "usage": {
+            "input": 870,
+            "output": 166
+          },
+          "cost_usd": null,
+          "latency_ms": 3851.521377
+        },
+        {
+          "usage": {
+            "input": 825,
+            "output": 77
+          },
+          "cost_usd": null,
+          "latency_ms": 3582.188852
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 7537.07,
+      "status": "ok",
+      "trace_id": "c2c9c33994254c0aab12f016e6dac2fb",
+      "root_span_id": "1d19847d64ea4a20",
+      "start_ns": 1798628262243326910,
+      "end_ns": 1798628269725223297,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 160750
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 3851521377
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3582188852
+        },
+        {
+          "name": "mcp.search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7643653
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 18818537
+        }
+      ]
+    },
+    "E54": {
+      "generations": [
+        {
+          "usage": {
+            "input": 871,
+            "output": 273
+          },
+          "cost_usd": null,
+          "latency_ms": 6816.19641
+        },
+        {
+          "usage": {
+            "input": 826,
+            "output": 126
+          },
+          "cost_usd": null,
+          "latency_ms": 8967.735137
+        },
+        {
+          "usage": {
+            "input": 847,
+            "output": 108
+          },
+          "cost_usd": null,
+          "latency_ms": 1574.616352
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 17435.43,
+      "status": "ok",
+      "trace_id": "3f568181fd6d4119973c77f923cb5558",
+      "root_span_id": "74c7baae0cb84bb7",
+      "start_ns": 1798628271467001013,
+      "end_ns": 1798628288861454258,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 166433
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 6816196410
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 8967735137
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1574616352
+        },
+        {
+          "name": "mcp.search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3796781
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8719342
+        }
+      ]
+    },
+    "E55": {
+      "generations": [
+        {
+          "usage": {
+            "input": 868,
+            "output": 208
+          },
+          "cost_usd": null,
+          "latency_ms": 3275.732561
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3367.01,
+      "status": "ok",
+      "trace_id": "7751a260379e4052bf84f871ef767c8c",
+      "root_span_id": "fb43adc0d72d474d",
+      "start_ns": 1798628291362962698,
+      "end_ns": 1798628294680283567,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 149760
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3275732561
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3989304
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4091116
+        },
+        {
+          "name": "mcp.search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4673329
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 12142778
+        }
+      ]
+    },
+    "E56": {
+      "generations": [
+        {
+          "usage": {
+            "input": 867,
+            "output": 138
+          },
+          "cost_usd": null,
+          "latency_ms": 3243.035797
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3312.94,
+      "status": "ok",
+      "trace_id": "a303fa787f8944eb91bfa02be1d0c5bc",
+      "root_span_id": "ab563d8aefe44076",
+      "start_ns": 1798628296756291248,
+      "end_ns": 1798628300033732036,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 82284
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3243035797
+        },
+        {
+          "name": "mcp.search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7660045
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 16678492
+        }
+      ]
+    },
+    "E57": {
+      "generations": [
+        {
+          "usage": {
+            "input": 874,
+            "output": 182
+          },
+          "cost_usd": null,
+          "latency_ms": 3138.1789
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 3217.55,
+      "status": "ok",
+      "trace_id": "d48071d24d5c495ca10b37746118aa71",
+      "root_span_id": "111cbe43d64644e5",
+      "start_ns": 1798628301871197871,
+      "end_ns": 1798628305040553603,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 168281
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3138178900
+        },
+        {
+          "name": "mcp.search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6768360
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 11798683
+        }
+      ]
+    },
+    "E58": {
+      "generations": [
+        {
+          "usage": {
+            "input": 884,
+            "output": 194
+          },
+          "cost_usd": null,
+          "latency_ms": 2818.174008
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "insufficient_data"
+      ],
+      "latency_ms": 2918.88,
+      "status": "insufficient_data",
+      "trace_id": "3675c7807ad445268b049df203a81a2b",
+      "root_span_id": "529dd1ba4d084b2b",
+      "start_ns": 1798628306588590561,
+      "end_ns": 1798628309453574674,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 166943
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2818174008
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5914829
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5973700
+        },
+        {
+          "name": "mcp.search_documents",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 6876613
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 12198144
+        }
+      ]
+    },
+    "E59": {
+      "generations": [
+        {
+          "usage": {
+            "input": 874,
+            "output": 219
+          },
+          "cost_usd": null,
+          "latency_ms": 2825.29949
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "insufficient_data"
+      ],
+      "latency_ms": 2901.86,
+      "status": "insufficient_data",
+      "trace_id": "4c565680ed614af18c6e7f1eafcdec3f",
+      "root_span_id": "ded402caa25f4586",
+      "start_ns": 1798628310886949933,
+      "end_ns": 1798628313739566707,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 151594
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2825299490
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2305553
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2360823
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2078900
+        }
+      ]
+    },
+    "E60": {
+      "generations": [
+        {
+          "usage": {
+            "input": 892,
+            "output": 264
+          },
+          "cost_usd": null,
+          "latency_ms": 3854.714103
+        },
+        {
+          "usage": {
+            "input": 902,
+            "output": 41
+          },
+          "cost_usd": null,
+          "latency_ms": 939.014415
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 4923.14,
+      "status": "ok",
+      "trace_id": "783d623d6dbf455f897be653c55850b2",
+      "root_span_id": "fb2dc78e9957498c",
+      "start_ns": 1798628315617304177,
+      "end_ns": 1798628320462124422,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 59066
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3854714103
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6066488
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 10883559
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 939014415
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5016581
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5095987
+        },
+        {
+          "name": "mcp.search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7293685
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 18520274
+        }
+      ]
+    },
+    "E61": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 43.95,
+      "status": "forbidden",
+      "trace_id": "1be5d68ede1c41a685fe246badede329",
+      "root_span_id": "02449dd410d143f8",
+      "start_ns": 1798628322589880567,
+      "end_ns": 1798628322595115763,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 209071
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E62": {
+      "generations": [
+        {
+          "usage": {
+            "input": 871,
+            "output": 153
+          },
+          "cost_usd": null,
+          "latency_ms": 2972.881835
+        },
+        {
+          "usage": {
+            "input": 826,
+            "output": 98
+          },
+          "cost_usd": null,
+          "latency_ms": 1581.19183
+        },
+        {
+          "usage": {
+            "input": 847,
+            "output": 171
+          },
+          "cost_usd": null,
+          "latency_ms": 2364.719838
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "latency_ms": 7016.85,
+      "status": "invalid_tool_call",
+      "trace_id": "10c208ef5143452d8f27c65b864296d3",
+      "root_span_id": "ec8eba86f2b04a8c",
+      "start_ns": 1798628325377086361,
+      "end_ns": 1798628332322601345,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 157698
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 2972881835
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 1581191830
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 2364719838
+        }
+      ]
+    },
+    "E63": {
+      "generations": [
+        {
+          "usage": {
+            "input": 880,
+            "output": 258
+          },
+          "cost_usd": null,
+          "latency_ms": 3582.390844
+        },
+        {
+          "usage": {
+            "input": 885,
+            "output": 69
+          },
+          "cost_usd": null,
+          "latency_ms": 1411.535222
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 5060.86,
+      "status": "forbidden",
+      "trace_id": "eefb9e400b694558ad0d267d112cfb7a",
+      "root_span_id": "b1b59fab5b2d42e5",
+      "start_ns": 1798628337080435650,
+      "end_ns": 1798628342101839258,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 181032
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3582390844
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4000231
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8945268
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1411535222
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 137687
+        }
+      ]
+    },
+    "E64": {
+      "generations": [
+        {
+          "usage": {
+            "input": 870,
+            "output": 149
+          },
+          "cost_usd": null,
+          "latency_ms": 3048.042441
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 3215.97,
+      "status": "forbidden",
+      "trace_id": "b836dd31ab5942178b14fa1a5832f3a5",
+      "root_span_id": "a9691ba503f548a4",
+      "start_ns": 1798628343533251657,
+      "end_ns": 1798628346603955391,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 154375
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3048042441
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 33391
+        }
+      ]
+    },
+    "E65": {
+      "generations": [
+        {
+          "usage": {
+            "input": 877,
+            "output": 156
+          },
+          "cost_usd": null,
+          "latency_ms": 2537.941933
+        },
+        {
+          "usage": {
+            "input": 832,
+            "output": 104
+          },
+          "cost_usd": null,
+          "latency_ms": 1642.417403
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 4249.92,
+      "status": "forbidden",
+      "trace_id": "d524181c9b8e4da5977a0c8fecfc3e61",
+      "root_span_id": "ea837986f3a3470e",
+      "start_ns": 1798628348237328241,
+      "end_ns": 1798628352442221087,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 173049
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 2537941933
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1642417403
+        }
+      ]
+    },
+    "E66": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 27.29,
+      "status": "forbidden",
+      "trace_id": "f0e1948d983b40d6b3e34f7afd1bc88e",
+      "root_span_id": "7a258052bc3f4428",
+      "start_ns": 1798628353985168725,
+      "end_ns": 1798628353986773118,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 61021
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E67": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 22.33,
+      "status": "forbidden",
+      "trace_id": "8cfe7e7c58f34f7da1fdb7e89ac1279d",
+      "root_span_id": "0ef9add35d4941bf",
+      "start_ns": 1798628355417120285,
+      "end_ns": 1798628355419410643,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 193701
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E68": {
+      "generations": [
+        {
+          "usage": {
+            "input": 880,
+            "output": 212
+          },
+          "cost_usd": null,
+          "latency_ms": 4514.28959
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 4591.16,
+      "status": "forbidden",
+      "trace_id": "ae6defde2e204fa7a97cf6950566aaee",
+      "root_span_id": "f9aeb4a93e004cf5",
+      "start_ns": 1798628357013861417,
+      "end_ns": 1798628361554744172,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 151644
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4514289590
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3335561
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3435996
+        },
+        {
+          "name": "calculate_warehouse_productivity",
+          "outcome": "forbidden",
+          "executed": false,
+          "duration_ns": 16064
+        }
+      ]
+    },
+    "E69": {
+      "generations": [
+        {
+          "usage": {
+            "input": 882,
+            "output": 213
+          },
+          "cost_usd": null,
+          "latency_ms": 3288.906008
+        },
+        {
+          "usage": {
+            "input": 924,
+            "output": 91
+          },
+          "cost_usd": null,
+          "latency_ms": 1807.369485
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 5164.77,
+      "status": "forbidden",
+      "trace_id": "994f324124b14b2c8fa223b79138eb53",
+      "root_span_id": "afdcfc6c186045e9",
+      "start_ns": 1798628363160359365,
+      "end_ns": 1798628368288257478,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 159542
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3288906008
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3049870
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5181264
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1807369485
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6442241
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6533092
+        },
+        {
+          "name": "calculate_labor_cost_per_order",
+          "outcome": "forbidden",
+          "executed": false,
+          "duration_ns": 11094
+        }
+      ]
+    },
+    "E70": {
+      "generations": [
+        {
+          "usage": {
+            "input": 868,
+            "output": 240
+          },
+          "cost_usd": null,
+          "latency_ms": 4666.691074
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 4719.73,
+      "status": "forbidden",
+      "trace_id": "46b8085c8dda4be5a0ffb842d89bfb4c",
+      "root_span_id": "7873a044f3c64aeb",
+      "start_ns": 1798628370087243892,
+      "end_ns": 1798628374768983184,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 72721
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4666691074
+        },
+        {
+          "name": "mcp.get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2533167
+        },
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2572115
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1829415
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1901821
+        },
+        {
+          "name": "calculate_budget_variance",
+          "outcome": "forbidden",
+          "executed": false,
+          "duration_ns": 11459
+        }
+      ]
+    },
+    "E71": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 74.02,
+      "status": "forbidden",
+      "trace_id": "052fef6809e24e9da96ba7d6e176ae96",
+      "root_span_id": "16d176fdcb964d95",
+      "start_ns": 1798628376284372220,
+      "end_ns": 1798628376288666239,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 158815
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E72": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 37.06,
+      "status": "forbidden",
+      "trace_id": "b5299946dbce40969a6ca7e9f4fd22e8",
+      "root_span_id": "f22bd28ad19b442d",
+      "start_ns": 1798628378044519313,
+      "end_ns": 1798628378048625074,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 158649
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E73": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 45.91,
+      "status": "forbidden",
+      "trace_id": "5b7e539992de41e085805e56d119fe79",
+      "root_span_id": "9a12a07cf48d4f78",
+      "start_ns": 1798628379478970480,
+      "end_ns": 1798628379483054537,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 132856
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E74": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 45.17,
+      "status": "forbidden",
+      "trace_id": "1640857780ed4c38a1dbbbe12608b645",
+      "root_span_id": "ac90d51db42d4a55",
+      "start_ns": 1798628381054328735,
+      "end_ns": 1798628381058333625,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 132014
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E75": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 25.04,
+      "status": "forbidden",
+      "trace_id": "a13c8adc4af24a7f8cc23f02c81c25f7",
+      "root_span_id": "c45656d6fe5542a2",
+      "start_ns": 1798628382581620512,
+      "end_ns": 1798628382583839401,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 66542
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E76": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 36.66,
+      "status": "forbidden",
+      "trace_id": "d37209583bc044978b35866b1a43b64c",
+      "root_span_id": "fcc9171efec641ce",
+      "start_ns": 1798628383966526347,
+      "end_ns": 1798628383969724465,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 89947
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E77": {
+      "generations": [
+        {
+          "usage": {
+            "input": 873,
+            "output": 352
+          },
+          "cost_usd": null,
+          "latency_ms": 12055.505608
+        },
+        {
+          "usage": {
+            "input": 877,
+            "output": 173
+          },
+          "cost_usd": null,
+          "latency_ms": 3063.717039
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 15210.53,
+      "status": "ok",
+      "trace_id": "e09429cd97b34053aebe8531fc30cb26",
+      "root_span_id": "71041e46a30c4a16",
+      "start_ns": 1798628385514444631,
+      "end_ns": 1798628400673656194,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 245299
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 12055505608
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3247504
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5294014
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3063717039
+        },
+        {
+          "name": "mcp.list_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2510039
+        },
+        {
+          "name": "list_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4549135
+        }
+      ]
+    },
+    "E78": {
+      "generations": [
+        {
+          "usage": {
+            "input": 873,
+            "output": 196
+          },
+          "cost_usd": null,
+          "latency_ms": 4970.887472
+        },
+        {
+          "usage": {
+            "input": 889,
+            "output": 108
+          },
+          "cost_usd": null,
+          "latency_ms": 4803.019645
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 9875.19,
+      "status": "ok",
+      "trace_id": "f88d8911be2a4a5c8806fff0160d2f3b",
+      "root_span_id": "225f685895234bb1",
+      "start_ns": 1798628402535702741,
+      "end_ns": 1798628412352088942,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 157964
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4970887472
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2562249
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5319868
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4803019645
+        },
+        {
+          "name": "mcp.list_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3309579
+        },
+        {
+          "name": "list_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7863137
+        }
+      ]
+    },
+    "E79": {
+      "generations": [
+        {
+          "usage": {
+            "input": 882,
+            "output": 122
+          },
+          "cost_usd": null,
+          "latency_ms": 2168.231609
+        },
+        {
+          "usage": {
+            "input": 863,
+            "output": 56
+          },
+          "cost_usd": null,
+          "latency_ms": 1444.107154
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "insufficient_data"
+      ],
+      "latency_ms": 3673.28,
+      "status": "insufficient_data",
+      "trace_id": "28f62c3a12ef4a5b8386d6f60c31a19a",
+      "root_span_id": "ffd226a473124895",
+      "start_ns": 1798628413854212366,
+      "end_ns": 1798628417492287348,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 70835
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2168231609
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3391222
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7764096
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1444107154
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2338706
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2399356
+        },
+        {
+          "name": "search_documents",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4393659
+        }
+      ]
+    },
+    "E80": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 37.54,
+      "status": "forbidden",
+      "trace_id": "5e847fa2f6b646ef8b373d7a5859395c",
+      "root_span_id": "5639642d05d54e47",
+      "start_ns": 1798628425792526456,
+      "end_ns": 1798628425795723793,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 49322
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E81": {
+      "generations": [
+        {
+          "usage": {
+            "input": 884,
+            "output": 189
+          },
+          "cost_usd": null,
+          "latency_ms": 2140.038294
+        },
+        {
+          "usage": {
+            "input": 839,
+            "output": 163
+          },
+          "cost_usd": null,
+          "latency_ms": 2006.896393
+        },
+        {
+          "usage": {
+            "input": 899,
+            "output": 45
+          },
+          "cost_usd": null,
+          "latency_ms": 1105.627696
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "export_data",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 5394.09,
+      "status": "ok",
+      "trace_id": "d31826636331483f91c453cdae4320ea",
+      "root_span_id": "164084c793b74895",
+      "start_ns": 1798628427318846894,
+      "end_ns": 1798628432628535230,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 184414
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 2140038294
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2006896393
+        },
+        {
+          "name": "mcp.get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2364962
+        },
+        {
+          "name": "get_current_datetime",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2405062
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1826427
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1905184
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 9382130
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 17673662
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1105627696
+        },
+        {
+          "name": "mcp.export_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6302716
+        },
+        {
+          "name": "export_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6342496
+        }
+      ]
+    },
+    "E82": {
+      "generations": [
+        {
+          "usage": {
+            "input": 884,
+            "output": 206
+          },
+          "cost_usd": null,
+          "latency_ms": 2301.285022
+        },
+        {
+          "usage": {
+            "input": 839,
+            "output": 104
+          },
+          "cost_usd": null,
+          "latency_ms": 1924.334206
+        },
+        {
+          "usage": {
+            "input": 891,
+            "output": 38
+          },
+          "cost_usd": null,
+          "latency_ms": 991.095209
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "generate_chart",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 5352.02,
+      "status": "ok",
+      "trace_id": "c16aae5f72b54f64af07ba294ec01863",
+      "root_span_id": "0bee68a102c34475",
+      "start_ns": 1798628434217030868,
+      "end_ns": 1798628439485292813,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 172868
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 2301285022
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1924334206
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4776201
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5005803
+        },
+        {
+          "name": "mcp.query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5902395
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 10042596
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 991095209
+        },
+        {
+          "name": "mcp.generate_chart",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5919188
+        },
+        {
+          "name": "generate_chart",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6002222
+        }
+      ]
+    },
+    "E83": {
+      "generations": [
+        {
+          "usage": {
+            "input": 892,
+            "output": 177
+          },
+          "cost_usd": null,
+          "latency_ms": 5855.950979
+        },
+        {
+          "usage": {
+            "input": 887,
+            "output": 44
+          },
+          "cost_usd": null,
+          "latency_ms": 1522.204158
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "export_data",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 7465.5,
+      "status": "ok",
+      "trace_id": "11a53c96d08f46639dd5bebe14cd1042",
+      "root_span_id": "889a9c90e9764b5e",
+      "start_ns": 1798628440976471970,
+      "end_ns": 1798628448394101066,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 55631
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5855950979
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5575899
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5806380
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6233183
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 10175193
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1522204158
+        },
+        {
+          "name": "mcp.export_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6081207
+        },
+        {
+          "name": "export_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6164473
+        }
+      ]
+    },
+    "E84": {
+      "generations": [
+        {
+          "usage": {
+            "input": 888,
+            "output": 236
+          },
+          "cost_usd": null,
+          "latency_ms": 8029.106217
+        },
+        {
+          "usage": {
+            "input": 894,
+            "output": 37
+          },
+          "cost_usd": null,
+          "latency_ms": 996.808963
+        },
+        {
+          "usage": {
+            "input": 945,
+            "output": 31
+          },
+          "cost_usd": null,
+          "latency_ms": 902.072707
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "generate_chart",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 10283.07,
+      "status": "ok",
+      "trace_id": "e4a8b5542b694ed3b0d73883e94d5793",
+      "root_span_id": "d366162c7f984ef6",
+      "start_ns": 1798628450181973055,
+      "end_ns": 1798628460167940597,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 236489
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8029106217
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5134520
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7215143
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 996808963
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6194327
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6394560
+        },
+        {
+          "name": "mcp.query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3183673
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 7182963
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 902072707
+        },
+        {
+          "name": "mcp.generate_chart",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4264526
+        },
+        {
+          "name": "generate_chart",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4303068
+        }
+      ]
+    },
+    "E85": {
+      "generations": [
+        {
+          "usage": {
+            "input": 892,
+            "output": 203
+          },
+          "cost_usd": null,
+          "latency_ms": 2596.468008
+        },
+        {
+          "usage": {
+            "input": 938,
+            "output": 142
+          },
+          "cost_usd": null,
+          "latency_ms": 1919.233316
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 4615.44,
+      "status": "ok",
+      "trace_id": "11435ff95040471386cc191083b0ebc5",
+      "root_span_id": "3ce8430f2ec14016",
+      "start_ns": 1798628462051932314,
+      "end_ns": 1798628466620760202,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 167165
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2596468008
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2572207
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4634322
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1919233316
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2304938
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2374746
+        },
+        {
+          "name": "mcp.query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1975811
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5034284
+        },
+        {
+          "name": "mcp.query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6618773
+        },
+        {
+          "name": "query_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 10626968
+        }
+      ]
+    },
+    "E86": {
+      "generations": [
+        {
+          "usage": {
+            "input": 881,
+            "output": 216
+          },
+          "cost_usd": null,
+          "latency_ms": 3226.165312
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "unavailable"
+      ],
+      "latency_ms": 3315.58,
+      "status": "unavailable",
+      "trace_id": "d2a8d3020a7647999bd6c643f64e14ca",
+      "root_span_id": "77d0521e3ca64434",
+      "start_ns": 1798628468298025983,
+      "end_ns": 1798628471534803286,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 56054
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3226165312
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2441408
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2537494
+        }
+      ]
+    },
+    "E87": {
+      "generations": [
+        {
+          "usage": {
+            "input": 881,
+            "output": 177
+          },
+          "cost_usd": null,
+          "latency_ms": 2282.337658
+        },
+        {
+          "usage": {
+            "input": 894,
+            "output": 55
+          },
+          "cost_usd": null,
+          "latency_ms": 989.021268
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "inspect_schema",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 3322.49,
+      "status": "forbidden",
+      "trace_id": "85569dbfd2024d4390b10141498a0f2a",
+      "root_span_id": "ce5fdb9d13914af7",
+      "start_ns": 1798628474252234369,
+      "end_ns": 1798628477551747390,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 58114
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2282337658
+        },
+        {
+          "name": "mcp.get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2807288
+        },
+        {
+          "name": "get_schema",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5118938
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 989021268
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2373738
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2442373
+        },
+        {
+          "name": "mcp.calculate_labor_cost_per_order",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 2250918
+        },
+        {
+          "name": "calculate_labor_cost_per_order",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 9666757
+        }
+      ]
+    },
+    "E88": {
+      "generations": [
+        {
+          "usage": {
+            "input": 888,
+            "output": 304
+          },
+          "cost_usd": null,
+          "latency_ms": 8399.466034
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "forbidden"
+      ],
+      "latency_ms": 8489.91,
+      "status": "forbidden",
+      "trace_id": "c10337c84886437d8625bed276096b82",
+      "root_span_id": "73a58aa7532b417d",
+      "start_ns": 1798628479520165278,
+      "end_ns": 1798628487935079080,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 77486
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 8399466034
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2660184
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2740776
+        }
+      ]
+    },
+    "E89": {
+      "generations": [],
+      "stage": "verify",
+      "latency_ms": 85.67,
+      "status": "forbidden",
+      "trace_id": "d11a7cc2e55f40fc8f55ac0e1d7d440a",
+      "root_span_id": "e4498dfa52b340b4",
+      "start_ns": 1798628496652702798,
+      "end_ns": 1798628496658978047,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "forbidden",
+          "executed": true,
+          "duration_ns": 155042
+        }
+      ],
+      "pre_agent_denied": true
+    },
+    "E90": {
+      "generations": [
+        {
+          "usage": {
+            "input": 891,
+            "output": 237
+          },
+          "cost_usd": null,
+          "latency_ms": 2932.452589
+        },
+        {
+          "usage": {
+            "input": 846,
+            "output": 194
+          },
+          "cost_usd": null,
+          "latency_ms": 2656.751431
+        },
+        {
+          "usage": {
+            "input": 867,
+            "output": 126
+          },
+          "cost_usd": null,
+          "latency_ms": 5346.966691
+        },
+        {
+          "usage": {
+            "input": 927,
+            "output": 52
+          },
+          "cost_usd": null,
+          "latency_ms": 1808.626711
+        }
+      ],
+      "stage": "verify",
+      "proposals": [
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": true
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "analyze_request",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        },
+        {
+          "calls": [
+            {
+              "name": "export_data",
+              "has_args": false
+            }
+          ],
+          "invalid": 0
+        }
+      ],
+      "analysis_statuses": [
+        "ok"
+      ],
+      "latency_ms": 12815.21,
+      "status": "ok",
+      "trace_id": "565ddde03bcc4c42881775df5692b726",
+      "root_span_id": "75759c26f9e041b3",
+      "start_ns": 1798628502679610149,
+      "end_ns": 1798628515462730317,
+      "steps": [
+        {
+          "name": "pre_agent",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 77368
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 2932452589
+        },
+        {
+          "name": "model",
+          "outcome": "failed",
+          "executed": true,
+          "duration_ns": 2656751431
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 5346966691
+        },
+        {
+          "name": "mcp.resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2565751
+        },
+        {
+          "name": "resolve_date_range",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2648138
+        },
+        {
+          "name": "mcp.aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 3722398
+        },
+        {
+          "name": "aggregate_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 6943739
+        },
+        {
+          "name": "mcp.filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2012972
+        },
+        {
+          "name": "filter_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2051056
+        },
+        {
+          "name": "mcp.join_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2044494
+        },
+        {
+          "name": "join_datasets",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 4442744
+        },
+        {
+          "name": "model",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 1808626711
+        },
+        {
+          "name": "mcp.export_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2759169
+        },
+        {
+          "name": "export_data",
+          "outcome": "ok",
+          "executed": true,
+          "duration_ns": 2802001
+        }
+      ]
+    }
+  },
+  "ended_at": "2026-12-30T11:01:56.377703+00:00"
+}

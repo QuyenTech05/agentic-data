@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Workspace } from "./workspace";
 import { Overtime } from "./overtime";
@@ -68,7 +68,8 @@ export function Documents({ role, canReport }: { role: string; canReport: boolea
   const [trash, setTrash] = useState<TrashEntry[]>([]);
   const [pending, setPending] = useState<Upload[]>([]);
   const [upload, setUpload] = useState<Upload | null>(null);
-  const [detail, setDetail] = useState<{ document: Source; data: Preview } | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [detail, setDetail] = useState<{ document: Omit<Source, "uploaded_at">; data: Preview } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -157,11 +158,10 @@ export function Documents({ role, canReport }: { role: string; canReport: boolea
   }
 
   useEffect(() => {
-    if (detail) document.getElementById("preview")?.scrollIntoView({ block: "center" });
+    if (detail) dialog.current?.showModal();
   }, [detail]);
 
-  function preview(document: Source, cursor = 0) {
-    setView("documents");
+  function preview(document: Omit<Source, "uploaded_at">, cursor = 0) {
     void run(async () => {
       setDetail(null);
       const params = new URLSearchParams({ cursor: String(cursor), version: document.published_at });
@@ -200,7 +200,7 @@ export function Documents({ role, canReport }: { role: string; canReport: boolea
         </p>
       )}
       <div hidden={view !== "chat"}>
-        <Workspace key={`workspace-${revision}`} role={role} />
+        <Workspace key={`workspace-${revision}`} role={role} onPreview={preview} previewBusy={busy} />
       </div>
       <div hidden={view !== "upload"}>
       {role && (
@@ -423,16 +423,19 @@ export function Documents({ role, canReport }: { role: string; canReport: boolea
           </Button>
         )}
       </section>
+      </div>
       {detail && (
-        <section id="preview" className="overflow-x-auto rounded-xl border border-border bg-white p-5">
+        <dialog ref={dialog} aria-labelledby="preview-title" onClose={() => setDetail(null)}
+          className="m-auto max-h-[85dvh] max-w-[94vw] overflow-auto rounded-xl border border-border bg-white p-5 text-foreground backdrop:bg-black/40">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">
+            <h2 id="preview-title" className="text-lg font-semibold">
               {datasetNames[detail.document.dataset_type]} · {detail.document.document_id.slice(0, 8)}
             </h2>
-            <Button variant="outline" onClick={() => setDetail(null)}>
+            <Button variant="outline" onClick={() => dialog.current?.close()}>
               Đóng
             </Button>
           </div>
+          <p className="mb-3 text-sm">{detail.document.data_from} – {detail.document.data_to}</p>
           <table className="w-full text-sm">
             <thead>
               <tr>
@@ -447,7 +450,7 @@ export function Documents({ role, canReport }: { role: string; canReport: boolea
               {detail.data.rows.map((row, index) => (
                 <tr key={index}>
                   {detail.data.fields.map((field) => (
-                    <td key={field} className="border-b border-border p-2 whitespace-nowrap">
+                    <td key={field} className="border-b border-border p-2 whitespace-pre-wrap break-words">
                       {row[field] ?? ""}
                     </td>
                   ))}
@@ -465,9 +468,8 @@ export function Documents({ role, canReport }: { role: string; canReport: boolea
               Trang tiếp
             </Button>
           )}
-        </section>
+        </dialog>
       )}
-      </div>
       <div hidden={view !== "trash"}>
         <section className="rounded-xl border border-border bg-white p-5">
           <h2 className="mb-3 text-lg font-semibold">Thùng rác</h2>

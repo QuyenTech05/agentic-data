@@ -60,6 +60,7 @@ async function api(path: string, init?: RequestInit) {
 }
 
 export function Documents({ role, canReport }: { role: string; canReport: boolean }) {
+  const [view, setView] = useState("chat");
   const [options, setOptions] = useState<FilterOption[]>([]);
   const [query, setQuery] = useState("");
   const [revision, setRevision] = useState(0);
@@ -160,6 +161,7 @@ export function Documents({ role, canReport }: { role: string; canReport: boolea
   }, [detail]);
 
   function preview(document: Source, cursor = 0) {
+    setView("documents");
     void run(async () => {
       setDetail(null);
       const params = new URLSearchParams({ cursor: String(cursor), version: document.published_at });
@@ -168,14 +170,39 @@ export function Documents({ role, canReport }: { role: string; canReport: boolea
     });
   }
 
+  const views = [
+    ["chat", "Phân tích AI"],
+    ["documents", "Tài liệu"],
+    ["upload", "Tải tài liệu"],
+    ...(canReport ? [["report", "Báo cáo tăng ca"]] : []),
+    ["trash", "Thùng rác"],
+  ];
+
   return (
-    <div className="mt-6 grid grid-cols-1 gap-5">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[11.5rem_minmax(0,1fr)] lg:items-start">
+      <nav aria-label="Không gian làm việc" className="flex flex-wrap gap-1 rounded-2xl border border-border bg-white p-2 lg:sticky lg:top-4 lg:flex-col lg:p-3">
+        {views.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={view === id ? "page" : undefined}
+            className={`rounded-lg px-3 py-2 text-left text-sm outline-offset-2 ${view === id ? "bg-primary font-semibold text-primary-foreground" : "hover:bg-muted"}`}
+            onClick={() => setView(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="min-w-0 space-y-4">
       {error && (
         <p role="alert" className="text-sm text-red-800">
           {error}
         </p>
       )}
-      <Workspace key={`workspace-${revision}`} role={role} />
+      <div hidden={view !== "chat"}>
+        <Workspace key={`workspace-${revision}`} role={role} />
+      </div>
+      <div hidden={view !== "upload"}>
       {role && (
         <section className="rounded-xl border border-border bg-white p-5">
           <h2 className="mb-4 text-lg font-semibold">Tải tài liệu</h2>
@@ -277,6 +304,8 @@ export function Documents({ role, canReport }: { role: string; canReport: boolea
           )}
         </section>
       )}
+      </div>
+      <div hidden={view !== "documents"} className="space-y-4">
       <section className="rounded-xl border border-border bg-white p-5">
         <h2 className="mb-3 text-lg font-semibold">Tài liệu</h2>
         <form
@@ -438,9 +467,11 @@ export function Documents({ role, canReport }: { role: string; canReport: boolea
           )}
         </section>
       )}
-      {trash.length > 0 && (
+      </div>
+      <div hidden={view !== "trash"}>
         <section className="rounded-xl border border-border bg-white p-5">
           <h2 className="mb-3 text-lg font-semibold">Thùng rác</h2>
+          {!trash.length && <p className="text-sm text-foreground/75">Thùng rác đang trống.</p>}
           {trash.map((document) => (
             <div
               key={document.document_id}
@@ -465,8 +496,13 @@ export function Documents({ role, canReport }: { role: string; canReport: boolea
             </div>
           ))}
         </section>
+      </div>
+      {canReport && (
+        <div hidden={view !== "report"}>
+          <Overtime key={revision} onPreview={preview} />
+        </div>
       )}
-      {canReport && <Overtime key={revision} onPreview={preview} />}
+      </div>
     </div>
   );
 }

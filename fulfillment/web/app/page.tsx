@@ -67,16 +67,16 @@ export default function Home() {
   return (
     <>
       <header className="border-b border-border bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-[100rem] items-center justify-between px-6 py-4">
           <span className="text-lg font-semibold tracking-tight">Agentic Data</span>
           {actor && <Button variant="outline" onClick={logout} disabled={busy}>Đăng xuất</Button>}
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-6 py-10">
+      <main className={actor ? "mx-auto max-w-[100rem] px-4 py-5 sm:px-6" : "mx-auto max-w-5xl px-6 py-10"}>
         {loading ? <p role="status">Đang kiểm tra phiên đăng nhập…</p> :
           actor ? (
             <section>
-              <h1 className="text-3xl font-semibold tracking-tight">{departments[actor.role]}</h1>
+              <h1 className="mb-4 text-xl font-semibold tracking-tight">{departments[actor.role]}</h1>
               <Documents role={actor.role} canReport={actor.role === "HR" || actor.role === "OPERATIONS"} />
               {error && <p role="alert" className="mt-4 text-sm text-red-800">{error}</p>}
             </section>

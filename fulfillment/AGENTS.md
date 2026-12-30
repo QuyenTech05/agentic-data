@@ -128,3 +128,129 @@ reconcile_payments	ACCOUNTING
 - Frontend Next.js, TypeScript, Tailwind CSS và shadcn/ui. Đăng nhập bằng email và mật khẩu nội bộ.
 - Dùng LangGraph cùng LangChain. Chọn nhà cung cấp LLM và model qua biến môi trường trong `.env`. Bộ nhớ ngắn hạn theo hội thoại và bộ nhớ dài hạn theo tài khoản đều phải tuân thủ quyền hiện hành.
 - Quản lý phiên bản prompt, bộ eval và kết quả bằng cả thư mục `versions/` ở gốc dự án và Langfuse Cloud. Từ M0 theo dõi token, chi phí, độ trễ và lịch sử gọi tool. Chỉ gửi dữ liệu đã lọc lên Cloud.
+
+## 12. Tham khảo mã nguồn Bag of Words khi triển khai và sửa lỗi
+
+[Bag of Words](https://github.com/bagofwords1/bagofwords.git) là dự án AI Data Analyst cho doanh nghiệp. Mỗi Agent có thể được cấu hình nguồn dữ liệu, tool, thông tin xác thực, hướng dẫn và quyền riêng. Người dùng có thể dùng cùng Agent qua chat, báo cáo, dashboard, kênh nhóm hoặc tác vụ tự động. Có thể dùng lịch sử thực thi và kết quả eval để tìm nguyên nhân trả lời sai và cải thiện hướng dẫn.
+
+Dùng [commit `4d5e8fb`](https://github.com/bagofwords1/bagofwords/tree/4d5e8fb29ba4003a459f75a996ec4009b059d481) làm mốc tra cứu. Khi có khác biệt, ưu tiên đặc tả ở mục 1–11, cấu trúc thư mục và quy ước của Agentic Data.
+
+### Cách tra cứu và kiểm chứng
+
+1. Đọc luồng gọi, schema, policy và test liên quan trong Agentic Data. Tìm hàm có thể dùng lại trước khi thêm mã. Khi sửa lỗi, tái hiện bằng đầu vào tối thiểu và xác định bước đầu tiên cho kết quả sai.
+2. Nếu chưa rõ cách triển khai hoặc nguyên nhân lỗi, tra đúng luồng tương ứng bên dưới. Đọc hướng dẫn của Bag of Words ở `AGENTS.md`, `backend/AGENTS.md`, `backend/app/ai/AGENTS.md`, `backend/tests/AGENTS.md` hoặc `frontend/AGENTS.md` theo phạm vi. Đối chiếu hướng dẫn với mã thực thi, nơi gọi và test tại cùng commit.
+3. Khi dựa vào nguồn ngoài để giải thích quyết định, nêu commit, đường dẫn và hàm đã kiểm tra. Nếu chưa xác minh được, ghi rõ phần còn thiếu. Không suy đoán API, quyền hoặc hành vi từ tên tệp, README hay bảng ánh xạ.
+4. Chỉ áp dụng phần cần thiết. Tránh tạo thêm agent, lớp trung gian, dependency hoặc bản sao của logic đã có. Chạy lại ca tái hiện và test hồi quy liên quan theo mục 9. Với thay đổi về quyền, kiểm tra cả trường hợp được phép và bị từ chối.
+
+Khi tham khảo cách tách trách nhiệm trong `backend/AGENTS.md`, giữ route FastAPI trong `src/api/` gọn, kiểm tra đầu vào bằng schema, giao việc điều phối cho `src/workflows/` và dùng lại policy trong `src/guardrails/`. Không tạo thêm thư mục `services/` chỉ để khớp cấu trúc bên ngoài.
+
+### Tra cứu theo nghiệp vụ
+
+Đường dẫn ở cột giữa tính từ `backend/app/` của Bag of Words. Cột cuối chỉ dẫn cách đối chiếu với đặc tả Agentic Data. Kiểm tra mã và test trước khi kết luận một chức năng đã hoàn thành.
+
+| Mã và nghiệp vụ | Mã nguồn Bag of Words | Điểm cần kiểm tra ở Agentic Data |
+| --- | --- | --- |
+| UC01 · Upload Excel, CSV | `routes/file.py` → `upload_file()`, `services/file_service.py` | Theo luồng từ `src/api/documents.py` đến kiểm định và công bố ở mục 4. |
+| UC02 · Đọc và phân tích dữ liệu bằng AI | `ai/tools/implementations/read_file.py`, `ai/tools/implementations/inspect_data.py` | Tham khảo cách chuyển `session_file_id` giữa các tool. Có thể dùng `document_id` và `result_id` để giảm context. Kiểm tra quyền mỗi lần dùng ID. |
+| UC03 · Hỏi đáp bằng ngôn ngữ tự nhiên | `ai/context/`, `ai/agent_v2.py` | Đối chiếu ContextHub với ngữ cảnh phiên đã lọc qua Pre-Agent, Planner với vòng lặp ReAct trong `src/workflows/chat.py`. |
+| UC04 · Tìm kiếm nguồn dữ liệu | `ai/tools/implementations/search_files.py`, `ai/tools/implementations/list_files.py` | Chỉ liệt kê nguồn đã công bố và metadata được phép xem. Tìm theo kỳ nghiệp vụ ở mục 7. |
+| UC05 · Chọn tool | `ai/registry.py`, `ai/tools/schemas/`, `ai/tools/implementations/` | Đối chiếu tên, schema và hàm thực thi trước khi thêm tool. Kiểm tra xem tool hiện có đã đáp ứng yêu cầu chưa. |
+| UC06 · Phân tích nhiều bước | `ai/runner/tool_runner.py`, `ai/runner/policies.py` | Tham khảo ToolRunner, RetryPolicy và TimeoutPolicy. Kiểm tra Pre-Tool mỗi lần gọi, lọc kết quả qua Post-Tool trước bước tiếp theo và chống trùng khi retry. |
+| UC07 · Tạo biểu đồ | `ai/tools/implementations/create_data.py` | Áp dụng cùng quyền cho dữ liệu vẽ, nhãn và giá trị hiển thị khi rê chuột. |
+| UC08 · Xuất Excel, CSV | `routes/step.py` tạo CSV/XLSX và gọi ghi sự kiện `data.exported` | Tạo file mới từ kết quả đã qua kiểm tra ở UC14. |
+| UC09 · Đọc tài liệu phi cấu trúc | `ai/tools/implementations/read_file.py` | Với DOCX, kiểm tra quét dữ liệu nhạy cảm trước khi lập chỉ mục và quyền từng đoạn khi truy xuất ở `src/knowledge/`. |
+| UC10 · Phân quyền tool | `ai/registry.py` → `ToolRegistry.list_tools()` | Lọc danh mục chưa chứng minh quyền thực thi theo bốn phòng. Thử gọi trực tiếp tool bị cấm và kiểm tra backend từ chối. |
+| UC11 · Theo dõi thực thi | `routes/agent_execution.py` → `get_agent_execution_trace()` | Đối chiếu Reporter với tiến trình, trace và audit log. Kiểm tra quyền xem lịch sử và lọc dữ liệu trước khi gửi Langfuse. |
+| UC12 · Đánh giá Agent | `ai/tools/implementations/run_eval.py`, `ai/tools/implementations/get_eval_run.py`, `routes/agent_reliability.py` | Tham khảo Judge khi xây dựng bộ đánh giá E01–E90. Theo dõi từng lần chạy, ca kiểm thử, kết quả kỳ vọng và thực tế, chuỗi gọi tool, điểm, độ trễ, chi phí và lý do thất bại. |
+| UC13 · Quyền sở hữu file | `services/file_service.py` → `delete_files()` kiểm tra người tạo, quyền quản lý thư mục và file đang dùng cho dashboard trước khi xóa vĩnh viễn | Chỉ người upload được gỡ hoặc khôi phục. Thu hồi truy cập ngay và giữ file trong thùng rác 30 ngày theo mục 8. |
+| UC14 · Kiểm tra quyền xuất | `services/step_service.py` → `export_step_authorized()` kiểm tra tổ chức, quyền xem báo cáo và dữ liệu người xem được nhận qua `resolve_step_data()` | Từ chối trước khi tạo file nếu nguồn hoặc cột vượt quyền. Kiểm tra lại quyền và trạng thái nguồn khi tải, kể cả qua link cũ. |
+
+**Ví dụ lần theo lỗi.** Nếu câu hỏi “Nhân viên kho Hà Nội nào tăng ca trên 30 giờ tháng trước?” cho kết quả sai, kiểm tra lần lượt kỳ dữ liệu, nguồn HR01 và HR02, khóa `employee_id`, tổng giờ theo nhân viên rồi điều kiện `> 30`. Nếu chỉ file xuất sai, so sánh kết quả đã lọc với dữ liệu đưa vào bước tạo file ở UC14 và UC08 trước khi sửa prompt.
+
+**Test tham khảo trong Bag of Words.** Đọc `backend/tests/unit/test_read_file_session_files.py` khi mất tham chiếu file, `backend/tests/e2e/test_step_export.py` khi lỗi xuất và `backend/tests/e2e/rbac/test_file_delete_and_generated_files.py` khi lỗi quyền xóa. Viết ca hồi quy theo policy của Agentic Data trong `tests/`.
+
+### Các ràng buộc riêng cần kiểm tra khi áp dụng
+
+Chưa xác minh Bag of Words áp dụng cùng schema theo phòng, quy trình quét PII và duyệt cột, quyền từng cột hay cơ chế thu hồi và khôi phục như Agentic Data.
+
+- **Công bố và duyệt cột** (mục 4). CCCD trong `employee_note` chặn cả file. Nếu chỉ có cột lạ như `uniform_size` và các kiểm tra khác đều đạt, chính người upload phải duyệt từng cột. Quyền đọc của cả bốn phòng chỉ áp dụng cho cột đã duyệt trong lần upload đó.
+- **Chỉ số và JOIN** (mục 5). Vận hành có thể nhận chi phí nhân công trên mỗi đơn theo phạm vi được duyệt. Chặn việc suy ra lương cá nhân qua bộ lọc hoặc JOIN, kể cả khi từng nguồn đều được phép đọc.
+- **Thu hồi dữ liệu** (mục 8). Khi gỡ nguồn, kiểm tra cả màn hình xem dữ liệu, Agent, RAG, cache, lịch sử kết quả, báo cáo dẫn xuất và link tải cũ.
+
+Dashboard tương tác nâng cao, lập lịch báo cáo, MCP client và mở rộng metadata quan hệ nhiều bảng là hướng tham khảo cho phiên bản sau. JOIN có kiểm soát vẫn thuộc MVP.
+
+### Cây thư mục tham khảo của Bag of Words (rút gọn)
+
+```text
+bagofwords/
+├── .agents/
+├── .claude/
+├── .github/
+│   ├── actions/
+│   └── workflows/
+├── audit/
+├── backend/
+│   ├── alembic/
+│   ├── app/
+│   │   ├── ai/
+│   │   ├── core/
+│   │   ├── data_sources/
+│   │   ├── ee/
+│   │   ├── errors/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── schemas/
+│   │   ├── serializers/
+│   │   ├── services/
+│   │   ├── settings/
+│   │   ├── static/
+│   │   ├── streaming/
+│   │   ├── templates/
+│   │   └── utils/
+│   ├── demo-datasources/
+│   ├── email_sandbox/
+│   ├── loadtest/
+│   ├── scripts/
+│   └── tests/
+├── configs/
+├── deploy/
+│   ├── airgap/
+│   └── sandbox/
+├── docs/
+│   ├── guides/
+│   ├── qa/
+│   ├── releases/
+│   ├── research/
+│   └── screenshots/
+├── documents/
+├── examples/
+├── frontend/
+│   ├── assets/
+│   ├── components/
+│   ├── composables/
+│   ├── layouts/
+│   ├── middleware/
+│   ├── pages/
+│   ├── plugins/
+│   ├── public/
+│   ├── server/
+│   ├── tests/
+│   └── utils/
+├── integrations/
+│   └── mcp/
+├── k8s/
+├── lab/
+├── locales/
+├── media/
+├── sbom/
+├── scripts/
+├── tools/
+├── AGENTS.md
+├── CHANGELOG.md
+├── Dockerfile
+├── README.md
+├── bow-config.yaml
+├── docker-compose.dev.yaml
+├── docker-compose.yaml
+└── start.sh
+```

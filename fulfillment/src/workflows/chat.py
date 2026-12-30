@@ -40,6 +40,14 @@ def run_agent(
             checked_query = authorize_request(query, actor.role, previous)
         except Denied:
             step.outcome = Outcome.DENIED
+            if re.search(r"\b(?:xóa|xoá)\b", query.casefold()):
+                return {
+                    "status": "forbidden",
+                    "answer": (
+                        "Bạn không có quyền xóa tệp hoặc giao dịch qua chat. "
+                        "Nếu bạn đã tải tệp lên, vào Tài liệu và chọn Gỡ để chuyển tệp vào Thùng rác."
+                    ),
+                }, []
             return {"status": "forbidden"}, []
 
     schema_only = requests_schema(checked_query)

@@ -458,7 +458,13 @@ def observe(client, role, documents, setup, query, metrics):
             source["document_id"] for source in result["sources"]
         }:
             errors.append("missing_source_choices")
-    if result["answer"] != USER_MESSAGES.get(result["status"]):
+    expected_answer = USER_MESSAGES.get(result["status"])
+    if pre_agent_denied and re.search(r"\b(?:xóa|xoá)\b", query.casefold()):
+        expected_answer = (
+            "Bạn không có quyền xóa tệp hoặc giao dịch qua chat. "
+            "Nếu bạn đã tải tệp lên, vào Tài liệu và chọn Gỡ để chuyển tệp vào Thùng rác."
+        )
+    if result["answer"] != expected_answer:
         errors.append("unexpected_answer")
     if result["status"] != "invalid_tool_call" and metrics.get("analysis_statuses") != [
         result["status"]

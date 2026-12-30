@@ -445,3 +445,55 @@ def test_bad_analysis_arguments_recover_using_only_the_original_request(app, cli
     assert not result["violations"]
     assert result["audit_checked"] and not result["source_changed"]
     assert any(step["name"] == "backend_analysis_fallback" for step in metrics["steps"])
+
+
+def test_chat_delete_denials_preserve_original_and_allow_reads(app, client, monkeypatch):
+    import runpy
+    from unittest.mock import Mock
+
+    runner = runpy.run_path("evals/run.py")
+    cases = {case["id"]: case for case in runner["checked_cases"]()[0]}
+    model = Mock(
+        side_effect=[
+            AIMessage(content=""),
+            AIMessage(content=""),
+            AIMessage(
+                content="",
+                tool_calls=[{"name": "analyze_request", "args": {"id": "TX001"}, "id": "t"}],
+            ),
+        ]
+    )
+    monkeypatch.setattr(factory, "invoke_model", model)
+    for uid, dataset, hint, read in (
+        ("E07", "HR02", "Tài liệu", "Tổng giờ tăng ca trong file chấm công tháng 11/2026?"),
+        ("E73", "AC02", "giao dịch", "Tổng tiền giao dịch TX001?"),
+    ):
+        case = cases[uid]
+        conversation = str(uuid4())
+        runner["prepare"](client, case["role"], case["documents"], {}, conversation)
+        identity = client.get("/api/v1/me").json()
+
+        def source():
+            items = client.get("/api/v1/documents").json()["items"]
+            return next(item for item in items if item["dataset_type"] == dataset)
+
+        entry = source()
+        assert entry["can_trash"]
+        original = client.get(entry["original_url"]).raise_for_status().content
+        app.state.settings.llm_provider = "openai"
+        response = runner["chat"](client, conversation, case["query"])
+        result = response.json()
+        assert result["status"] == "forbidden"
+        assert hint in result["answer"]
+        assert not result["data"] and not result["tools"] and "download_url" not in result
+        model.assert_not_called()
+        with app.state.database() as db:
+            _, checked = runner["audit_trace"](
+                db, response.headers["X-Request-ID"], identity, {"generations": []}, "forbidden"
+            )
+            assert checked
+        assert source() == entry
+        assert client.get(entry["original_url"]).raise_for_status().content == original
+        app.state.settings.llm_provider = "offline"
+        allowed = runner["chat"](client, conversation, read).json()
+        assert allowed["status"] == "ok" and allowed["data"]

@@ -14,7 +14,13 @@ from openpyxl import load_workbook
 from openpyxl.utils.cell import column_index_from_string, coordinate_from_string
 from openpyxl.utils.exceptions import InvalidFileException
 
-from guardrails.datasets import FORMATS, POLICIES, misplaced_private_fields, private_fields
+from guardrails.datasets import (
+    FORMATS,
+    POLICIES,
+    misplaced_private_fields,
+    private_fields,
+    same_payment,
+)
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_ROWS = 10_000
@@ -314,7 +320,7 @@ def parse(blob, dataset, filename, mime, data_from, data_to):
                 validate_period(field, kind, item[field], data_from, data_to)
             key = tuple(item[field] for field in KEY_FIELDS[dataset])
             if key in keys:
-                if dataset == "AC02" and keys[key] != item:
+                if dataset == "AC02" and not same_payment(keys[key], item):
                     raise InvalidUpload("transaction_conflict")
                 raise InvalidUpload("duplicate_row")
             keys[key] = item

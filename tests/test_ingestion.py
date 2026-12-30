@@ -110,6 +110,7 @@ def test_identity_in_payment_and_conflicting_payment():
     for reason, rows in [
         ("sensitive_data", [row.replace("500000", "000000123456")]),
         ("transaction_conflict", [row, row.replace("500000", "500001")]),
+        ("duplicate_row", [row, row.replace("500000", "500000.00")]),
     ]:
         with pytest.raises(InvalidUpload, match=reason):
             parse(

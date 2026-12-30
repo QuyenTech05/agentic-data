@@ -92,6 +92,7 @@ def test_valid_pair_and_retry_never_override_policy(app, hr, monkeypatch):
     replies = iter(
         [
             [inspect, analyze],
+            [{"name": "export_data", "args": {}, "id": "export"}],
             [inspect, dict(analyze, args={"role": "HR"})],
             [analyze],
             [],
@@ -147,3 +148,115 @@ def test_eval_rejects_false_denial_and_wrong_answer(app, monkeypatch):
         )
     assert "unexpected_answer" in result["violations"]
     assert "unverified_decision" in result["violations"]
+
+
+def test_join_remembers_each_choice_and_revokes_export(hr):
+    from test_documents import FIXTURES, modify_hr01
+
+    for data in (None, modify_hr01(lambda book: book.active.__setitem__("B2", "Demo"))):
+        approval(hr.owner, send(hr.owner, data=data).json()).raise_for_status()
+    raw = (FIXTURES / "HR02__attendance.csv").read_bytes()
+    for data in (raw, raw.replace(b",10,2", b",10,3", 1)):
+        send(hr.owner, "HR02", data=data).raise_for_status()
+    q = dict(message="Ai tăng ca ở HN tháng 11/2026? Xuất Excel", conversation_id=str(uuid4()))
+    selected = []
+    for dataset in ("HR02", "HR01"):
+        result = hr.ops.post("/api/v1/chat", json=q).json()
+        assert result["status"] == "ambiguous_source"
+        assert [
+            s["dataset_type"] for s in result["sources"] if s["document_id"] in result["choices"]
+        ] == [dataset, dataset]
+        q["source_id"] = result["choices"][0]
+        selected.append(q["source_id"])
+    result = hr.ops.post("/api/v1/chat", json=q).json()
+    assert result["status"] == "ok"
+    assert {s["document_id"] for s in result["sources"]} == set(selected)
+    assert hr.ops.get(result["download_url"]).status_code == 200
+    hr.owner.delete("/api/v1/documents/" + selected[0]).raise_for_status()
+    assert hr.ops.get(result["download_url"]).status_code == 404
+
+
+def test_live_export_observes_checked_result_without_holding_connection(app, hr, monkeypatch):
+    import json
+
+    send(hr.owner, "HR02")
+    app.state.settings.llm_provider = "openai"
+    connections = []
+    observations = []
+
+    def respond(settings, messages, tools):
+        connections.append(app.state.database.kw["bind"].pool.checkedout())
+        name = "analyze_request"
+        if messages[-1].type == "tool":
+            observations.append(json.loads(messages[-1].content))
+            name = "export_data"
+        return AIMessage(content="", tool_calls=[{"name": name, "args": {}, "id": name}])
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    result = hr.ops.post(
+        "/api/v1/chat", json={"message": "Xuất CSV tăng ca từng người HN tháng 11/2026"}
+    ).json()
+    assert connections == [0, 0]
+    assert observations == [{"row_count": len(result["data"]["rows"]), "format": "csv"}]
+    assert result["tools"].count("export_data") == 1
+    assert hr.ops.get(result["download_url"]).status_code == 200
+
+
+def test_chart_step_blocks_model_switching_to_export(app, hr, monkeypatch):
+    send(hr.owner, "HR02")
+    app.state.settings.llm_provider = "openai"
+    actions = iter(["analyze_request", "export_data", "analyze_request", "generate_chart"])
+
+    def respond(settings, messages, tools):
+        return AIMessage(content="", tool_calls=[{"name": next(actions), "args": {}, "id": "t"}])
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    query = {"message": "Biểu đồ tăng ca theo kho tháng 11/2026"}
+    denied = hr.ops.post("/api/v1/chat", json=query).json()
+    assert denied["status"] == "invalid_tool_call"
+    assert not denied["data"] and "download_url" not in denied
+    result = hr.ops.post("/api/v1/chat", json=query).json()
+    assert result["chart"]["series"]["HN"] > 0
+    assert result["tools"].count("generate_chart") == 1
+
+
+def test_eval_verifies_chart_observation(app, client, monkeypatch):
+    import runpy
+
+    runner = runpy.run_path("evals/run.py")
+    case = next(c for c in runner["checked_cases"]()[0] if c["id"] == "E82")
+    app.state.settings.llm_provider = "openai"
+    actions = iter(["analyze_request", "generate_chart"])
+
+    def respond(settings, messages, tools):
+        return AIMessage(content="", tool_calls=[{"name": next(actions), "args": {}, "id": "t"}])
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    metrics = {"generations": []}
+    result = runner["observe"](client, case["role"], case["documents"], {}, case["query"], metrics)
+    assert result["status"] == "ok"
+    assert not result["violations"]
+    assert metrics["proposals"][-1]["calls"][0]["name"] == "generate_chart"
+
+
+def test_inventory_choice_is_scoped_to_requested_month(hr):
+    question = {
+        "conversation_id": str(uuid4()),
+        "message": "Tồn kho SKU A HN tháng 1/2026 so với tháng 12/2025",
+    }
+    chosen = []
+    for month, quantity in (("2025-12", 15), ("2026-01", 22)):
+        for n in (quantity, 50):
+            data = f"warehouse_id,sku,snapshot_time,quantity\nHN,A,{month}-31T23:00:00+07:00,{n}\n"
+            doc = send(
+                hr.ops, "OP02", data=data.encode(), start=month + "-01", end=month + "-31"
+            ).json()
+            assert doc["status"] == "PUBLISHED"
+            if n == quantity:
+                chosen.append(doc["document_id"])
+    for uid in chosen:
+        result = hr.ops.post("/api/v1/chat", json=question).json()
+        assert result["status"] == "ambiguous_source"
+        assert uid in result["choices"] and len(result["choices"]) == 2
+        question["source_id"] = uid
+    assert hr.ops.post("/api/v1/chat", json=question).json()["data"] == {"delta": 7}

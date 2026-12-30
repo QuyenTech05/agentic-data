@@ -1,4 +1,5 @@
 import csv
+from decimal import Decimal
 from pathlib import Path
 
 from guardrails.policy import Role
@@ -19,6 +20,13 @@ def load_policy():
 
 
 POLICIES, FORMATS, OWNERS = load_policy()
+
+
+def same_payment(left, right):
+    return (
+        Decimal(str(left["amount"])) == Decimal(str(right["amount"]))
+        and {**left, "amount": right["amount"]} == right
+    )
 
 
 def visible_fields(dataset, fields, approved, role: Role):

@@ -463,3 +463,53 @@ def test_hr01_private_value_format_and_warehouse_at_time_of_shift(hr):
     report = hr.ops.post(url, json=params).json()
     assert [row["employee_id"] for row in report["rows"]] == ["E04", "E01"]
     assert hr.ops.post(url, json={**params, "min_hours": 40}).json()["rows"] == []
+
+
+def test_preview_and_chat_limit_database_reads(hr, app):
+    from sqlalchemy import event
+
+    doc = send(hr.owner, "HR02").json()
+    send(
+        hr.owner,
+        "HR02",
+        data=(FIXTURES / "HR02__attendance.csv").read_bytes().replace(b"2026-11-", b"2026-10-"),
+        start="2026-10-01",
+        end="2026-10-31",
+    ).raise_for_status()
+    loaded = []
+
+    def track(doc, context):
+        loaded.append((doc.dataset_type, doc.data_from.month, "rows" in doc.__dict__))
+
+    event.listen(Document, "load", track)
+    try:
+        url = "/api/v1/documents/" + doc["document_id"] + "/preview"
+        page = hr.ops.get(url, params={"cursor": 1, "limit": 1, "fields": "work_date"}).json()
+        assert page["rows"] == [{"work_date": "2026-11-02"}]
+        assert page["next_cursor"] == 2
+        assert loaded == [("HR02", 11, False)]
+        loaded.clear()
+        result = hr.ops.post("/api/v1/chat", json={"message": "Tổng tăng ca HN tháng 11/2026"})
+        assert result.json()["status"] == "ok"
+        assert all(month == 11 for _, month, _ in loaded)
+    finally:
+        event.remove(Document, "load", track)
+
+
+def test_worker_skips_failed_file_until_retry(hr, app):
+    from workflows.worker import purge_pending
+
+    first = send(hr.owner, "HR02").json()
+    second = approval(hr.owner, send(hr.owner).json()).json()
+    for doc in (first, second):
+        hr.owner.delete("/api/v1/documents/" + doc["document_id"]).raise_for_status()
+    now = datetime.now(UTC) + timedelta(days=31)
+    retry = {}
+    storage = app.state.storage
+    storage.outage = True
+    purge_pending(app.state.database, storage, retry, now)
+    storage.outage = False
+    assert purge_pending(app.state.database, storage, retry, now)
+    assert list(storage.files) == ["documents/" + first["document_id"]]
+    assert purge_pending(app.state.database, storage, retry, now + timedelta(minutes=2))
+    assert not storage.files

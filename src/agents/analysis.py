@@ -46,10 +46,13 @@ def periods(q, today):
         start, day, m, y = match.groups()
         return [(date(int(y), int(m), int(start or day)), date(int(y), int(m), int(day)))]
     year = int(capture(r"\b(20\d\d)\b", q) or today.year)
-    months = re.findall(r"(?:tháng |và )(\d{1,2})\b", q)
+    months = {
+        (int(y or year), int(m))
+        for m, y in re.findall(r"(?:tháng |và )(\d{1,2})\b(?:(?:/| năm )(\d{4}))?", q)
+    }
     if "tháng này" in q:
-        months.append(str(today.month))
-    return [month_range(year, int(m)) for m in sorted(set(months), key=int)] or [(None, None)]
+        months.add((today.year, today.month))
+    return [month_range(y, m) for y, m in sorted(months)] or [(None, None)]
 
 
 def warehouse_id(q):
@@ -81,7 +84,7 @@ def retrieve(scope, q, topic, search):
     }
     require_data(docs)
     if len(docs) > 1:
-        raise StopAnalysis("ambiguous_source")
+        scope.ambiguous(dataset, list(docs))
     rows = (
         search(q, list(docs))
         if search
@@ -235,7 +238,9 @@ def compute(scope, q, call, search):
         return {"units": total(select_rows(rows, "employee_id", employee), "completed_units")}
     if "đếm" in q and "đơn" in q:
         call("aggregate_data")
-        rows = scope.rows("OP01", "warehouse_id status completed_at")
+        rows = select_rows(
+            scope.rows("OP01", "warehouse_id status completed_at"), "warehouse_id", warehouse
+        )
         if "trạng thái" in q:
             return dict(Counter(r["status"] for r in rows))
         return dict(Counter(r["warehouse_id"] for r in rows if r["status"] == "completed"))
@@ -296,7 +301,17 @@ def compute(scope, q, call, search):
     raise StopAnalysis()
 
 
-def analyze(query, role, documents, now, previous, call, search=None):
+def finish_output(result, call):
+    tool = result.pop("next_tool")
+    call(tool)
+    if tool == "generate_chart":
+        result["data"] = {"chart": "bar", "series": result["data"]}
+    else:
+        result["data"]["format"] = result.pop("format")
+    return result
+
+
+def analyze(query, role, documents, now, previous, call, search=None, *, defer_output=False):
     q = unicodedata.normalize("NFC", query).casefold()
     now = now.astimezone(ZONE)
     scopes = []
@@ -347,13 +362,14 @@ def analyze(query, role, documents, now, previous, call, search=None):
                 raise StopAnalysis()
         if "biểu đồ" in q:
             require_data(data and all(isinstance(x, (int, float)) for x in data.values()))
-            call("generate_chart")
-            data = {"chart": "bar", "series": data}
+            result["next_tool"] = "generate_chart"
         if re.search(r"\b(csv|excel|xlsx|xuất)\b", q):
             require_data(data.get("rows"))
-            call("export_data")
-            data["format"] = "csv" if "csv" in q else "xlsx"
+            result["next_tool"] = "export_data"
+            result["format"] = "csv" if "csv" in q else "xlsx"
         result["data"] = data
+        if not defer_output and "next_tool" in result:
+            finish_output(result, call)
     except Denied:
         result["status"] = "forbidden"
         return result

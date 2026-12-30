@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from tools.database import Base
+from tools.documents import published_docs
 
 ROOT = Path(__file__).resolve().parents[2]
 POLICY = sha256(
@@ -44,13 +45,13 @@ class Turn(Base):
         )
 
 
-def previous_turn(db, actor, conversation_id, docs):
+def previous_turn(db, actor, conversation_id):
     turn = db.scalar(
         select(Turn)
         .where(Turn.user_id == actor.user_id, Turn.conversation_id == conversation_id)
         .order_by(Turn.created_at.desc())
         .limit(1)
     )
-    if turn and turn.valid(actor, docs):
+    if turn and turn.valid(actor, published_docs(db, turn.versions)):
         return turn
     return None

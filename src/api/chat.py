@@ -6,15 +6,14 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
-from sqlalchemy.orm import defer
 
 from api.auth import CurrentActor, Database
+from guardrails.analytics import selection_key
 from guardrails.datasets import visible_fields
 from knowledge.ingestion import XLSX_MIME
 from memory.chat import POLICY, Preference, Turn, previous_turn
 from tools.database import audit
-from tools.documents import Document
+from tools.documents import published_docs
 from tools.overtime import render_export
 from tools.telemetry import Trace
 from workflows.chat import run_agent
@@ -62,25 +61,23 @@ ANSWERS = {
 }
 
 
-def published_docs(db, ids=None):
-    statement = select(Document).options(defer(Document.rows)).where(Document.status == "PUBLISHED")
-    if ids is not None:
-        statement = (
-            statement.where(Document.id.in_([UUID(k) for k in ids]))
-            .with_for_update(read=True)
-            .execution_options(populate_existing=True)
-        )
-    return {str(doc.id): doc for doc in db.scalars(statement.order_by(Document.id))}
-
-
 @router.post("/chat")
 def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
     from knowledge.retrieval import search_documents
 
     trace = Trace(request.state.request_id, "chat")
-    docs = published_docs(db)
-    versions = {k: doc.published_at for k, doc in docs.items()}
-    prior = previous_turn(db, actor, body.conversation_id, docs)
+    prior = previous_turn(db, actor, body.conversation_id)
+    versions = {}
+    selections = {}
+
+    def sources(dataset, start, end):
+        selected_id = selections.get(selection_key(dataset, start, end))
+        docs = published_docs(
+            db, [selected_id] if selected_id else None, dataset=dataset, start=start, end=end
+        )
+        for key, doc in docs.items():
+            versions.setdefault(key, doc.published_at.isoformat())
+        return docs.values()
 
     def search(query, document_ids):
         return search_documents(db, actor, query, [UUID(str(k)) for k in document_ids])
@@ -91,14 +88,16 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
         if (
             not prior
             or prior.payload["status"] != "ambiguous_source"
+            or "selection_key" not in prior.payload
             or prior.payload["query"] != query
             or selected not in prior.payload["choices"]
         ):
             audit(db, request.state.request_id, actor, "chat", "deny", reason="invalid_selection")
             db.commit()
             raise HTTPException(404, "not_found")
-        excluded = set(prior.payload["choices"]) - {selected}
-        docs = {k: d for k, d in docs.items() if k not in excluded}
+        selections.update(prior.payload.get("selections", {}))
+        selections[prior.payload["selection_key"]] = selected
+        versions.update({key: prior.versions[key] for key in selections.values()})
 
     if "xuất" in query.lower() and not any(x in query.lower() for x in ("csv", "xlsx", "excel")):
         query += " " + preference(db, actor)["file_format"]
@@ -106,12 +105,13 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
         raw, tools = run_agent(
             request.app.state.settings,
             actor,
-            list(docs.values()),
+            sources,
             query,
             now(),
             prior.payload if prior else None,
             trace,
             search,
+            db.commit,
         )
     except Exception as error:
         db.rollback()
@@ -127,11 +127,12 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
         word in query.lower() for word in ("tiếp tục", "vừa rồi", "trước đó", "bảng trên")
     ):
         refs.update(prior.versions)
+        versions.update(prior.versions)
     # Avoid locking every document while a model is planning. Check and lock
     # only the actual dependencies again before persisting or returning data.
-    current = published_docs(db, refs) if refs else {}
+    docs = published_docs(db, refs, lock=True) if refs else {}
     if (not refs and data.get("rows")) or any(
-        k not in current or current[k].published_at != versions.get(k) for k in refs
+        k not in docs or docs[k].published_at.isoformat() != versions.get(k) for k in refs
     ):
         audit(db, request.state.request_id, actor, "chat", "deny", reason="stale_source")
         db.add(trace.finish(failed=True))
@@ -163,11 +164,7 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
     }
     turn_id = uuid4()
     if status == "ambiguous_source":
-        choices = [
-            k
-            for k in public
-            if sum(docs[i].dataset_type == docs[k].dataset_type for i in public) > 1
-        ]
+        choices = [k for k in result["data"].get("choices", []) if k in public]
         if choices:
             response["choices"] = choices
             db.add(
@@ -178,7 +175,13 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
                     conversation_id=body.conversation_id,
                     policy=POLICY,
                     versions={k: docs[k].published_at.isoformat() for k in refs},
-                    payload={"query": body.message, "status": status, "choices": choices},
+                    payload={
+                        "query": body.message,
+                        "status": status,
+                        "choices": choices,
+                        "selection_key": result["data"]["selection_key"],
+                        "selections": selections,
+                    },
                 )
             )
         else:
@@ -229,7 +232,7 @@ def download(turn_id: UUID, request: Request, db: Database, actor: CurrentActor)
         not turn
         or turn.user_id != actor.user_id
         or not turn.payload.get("export")
-        or not turn.valid(actor, published_docs(db, turn.versions))
+        or not turn.valid(actor, published_docs(db, turn.versions, lock=True))
     ):
         audit(db, request.state.request_id, actor, "download_export", "deny", resource_id=turn_id)
         db.commit()

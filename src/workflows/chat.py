@@ -18,20 +18,16 @@ class State(TypedDict):
     action: str
     result: dict
     steps: int
+    pending: dict
 
 
-def run_agent(settings, actor, docs, query, clock, previous, trace, search):
-    from agents.analysis import analyze
+def run_agent(settings, actor, docs, query, clock, previous, trace, search, release_connection):
+    from agents.analysis import analyze, finish_output
 
     executed = []
     allowed = [name for name, roles in factory.REGISTRY.items() if actor.role in roles]
-    schemas = {}
-    for doc in docs:
-        fields = visible_fields(doc.dataset_type, doc.fields, doc.approved, actor.role)
-        if fields:
-            schemas[doc.dataset_type] = fields
-    tools = [
-        {
+    tools = {
+        name: {
             "type": "function",
             "function": {
                 "name": name,
@@ -42,8 +38,10 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search):
         for name, description in [
             ("inspect_schema", "Xem trường được phép đọc."),
             ("analyze_request", "Thực thi câu hỏi gốc qua các phép tính được cấp quyền."),
+            ("export_data", "Xuất bảng đã kiểm tra theo định dạng yêu cầu."),
+            ("generate_chart", "Vẽ biểu đồ từ các nhóm đã kiểm tra."),
         ]
-    ]
+    }
     current = None
 
     def finish_step():
@@ -69,7 +67,10 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search):
         if settings.llm_provider == "offline":
             return {"action": "analyze_request", "steps": 1}
         with trace.step("model", kind="generation", model=settings.llm_model) as step:
-            reply = factory.invoke_model(settings, state["messages"], tools)
+            release_connection()
+            pending = state.get("pending")
+            names = [pending["next_tool"]] if pending else ["inspect_schema", "analyze_request"]
+            reply = factory.invoke_model(settings, state["messages"], [tools[n] for n in names])
             usage = reply.usage_metadata
             if usage:
                 rates = [
@@ -83,7 +84,13 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search):
             calls = reply.tool_calls
             names = [c["name"] for c in calls]
             action = "retry"
-            if any(name not in {"inspect_schema", "analyze_request"} for name in names):
+            if pending:
+                expected = pending["next_tool"]
+                valid = (
+                    names == [expected] and not reply.invalid_tool_calls and calls[0]["args"] == {}
+                )
+                action = expected if valid else "invalid_tool_call"
+            elif any(name not in {"inspect_schema", "analyze_request"} for name in names):
                 action = "invalid_tool_call"
             elif not reply.invalid_tool_calls and all(c["args"] == {} for c in calls):
                 if names == ["inspect_schema", "analyze_request"]:
@@ -117,6 +124,11 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search):
             if state["action"] in ("inspect_schema", "inspect_then_analyze"):
                 call("get_schema")
             if state["action"] == "inspect_schema":
+                schemas = {}
+                for doc in docs(None, None, None):
+                    fields = visible_fields(doc.dataset_type, doc.fields, doc.approved, actor.role)
+                    if fields:
+                        schemas[doc.dataset_type] = fields
                 return {
                     "messages": [
                         *messages,
@@ -127,8 +139,38 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search):
                     ]
                 }
             if state["action"] in ("analyze_request", "inspect_then_analyze"):
-                result = analyze(query, actor.role, docs, clock, previous, call, search=search)
-                return {"result": result}
+                result = analyze(
+                    query,
+                    actor.role,
+                    docs,
+                    clock,
+                    previous,
+                    call,
+                    search=search,
+                    defer_output=settings.llm_provider != "offline",
+                )
+                if result["status"] != "ok" or "next_tool" not in result:
+                    return {"result": result}
+                require_tool(actor, result["next_tool"], factory.REGISTRY)
+                calls = messages[-1].tool_calls
+                if not all(c.get("id") for c in calls):
+                    return {"result": {"status": "invalid_tool_call"}}
+                # The model receives only the shape of the checked result.
+                if result["next_tool"] == "export_data":
+                    summary = {"row_count": len(result["data"]["rows"]), "format": result["format"]}
+                else:
+                    summary = {"group_count": len(result["data"])}
+                observations = [
+                    ToolMessage(
+                        content=json.dumps(summary if c["name"] == "analyze_request" else {}),
+                        name=c["name"],
+                        tool_call_id=c["id"],
+                    )
+                    for c in calls
+                ]
+                return {"pending": result, "messages": [*messages, *observations]}
+            if state["action"] in {"export_data", "generate_chart"}:
+                return {"result": finish_output(state["pending"], call)}
             return {"result": {"status": "invalid_tool_call"}}
         except Denied:
             return {"result": {"status": "forbidden"}}
@@ -141,14 +183,13 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search):
     graph.add_edge(START, "plan")
     graph.add_edge("plan", "observe")
     graph.add_conditional_edges(
-        "observe", lambda state: END if state["result"] or state["steps"] >= 3 else "plan"
+        "observe",
+        lambda state: (
+            END if state["result"] or (state["steps"] >= 3 and not state.get("pending")) else "plan"
+        ),
     )
     messages = [
-        SystemMessage(
-            content=factory.PROMPT
-            + "\nGọi analyze_request với {} để xử lý câu hỏi gốc. Nếu cần schema, gọi inspect_schema với {} ở lượt trước. Mỗi lượt một tool. Không truyền tham số. Phép được phép: "
-            + ", ".join(allowed)
-        ),
+        SystemMessage(content=factory.PROMPT + "\nPhép được phép: " + ", ".join(allowed)),
         HumanMessage(content=query),
     ]
     state = graph.compile().invoke({"messages": messages, "result": {}, "action": "", "steps": 0})

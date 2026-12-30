@@ -49,8 +49,7 @@ def select_sources(db, actor, period, employee_source, attendance_source):
         .where(
             Document.status == "PUBLISHED",
             Document.dataset_type.in_(REQUIRED_FIELDS),
-            Document.data_from <= start,
-            Document.data_to >= end,
+            Document.covers(start, end),
         )
         .order_by(Document.id)
         .with_for_update(read=True)

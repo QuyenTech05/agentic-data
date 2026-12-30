@@ -175,7 +175,7 @@ export function Documents({ role, canReport }: { role: string; canReport: boolea
           {error}
         </p>
       )}
-      <Workspace key={revision} role={role} />
+      <Workspace key={`workspace-${revision}`} role={role} />
       {role && (
         <section className="rounded-xl border border-border bg-white p-5">
           <h2 className="mb-4 text-lg font-semibold">Tải tài liệu</h2>

@@ -4,6 +4,7 @@ from collections import defaultdict
 from decimal import Decimal
 
 from guardrails.analytics import METRIC_FIELDS, Scope, StopAnalysis, require_data
+from guardrails.datasets import same_payment
 from guardrails.policy import Denied
 
 MIN_LABOR_GROUP = 5
@@ -89,8 +90,9 @@ def payments(scope, reconcile, transaction=None, invoice=None, mode=None):
         "AC02", "payment_source transaction_id invoice_id paid_at amount currency"
     ):
         key = row["payment_source"], row["transaction_id"]
-        if row != unique.setdefault(key, row):
+        if key in unique and not same_payment(unique[key], row):
             conflicts.add(key[1])
+        unique[key] = row
     if conflicts:
         raise StopAnalysis("conflict", conflict_ids=sorted(conflicts))
     rows = list(unique.values())

@@ -12,7 +12,8 @@ from sqlalchemy import (
     select,
     text,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.ext.hybrid import hybrid_method
+from sqlalchemy.orm import Mapped, defer, mapped_column
 from sqlalchemy.types import UserDefinedType
 
 from tools.database import Base
@@ -54,9 +55,36 @@ class Document(Base):
         ),
     )
 
+    @hybrid_method
+    def covers(self, start, end):
+        return (self.data_from <= start) & (self.data_to >= end)
+
     @property
     def storage_key(self):
         return f"documents/{self.id}"
+
+
+def published_docs(db, ids=None, *, dataset=None, start=None, end=None, lock=False):
+    statement = select(Document).options(defer(Document.rows)).where(Document.status == "PUBLISHED")
+    if dataset:
+        statement = statement.where(Document.dataset_type == dataset)
+    if start:
+        statement = statement.where(Document.data_to >= start, Document.data_from <= end)
+    if ids is not None:
+        statement = statement.where(Document.id.in_([UUID(k) for k in ids]))
+    if lock:
+        statement = statement.with_for_update(read=True).execution_options(populate_existing=True)
+    return {str(doc.id): doc for doc in db.scalars(statement.order_by(Document.id))}
+
+
+def preview_rows(db, document_id, cursor, limit):
+    page = (
+        select(func.json_array_elements(Document.rows, type_=JSON))
+        .where(Document.id == document_id)
+        .offset(cursor)
+        .limit(limit + 1)
+    )
+    return list(db.scalars(page))
 
 
 def acquire_publish_slot(db, document):

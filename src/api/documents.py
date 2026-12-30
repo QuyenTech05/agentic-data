@@ -31,7 +31,7 @@ from knowledge.ingestion import (
     parse,
 )
 from tools.database import audit
-from tools.documents import Document, acquire_publish_slot, publish, reject
+from tools.documents import Document, acquire_publish_slot, preview_rows, publish, reject
 from workflows.publication import revalidate_and_publish, verified_bytes
 from workflows.retention import RETENTION
 
@@ -321,7 +321,11 @@ def catalog(
 
 
 def published(db, actor, document_id, *, lock=False):
-    statement = select(Document).where(Document.id == document_id, Document.status == "PUBLISHED")
+    statement = (
+        select(Document)
+        .options(defer(Document.rows))
+        .where(Document.id == document_id, Document.status == "PUBLISHED")
+    )
     if lock:
         statement = statement.with_for_update(read=True)
     document = db.scalar(statement)
@@ -350,16 +354,14 @@ def preview(
         event(request, db, actor, "preview", "deny", document_id, reason="forbidden")
         db.commit()
         raise HTTPException(403, "forbidden")
-    rows = [
-        {field: row.get(field) for field in requested}
-        for row in document.rows[cursor : cursor + limit]
-    ]
+    page = preview_rows(db, document_id, cursor, limit)
+    rows = [{field: row.get(field) for field in requested} for row in page[:limit]]
     event(request, db, actor, "preview", "allow", document_id)
     db.commit()
     return {
         "fields": requested,
         "rows": rows,
-        "next_cursor": cursor + limit if cursor + limit < len(document.rows) else None,
+        "next_cursor": cursor + limit if len(page) > limit else None,
     }
 
 

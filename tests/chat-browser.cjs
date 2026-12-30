@@ -21,6 +21,9 @@ async function check() {
       page.setDefaultTimeout(20000);
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (message) => {
+        if (message.text().includes("two children with the same key")) errors.push(message.text());
+      });
       await page.goto(origin);
       await page.fill("[name=email]", user + "@example.test");
       await page.fill("[name=password]", process.env.DEMO_PASSWORD);

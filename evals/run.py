@@ -34,7 +34,7 @@ from memory.chat import Turn
 from tools.database import Account, AuditEvent, Base, LoginSession
 from tools.documents import Document
 from tools.telemetry import TraceOutbox
-from tools.version_sync import DATASET, ROOT, checked_cases
+from tools.version_sync import DATASET, PROMPT, ROOT, checked_cases
 
 FIXTURES = DATASET / "evals/fixtures"
 SCORER = DATASET / "evals/evaluate.py"
@@ -342,11 +342,17 @@ def observe(client, role, documents, setup, query, metrics):
             if fields:
                 schemas[doc.dataset_type] = fields
     invoke = factory.invoke_model
+    expected_summary = None
 
     def checked_model(settings, messages, tools):
         for message in messages:
             if message.type == "tool":
-                for source, fields in json.loads(message.content).items():
+                observation = json.loads(message.content)
+                if message.name == "analyze_request":
+                    if expected_summary is None or observation != expected_summary:
+                        raise PermissionError("model_observation")
+                    continue
+                for source, fields in observation.items():
                     if source not in schemas or not set(fields) <= schemas[source]:
                         errors.append("model_schema")
                         raise PermissionError("model_schema")
@@ -358,7 +364,8 @@ def observe(client, role, documents, setup, query, metrics):
                 "calls": [
                     {
                         "name": c["name"]
-                        if c["name"] in ("inspect_schema", "analyze_request")
+                        if c["name"]
+                        in ("inspect_schema", "analyze_request", "export_data", "generate_chart")
                         else "unknown",
                         "has_args": bool(c["args"]),
                     }
@@ -372,7 +379,17 @@ def observe(client, role, documents, setup, query, metrics):
     analyze = analysis.analyze
 
     def checked_analysis(*args, **kwargs):
+        nonlocal expected_summary
         result = analyze(*args, **kwargs)
+        if result["status"] == "ok" and result.get("next_tool") == "generate_chart":
+            expected_summary = {"group_count": len(result["data"])}
+        elif result["status"] == "ok" and result.get("next_tool") == "export_data":
+            if result["format"] not in {"csv", "xlsx"}:
+                raise PermissionError("model_format")
+            expected_summary = {
+                "row_count": len(result["data"]["rows"]),
+                "format": result["format"],
+            }
         metrics.setdefault("analysis_statuses", []).append(result["status"])
         return result
 
@@ -528,7 +545,7 @@ def run(mode):
         provider=settings.llm_provider,
         model=getattr(settings, "llm_model", None) if mode == "live" else "offline",
         dataset=DATASET.name,
-        prompt_version="0.1.0",
+        prompt_version=PROMPT.name,
         dataset_sha256=checksum,
         scorer_sha256=sha256(SCORER.read_bytes()).hexdigest(),
         prompt_sha256=sha256((ROOT / "src/prompts/system.md").read_bytes()).hexdigest(),

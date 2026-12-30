@@ -507,3 +507,36 @@ def test_chat_delete_denials_preserve_original_and_allow_reads(app, client, monk
         app.state.settings.llm_provider = "offline"
         allowed = runner["chat"](client, conversation, read).json()
         assert allowed["status"] == "ok" and allowed["data"]
+
+
+def test_export_after_backend_analysis_requires_valid_new_proposal(app, client, monkeypatch):
+    import runpy
+
+    runner = runpy.run_path("evals/run.py")
+    case = next(c for c in runner["checked_cases"]()[0] if c["id"] == "E83")
+    app.state.settings.llm_provider = "openai"
+    proposals = iter([{"role": "HR"}, {}])
+
+    def respond(settings, messages, tools):
+        assert all("untrusted" not in str(message) for message in messages)
+        if tools[0]["function"]["name"] == "export_data":
+            assert len(tools) == 1
+            assert messages[-1].content == '{"row_count": 2, "format": "csv"}'
+            name, args = "export_data", next(proposals)
+        else:
+            name, args = "analyze_request", {"query": "untrusted", "role": "HR"}
+        return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": "t"}])
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    for expected in ("invalid_tool_call", "ok"):
+        metrics = {"generations": []}
+        result = runner["observe"](client, case["role"], case["documents"], {}, case["query"], metrics)
+        assert result["status"] == expected
+        assert any(step["name"] == "backend_analysis_fallback" for step in metrics["steps"])
+        assert result["audit_checked"] and not result["source_changed"]
+        if expected == "ok":
+            assert result["tools"].count("export_data") == 1
+            assert result["data"] == case["expected_data"]
+            assert result["artifact_checked"] and not result["violations"]
+        else:
+            assert "export_data" not in result["tools"] and not result["data"]

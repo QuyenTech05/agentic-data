@@ -115,7 +115,7 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
         versions.update({key: prior.versions[key] for key in selections.values()})
 
     if "xuất" in query.lower() and not any(x in query.lower() for x in ("csv", "xlsx", "excel")):
-        query += " " + preference(db, actor)["file_format"]
+        query = query.rstrip(".!? ") + " " + preference(db, actor)["file_format"]
     try:
         raw, tools = run_agent(
             request.app.state.settings,

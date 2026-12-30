@@ -52,29 +52,40 @@ def run_agent(
 
     schema_only = requests_schema(checked_query)
     continuation = None
-    if match := re.fullmatch(
+    sort = re.fullmatch(
         r"(?:sắp )?xếp (tăng|giảm) dần(?: theo (?:tổng )?giờ(?: tăng ca)?)?"
-        r"(?: và xuất (csv|xlsx|excel))?[.!?]?",
+        r"(?: và xuất(?: file)? (csv|xlsx|excel))?[.!?]?",
         checked_query,
-    ):
+    )
+    # Pre-Agent expands "bảng trên" with the original query for permission checks.
+    # Match only the current instruction so earlier formats and sorts cannot override it.
+    export = re.fullmatch(
+        r"xuất(?: bảng (?:trên|vừa rồi))?(?: ra)?(?: file)? (csv|xlsx|excel)[.!?]?",
+        query.casefold(),
+    )
+    if sort or export:
         with trace.step("conversation_context", kind="span") as step:
             rows = (previous or {}).get("data", {}).get("rows", [])
-            if not rows or any(type(row.get("overtime_hours")) not in (int, float) for row in rows):
+            if not rows or (
+                sort and any(type(row.get("overtime_hours")) not in (int, float) for row in rows)
+            ):
                 step.outcome = Outcome.FAILED
                 return {
                     "status": "insufficient_data",
-                    "answer": "Hãy truy vấn bảng tăng ca trong hội thoại này trước khi sắp xếp.",
+                    "answer": (
+                        "Hãy truy vấn bảng tăng ca trong hội thoại này trước khi sắp xếp."
+                        if sort
+                        else "Hãy truy vấn một bảng trong hội thoại này trước khi xuất file."
+                    ),
                 }, []
-            direction, file_format = match.groups()
-            continuation = {
-                "status": "ok",
-                "data": {
-                    "rows": sorted(
-                        rows, key=lambda row: row["overtime_hours"], reverse=direction == "giảm"
-                    )
-                },
-                "uses_previous": True,
-            }
+            if sort:
+                direction, file_format = sort.groups()
+                rows = sorted(
+                    rows, key=lambda row: row["overtime_hours"], reverse=direction == "giảm"
+                )
+            else:
+                file_format = export.group(1)
+            continuation = {"status": "ok", "data": {"rows": rows}, "uses_previous": True}
             if file_format:
                 continuation.update(
                     next_tool="export_data", format="csv" if file_format == "csv" else "xlsx"
@@ -259,9 +270,15 @@ def run_agent(
                         )
                 if result["status"] != "ok" or "next_tool" not in result:
                     return {"result": result}
-                if fallback:
-                    return {"result": {"status": "invalid_tool_call"}}
                 require_tool(actor, result["next_tool"], factory.REGISTRY)
+                if fallback:
+                    # Describe the backend's checked analysis, never the rejected proposal.
+                    analysis_call = {"name": "analyze_request", "args": {}, "id": "backend_analysis"}
+                    messages = [
+                        SystemMessage(content=factory.PROMPT),
+                        messages[1],
+                        AIMessage(content="", tool_calls=[analysis_call]),
+                    ]
                 calls = messages[-1].tool_calls
                 if not all(c.get("id") for c in calls):
                     return {"result": {"status": "invalid_tool_call"}}

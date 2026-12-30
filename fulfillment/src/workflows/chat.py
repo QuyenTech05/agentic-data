@@ -270,9 +270,15 @@ def run_agent(
                         )
                 if result["status"] != "ok" or "next_tool" not in result:
                     return {"result": result}
-                if fallback:
-                    return {"result": {"status": "invalid_tool_call"}}
                 require_tool(actor, result["next_tool"], factory.REGISTRY)
+                if fallback:
+                    # Describe the backend's checked analysis, never the rejected proposal.
+                    analysis_call = {"name": "analyze_request", "args": {}, "id": "backend_analysis"}
+                    messages = [
+                        SystemMessage(content=factory.PROMPT),
+                        messages[1],
+                        AIMessage(content="", tool_calls=[analysis_call]),
+                    ]
                 calls = messages[-1].tool_calls
                 if not all(c.get("id") for c in calls):
                     return {"result": {"status": "invalid_tool_call"}}

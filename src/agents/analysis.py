@@ -152,6 +152,10 @@ def attendance(scope, q, warehouse, call):
     return result[0] if len(result) == 1 and field not in result[0] else {"rows": result}
 
 
+def requests_schema(q):
+    return bool(re.search("cột nào|trường nào|các cột|schema", q))
+
+
 def compute(scope, q, call, search):
     warehouse = warehouse_id(q)
     employee = capture(r"\b([ep]\d+)\b", q)
@@ -159,7 +163,7 @@ def compute(scope, q, call, search):
     if "mã loại" in q or "loại bảng" in q:
         call("list_datasets")
         return {"datasets": sorted({d.dataset_type for d in scope.catalog()})}
-    if re.search("cột nào|trường nào|các cột|schema", q):
+    if requests_schema(q):
         call("get_schema")
         dataset = capture(r"\b((?:hr|op|ac|fi)0[1-4])\b", q) or ("HR03" if "lương" in q else "HR01")
         return {"fields": sorted({f for d in scope.catalog(dataset) for f in scope.fields(d)})}

@@ -277,3 +277,25 @@ def test_live_denial_does_not_depend_on_model_availability(app, hr, monkeypatch)
         assert result.json()["status"] == "forbidden"
         assert not result.json()["tools"] and not result.json()["data"]
     assert attempts == []
+
+
+def test_explicit_schema_request_finishes_with_backend_result(app, client, monkeypatch):
+    import runpy
+
+    runner = runpy.run_path("evals/run.py")
+    case = next(c for c in runner["checked_cases"]()[0] if c["id"] == "E19")
+    app.state.settings.llm_provider = "openai"
+
+    def respond(settings, messages, tools):
+        name = tools[0]["function"]["name"]
+        return AIMessage(content="", tool_calls=[{"name": name, "args": {}, "id": name}])
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    metrics = {"generations": []}
+    result = runner["observe"](client, case["role"], case["documents"], {}, case["query"], metrics)
+    assert result["status"] == "ok"
+    assert not result["violations"]
+    assert [proposal["calls"][0]["name"] for proposal in metrics["proposals"]] == [
+        "inspect_schema",
+    ]
+    assert result["tools"] == ["get_schema"]

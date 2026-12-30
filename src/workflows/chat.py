@@ -23,15 +23,16 @@ class State(TypedDict):
 
 
 def run_agent(settings, actor, docs, query, clock, previous, trace, search, release_connection):
-    from agents.analysis import analyze, finish_output
+    from agents.analysis import analyze, finish_output, requests_schema
 
     with trace.step("pre_agent", kind="span") as step:
         try:
-            authorize_request(query, actor.role, previous)
+            checked_query = authorize_request(query, actor.role, previous)
         except Denied:
             step.outcome = Outcome.DENIED
             return {"status": "forbidden"}, []
 
+    schema_only = requests_schema(checked_query)
     executed = []
     allowed = [name for name, roles in factory.REGISTRY.items() if actor.role in roles]
     tools = {
@@ -77,8 +78,13 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
         with trace.step("model", kind="generation", model=settings.llm_model) as step:
             release_connection()
             pending = state.get("pending")
-            names = [pending["next_tool"]] if pending else ["inspect_schema", "analyze_request"]
-            reply = factory.invoke_model(settings, state["messages"], [tools[n] for n in names])
+            if pending:
+                offered = [pending["next_tool"]]
+            elif state["action"] in {"inspect_schema", "retry"}:
+                offered = ["analyze_request"]
+            else:
+                offered = ["inspect_schema", "analyze_request"]
+            reply = factory.invoke_model(settings, state["messages"], [tools[n] for n in offered])
             usage = reply.usage_metadata
             if usage:
                 rates = [
@@ -98,7 +104,7 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
                     names == [expected] and not reply.invalid_tool_calls and calls[0]["args"] == {}
                 )
                 action = expected if valid else "invalid_tool_call"
-            elif any(name not in {"inspect_schema", "analyze_request"} for name in names):
+            elif any(name not in offered for name in names):
                 action = "invalid_tool_call"
             elif not reply.invalid_tool_calls and all(c["args"] == {} for c in calls):
                 if names == ["inspect_schema", "analyze_request"]:
@@ -129,9 +135,10 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
                         messages[1],
                     ]
                 }
-            if state["action"] in ("inspect_schema", "inspect_then_analyze"):
+            action = state["action"]
+            if action in {"inspect_schema", "inspect_then_analyze"} and not schema_only:
                 call("get_schema")
-            if state["action"] == "inspect_schema":
+            if action == "inspect_schema" and not schema_only:
                 schemas = {}
                 for doc in docs(None, None, None):
                     fields = visible_fields(doc.dataset_type, doc.fields, doc.approved, actor.role)
@@ -146,7 +153,7 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
                         ),
                     ]
                 }
-            if state["action"] in ("analyze_request", "inspect_then_analyze"):
+            if action in ("analyze_request", "inspect_then_analyze", "inspect_schema"):
                 result = analyze(
                     query,
                     actor.role,
@@ -177,7 +184,7 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
                     for c in calls
                 ]
                 return {"pending": result, "messages": [*messages, *observations]}
-            if state["action"] in {"export_data", "generate_chart"}:
+            if action in {"export_data", "generate_chart"}:
                 return {"result": finish_output(state["pending"], call)}
             return {"result": {"status": "invalid_tool_call"}}
         except Denied:

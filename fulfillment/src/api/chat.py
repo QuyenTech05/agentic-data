@@ -70,6 +70,20 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
     prior = previous_turn(db, actor, body.conversation_id)
     versions = {}
     selections = {}
+    turn_id = uuid4()
+
+    def remember(payload, source_versions):
+        db.add(
+            Turn(
+                id=turn_id,
+                user_id=actor.user_id,
+                role=actor.role,
+                conversation_id=body.conversation_id,
+                policy=POLICY,
+                versions=source_versions,
+                payload=payload,
+            )
+        )
 
     def sources(dataset, start, end):
         selected_id = selections.get(selection_key(dataset, start, end))
@@ -118,6 +132,7 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
     except Exception as error:
         db.rollback()
         reason = "mcp_unavailable" if isinstance(error, MCPUnavailable) else "agent_error"
+        remember({"status": "unavailable"}, {})
         audit(db, request.state.request_id, actor, "chat", "deny", reason=reason)
         db.add(trace.finish(failed=True))
         db.commit()
@@ -126,8 +141,9 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
     status = result["status"]
     data = result.get("data", {}) if status in ("ok", "conflict") else {}
     refs = {str(k) for k in result.get("sources", [])} | set(result.get("citations", []))
-    if prior and any(
-        word in query.lower() for word in ("tiếp tục", "vừa rồi", "trước đó", "bảng trên")
+    if prior and (
+        result.get("uses_previous")
+        or any(word in query.lower() for word in ("tiếp tục", "vừa rồi", "trước đó", "bảng trên"))
     ):
         refs.update(prior.versions)
         versions.update(prior.versions)
@@ -137,6 +153,7 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
     if (not refs and data.get("rows")) or any(
         k not in docs or docs[k].published_at.isoformat() != versions.get(k) for k in refs
     ):
+        remember({"status": "insufficient_data"}, {})
         audit(db, request.state.request_id, actor, "chat", "deny", reason="stale_source")
         db.add(trace.finish(failed=True))
         db.commit()
@@ -165,32 +182,24 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
         if status in ("ok", "ambiguous_source")
         else [],
     }
-    turn_id = uuid4()
+    turn_versions = {k: docs[k].published_at.isoformat() for k in refs}
+    payload = {"status": status}
     if status == "ambiguous_source":
         choices = [k for k in result["data"].get("choices", []) if k in public]
         if choices:
             response["choices"] = choices
-            db.add(
-                Turn(
-                    id=turn_id,
-                    user_id=actor.user_id,
-                    role=actor.role,
-                    conversation_id=body.conversation_id,
-                    policy=POLICY,
-                    versions={k: docs[k].published_at.isoformat() for k in refs},
-                    payload={
-                        "query": body.message,
-                        "status": status,
-                        "choices": choices,
-                        "selection_key": result["data"]["selection_key"],
-                        "selections": selections,
-                    },
-                )
+            payload.update(
+                query=body.message,
+                choices=choices,
+                selection_key=result["data"]["selection_key"],
+                selections=selections,
             )
         else:
             response["answer"] = "Chưa có nguồn thống nhất cho kỳ này. Hãy liên hệ phòng phụ trách."
     if status == "ok":
-        payload = {"query": query, "status": status, "data": data}
+        payload.update(
+            query=prior.payload["query"] if result.get("uses_previous") else query, data=data
+        )
         if (
             "export_data" in tools
             and data.get("format") in ("csv", "xlsx")
@@ -202,18 +211,8 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
             response["download_url"] = f"/api/v1/chat/{turn_id}/download"
         if "generate_chart" in tools and data.get("chart"):
             response["chart"] = data
-        db.add(
-            Turn(
-                id=turn_id,
-                user_id=actor.user_id,
-                role=actor.role,
-                conversation_id=body.conversation_id,
-                policy=POLICY,
-                versions={k: docs[k].published_at.isoformat() for k in refs},
-                payload=payload,
-            )
-        )
         response["result_id"] = turn_id
+    remember(payload, turn_versions if status == "ok" or "choices" in payload else {})
     audit(
         db,
         request.state.request_id,

@@ -57,7 +57,12 @@ def run_agent(
         r"(?: và xuất(?: file)? (csv|xlsx|excel))?[.!?]?",
         checked_query,
     )
-    export = re.fullmatch(r"xuất(?: file)? (csv|xlsx|excel)[.!?]?", checked_query)
+    # Pre-Agent expands "bảng trên" with the original query for permission checks.
+    # Match only the current instruction so earlier formats and sorts cannot override it.
+    export = re.fullmatch(
+        r"xuất(?: bảng (?:trên|vừa rồi))?(?: ra)?(?: file)? (csv|xlsx|excel)[.!?]?",
+        query.casefold(),
+    )
     if sort or export:
         with trace.step("conversation_context", kind="span") as step:
             rows = (previous or {}).get("data", {}).get("rows", [])

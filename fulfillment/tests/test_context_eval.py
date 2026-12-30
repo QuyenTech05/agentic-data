@@ -5,6 +5,21 @@ from test_documents import approval, send
 from test_documents import hr as hr
 
 
+@pytest.fixture
+def ask(hr):
+    approval(hr.owner, send(hr.owner).json()).raise_for_status()
+    send(hr.owner, "HR02").raise_for_status()
+    conversation = str(uuid4())
+
+    def send_message(text):
+        response = hr.ops.post(
+            "/api/v1/chat", json={"conversation_id": conversation, "message": text}
+        )
+        return response.raise_for_status().json()
+
+    return send_message
+
+
 @pytest.mark.parametrize(
     ("message", "expected"),
     [
@@ -17,18 +32,8 @@ from test_documents import hr as hr
         ("Xuất Excel kèm lương", "forbidden"),
     ],
 )
-def test_context_export(hr, message, expected):
-    approval(hr.owner, send(hr.owner).json()).raise_for_status()
-    send(hr.owner, "HR02").raise_for_status()
+def test_context_export(hr, ask, message, expected):
     hr.ops.put("/api/v1/chat/preferences", json={"file_format": "csv"}).raise_for_status()
-    conversation = str(uuid4())
-
-    def ask(text):
-        response = hr.ops.post(
-            "/api/v1/chat", json={"conversation_id": conversation, "message": text}
-        )
-        return response.raise_for_status().json()
-
     first = ask("Kho Hà Nội tháng 11/2026 ai tăng ca trên 30 giờ?")
     assert first["status"] == "ok"
     result = ask(message)
@@ -69,3 +74,14 @@ def test_context_export_needs_current_authorized_table(hr):
     lookup()
     hr.owner.delete("/api/v1/documents/" + source["document_id"]).raise_for_status()
     missing(hr.ops, body)
+
+
+def test_export_preserves_last_sort_and_overrides_initial_format(ask):
+    initial = ask("Kho Hà Nội tháng 11/2026 ai tăng ca trên 30 giờ? Xuất CSV")
+    assert initial["data"]["format"] == "csv"
+    ordered = ask("Xếp giảm dần")
+    assert ordered["data"]["rows"] == initial["data"]["rows"][::-1]
+    result = ask("Xuất bảng trên ra Excel")
+    assert result["data"] == {"format": "xlsx", "rows": ordered["data"]["rows"]}
+    assert result["sources"] == ordered["sources"]
+    assert result["tools"] == ["export_data"]

@@ -176,6 +176,7 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
                 "dataset_type": docs[k].dataset_type,
                 "data_from": docs[k].data_from,
                 "data_to": docs[k].data_to,
+                "published_at": docs[k].published_at,
             }
             for k in sorted(public)
         ]

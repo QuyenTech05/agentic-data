@@ -53,6 +53,14 @@ def test_history_preferences_and_revocation(hr):
         },
     ).json()
     assert result["data"]["format"] == "csv"
+    source = next(item for item in result["sources"] if item["dataset_type"] == "HR01")
+    path = f"/api/v1/documents/{source['document_id']}/preview"
+    version = {"version": source["published_at"]}
+    preview = hr.ops.get(path, params=version).raise_for_status().json()
+    assert preview["rows"] and "full_name" in preview["fields"]
+    assert "national_id" not in preview["fields"]
+    assert all("national_id" not in row for row in preview["rows"])
+    assert hr.ops.get(path, params={**version, "fields": "national_id"}).status_code == 403
     follow = {
         "message": "Tiếp tục bảng vừa rồi, chỉ lấy người có tổng tăng ca trên 30 giờ.",
         "conversation_id": conversation,
@@ -65,8 +73,10 @@ def test_history_preferences_and_revocation(hr):
     assert hr.ops.get(result["download_url"]).status_code == 200
     assert hr.peer.get(result["download_url"]).status_code == 404
     hr.owner.delete("/api/v1/documents/" + employee["document_id"]).raise_for_status()
+    assert hr.ops.get(path, params=version).status_code == 404
     assert hr.ops.post(chat, json=follow).json()["status"] == "forbidden"
     hr.owner.post("/api/v1/trash/" + employee["document_id"] + "/restore").raise_for_status()
+    assert hr.ops.get(path, params=version).status_code == 404
     assert hr.ops.get(result["download_url"]).status_code == 404
 
 

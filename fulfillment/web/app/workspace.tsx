@@ -3,12 +3,14 @@ import { useState, useEffect, useRef, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { datasetNames, type Source } from "./sources";
 
+type ChatSource = Omit<Source, "uploaded_at">;
+type PreviewProps = { onPreview: (source: ChatSource) => void; previewBusy: boolean };
 type Result = {
   choices?: string[];
   answer: string;
   status: string;
   data: Record<string, unknown>;
-  sources: Pick<Source, "document_id" | "dataset_type" | "data_from" | "data_to">[];
+  sources: ChatSource[];
   citations?: string[];
   download_url?: string;
   chart?: { series: Record<string, number> };
@@ -52,7 +54,7 @@ function display(value: unknown): string {
       .join(", ");
   return String(value ?? "");
 }
-function Output({ result, mode }: { result: Result; mode: ResultMode }) {
+function Output({ result, mode, onPreview, previewBusy }: { result: Result; mode: ResultMode } & PreviewProps) {
   const rows: Record<string, unknown>[] | undefined = mode === "data" && result.chart
     ? Object.entries(result.chart.series).map(([warehouse_id, value]) => ({ warehouse_id, value }))
     : result.data.rows as Record<string, unknown>[] | undefined;
@@ -67,6 +69,10 @@ function Output({ result, mode }: { result: Result; mode: ResultMode }) {
           <p className="font-semibold">{source.dataset_type} · {datasetNames[source.dataset_type]}</p>
           <p className="mt-1 text-foreground/75">{source.data_from} – {source.data_to} · {source.document_id.slice(0, 8)}</p>
           {result.citations?.includes(source.document_id) && <p className="mt-1 text-xs text-primary">Được trích dẫn trong phản hồi</p>}
+          <Button className="mt-2" variant="outline" disabled={previewBusy || !source.published_at}
+            onClick={() => onPreview(source)}>
+            Xem trước {source.dataset_type}
+          </Button>
         </li>
       ))}
     </ul>
@@ -131,7 +137,7 @@ function Output({ result, mode }: { result: Result; mode: ResultMode }) {
     </div>
   );
 }
-export function Workspace({ role }: { role: string }) {
+export function Workspace({ role, ...preview }: { role: string } & PreviewProps) {
   const [selected, setSelected] = useState<number | null>(null);
   const [mode, setMode] = useState<ResultMode>("result");
   const conversationLog = useRef<HTMLDivElement>(null);
@@ -313,7 +319,7 @@ export function Workspace({ role }: { role: string }) {
           {turn ? (
             <>
               <p className="break-words text-sm text-foreground/75">{turn.question}</p>
-              <Output result={turn.result} mode={mode} />
+              <Output result={turn.result} mode={mode} {...preview} />
             </>
           ) : (
             <p className="rounded-xl border border-dashed border-border bg-white p-6 text-sm text-foreground/75">

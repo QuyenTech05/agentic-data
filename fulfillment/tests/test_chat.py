@@ -70,6 +70,92 @@ def test_history_preferences_and_revocation(hr):
     assert hr.ops.get(result["download_url"]).status_code == 404
 
 
+def test_follow_up_sorts_and_exports_previous_overtime_rows(app, hr, monkeypatch):
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+    from sqlalchemy import select
+
+    from tools.telemetry import TraceOutbox
+
+    employee = approval(hr.owner, send(hr.owner).json()).json()
+    send(hr.owner, "HR02").raise_for_status()
+    chat = "/api/v1/chat"
+    conversation = str(uuid4())
+    question = {
+        "conversation_id": conversation,
+        "message": "Kho Hà Nội tháng 11/2026 ai tăng ca trên 30 giờ?",
+    }
+    prior = hr.ops.post(chat, json=question).json()
+    assert prior["status"] == "ok"
+    assert [row["overtime_hours"] for row in prior["data"]["rows"]] == [32, 36]
+
+    app.state.settings.llm_provider = "openai"
+
+    def respond(settings, messages, tools):
+        assert "full_name" not in messages[-1].content
+        if messages[-1].type == "tool":
+            assert messages[-1].content == '{"row_count": 2, "format": "xlsx"}'
+            name = "export_data"
+        else:
+            name = "analyze_request"
+        return AIMessage(content="", tool_calls=[{"name": name, "args": {}, "id": name}])
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    follow = {"conversation_id": conversation, "message": "Xếp giảm dần và xuất Excel"}
+    response = hr.ops.post(chat, json=follow)
+    result = response.json()
+
+    assert result["status"] == "ok"
+    assert result["data"] == {"format": "xlsx", "rows": prior["data"]["rows"][::-1]}
+    assert result["sources"] == prior["sources"]
+    assert "export_data" in result["tools"]
+    download = hr.ops.get(result["download_url"]).raise_for_status()
+    rows = list(load_workbook(BytesIO(download.content)).active.values)
+    column = rows[0].index("overtime_hours")
+    assert [row[column] for row in rows[1:]] == [36, 32]
+    with app.state.database() as db:
+        traces = db.scalars(select(TraceOutbox.payload))
+        spans = next(
+            group["spans"]
+            for trace in traces
+            for resource in trace["resourceSpans"]
+            for group in resource["scopeSpans"]
+            if any(
+                attr["value"].get("stringValue") == response.headers["X-Request-ID"]
+                for attr in group["spans"][0]["attributes"]
+            )
+        )
+    assert {span["name"] for span in spans} >= {
+        "pre_agent",
+        "conversation_context",
+        "mcp.export_data",
+    }
+
+    def assert_no_context(client, request):
+        answer = client.post(chat, json=request).json()
+        assert answer["status"] == "insufficient_data"
+        assert "Hãy truy vấn bảng tăng ca" in answer["answer"]
+        assert not answer["data"] and not answer["sources"] and "download_url" not in answer
+
+    app.state.settings.llm_provider = "offline"
+    ascending = hr.ops.post(chat, json={**follow, "message": "Sắp xếp tăng dần và xuất CSV"}).json()
+    assert ascending["data"] == {"format": "csv", "rows": prior["data"]["rows"]}
+    assert ascending["sources"] == prior["sources"]
+
+    assert_no_context(hr.peer, follow)
+    assert_no_context(hr.ops, {**follow, "conversation_id": str(uuid4())})
+    denied = hr.ops.post(chat, json={**question, "message": "Xem CCCD"}).json()
+    assert denied["status"] == "forbidden"
+    assert_no_context(hr.ops, follow)
+
+    assert hr.ops.post(chat, json=question).json()["status"] == "ok"
+    href = "/api/v1/documents/" + employee["document_id"]
+    hr.owner.delete(href).raise_for_status()
+    assert_no_context(hr.ops, follow)
+    assert hr.ops.get(result["download_url"]).status_code == 404
+
+
 def test_eval_keeps_unverified_numbers_in_scan():
     import re
     import runpy

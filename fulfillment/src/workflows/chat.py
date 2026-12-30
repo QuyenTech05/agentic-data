@@ -1,6 +1,7 @@
 """One bounded graph. Models can inspect visible schemas or request a checked calculation."""
 
 import json
+import re
 from contextlib import nullcontext
 from decimal import Decimal
 from typing import TypedDict
@@ -42,6 +43,34 @@ def run_agent(
             return {"status": "forbidden"}, []
 
     schema_only = requests_schema(checked_query)
+    continuation = None
+    if match := re.fullmatch(
+        r"(?:sắp )?xếp (tăng|giảm) dần(?: theo (?:tổng )?giờ(?: tăng ca)?)?"
+        r"(?: và xuất (csv|xlsx|excel))?[.!?]?",
+        checked_query,
+    ):
+        with trace.step("conversation_context", kind="span") as step:
+            rows = (previous or {}).get("data", {}).get("rows", [])
+            if not rows or any(type(row.get("overtime_hours")) not in (int, float) for row in rows):
+                step.outcome = Outcome.FAILED
+                return {
+                    "status": "insufficient_data",
+                    "answer": "Hãy truy vấn bảng tăng ca trong hội thoại này trước khi sắp xếp.",
+                }, []
+            direction, file_format = match.groups()
+            continuation = {
+                "status": "ok",
+                "data": {
+                    "rows": sorted(
+                        rows, key=lambda row: row["overtime_hours"], reverse=direction == "giảm"
+                    )
+                },
+                "uses_previous": True,
+            }
+            if file_format:
+                continuation.update(
+                    next_tool="export_data", format="csv" if file_format == "csv" else "xlsx"
+                )
     executed = []
     parameters = EmptyToolArguments.model_json_schema()
     parameters.pop("title")
@@ -204,17 +233,22 @@ def run_agent(
                     if fallback
                     else nullcontext()
                 ):
-                    result = analyze(
-                        query,
-                        actor.role,
-                        docs,
-                        clock,
-                        previous,
-                        call,
-                        search=search,
-                        execute=execute,
-                        defer_output=settings.llm_provider != "offline",
-                    )
+                    if continuation:
+                        result = continuation
+                        if settings.llm_provider == "offline" and "next_tool" in result:
+                            finish_output(result, call, execute)
+                    else:
+                        result = analyze(
+                            query,
+                            actor.role,
+                            docs,
+                            clock,
+                            previous,
+                            call,
+                            search=search,
+                            execute=execute,
+                            defer_output=settings.llm_provider != "offline",
+                        )
                 if result["status"] != "ok" or "next_tool" not in result:
                     return {"result": result}
                 if fallback:

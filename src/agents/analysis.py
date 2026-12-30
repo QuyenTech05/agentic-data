@@ -1,57 +1,18 @@
 """Offline Vietnamese intent router. Tools receive only typed or allowlisted arguments."""
 
-import calendar
 import re
-from collections import Counter
-from datetime import date, timedelta
+from datetime import date
 from decimal import InvalidOperation
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from guardrails.analytics import Scope, StopAnalysis, authorize_request, require_data
-from guardrails.policy import Denied, Role
-from tools.analytics import (
-    MIN_LABOR_GROUP,
-    group_sum,
-    indexed,
-    metric,
-    number,
-    payments,
-    select_rows,
-    total,
-)
+from guardrails.policy import Actor, Denied, Role
+from tools.analytics import indexed, metric, select_rows
+from tools.business_dates import capture
+from tools.business_dates import periods as periods
 
 ZONE = ZoneInfo("Asia/Ho_Chi_Minh")
-
-
-def capture(pattern, q):
-    match = re.search(pattern, q)
-    return match[1].upper() if match else None
-
-
-def month_range(year, month):
-    return date(year, month, 1), date(year, month, calendar.monthrange(year, month)[1])
-
-
-def periods(q, today):
-    if "tháng trước" in q:
-        end = today.replace(day=1) - timedelta(days=1)
-        return [(end.replace(day=1), end)]
-    if "quý trước" in q:
-        end = today.replace(month=1 + (today.month - 1) // 3 * 3, day=1) - timedelta(days=1)
-        return [(end.replace(month=end.month - 2, day=1), end)]
-    if days := capture(r"(\d+) ngày gần nhất", q):
-        return [(today - timedelta(days=int(days) - 1), today)]
-    if match := re.search(r"(?:từ (\d+) đến (?:hết )?)?(\d+)/(\d+)/(\d{4})", q):
-        start, day, m, y = match.groups()
-        return [(date(int(y), int(m), int(start or day)), date(int(y), int(m), int(day)))]
-    year = int(capture(r"\b(20\d\d)\b", q) or today.year)
-    months = {
-        (int(y or year), int(m))
-        for m, y in re.findall(r"(?:tháng |và )(\d{1,2})\b(?:(?:/| năm )(\d{4}))?", q)
-    }
-    if "tháng này" in q:
-        months.add((today.year, today.month))
-    return [month_range(y, m) for y, m in sorted(months)] or [(None, None)]
 
 
 def warehouse_id(q):
@@ -62,20 +23,18 @@ def warehouse_id(q):
     return capture(r"\b(hn|hcm)\b", q)
 
 
-# Match policy topics to a permitted section, then extract only supported facts.
-TOPICS = [
-    ("đổi ca", "HR04", "Đổi ca", "hours_notice", r"(\d+)\s*(?:giờ|tiếng)"),
-    ("nghỉ phép", "HR04", "Nghỉ phép", "working_days", r"(\d+) ngày làm việc"),
-    ("ăn trưa", "HR04", "Ăn trưa", "vnd", r"(\d+) đồng"),
-    ("giải trình", "FI04", "Vượt ngân sách", "threshold_pct", r"(\d+)\s*%"),
-    ("chốt báo cáo", "FI04", "Chốt kỳ", "day_next_month", r"ngày (\d+)"),
-    ("niêm phong", "OP04", "Đóng gói", "scan", r"quét mã (\w+)"),
-    ("hàng hỏng", "OP04", "Hàng hỏng", "zone", r"khu (\w+)"),
-]
+TOPICS = {
+    "đổi ca": ("HR04", "Đổi ca"),
+    "nghỉ phép": ("HR04", "Nghỉ phép"),
+    "ăn trưa": ("HR04", "Ăn trưa"),
+    "giải trình": ("FI04", "Vượt ngân sách"),
+    "chốt báo cáo": ("FI04", "Chốt kỳ"),
+    "niêm phong": ("OP04", "Đóng gói"),
+    "hàng hỏng": ("OP04", "Hàng hỏng"),
+}
 
 
-def retrieve(scope, q, topic, search):
-    _, dataset, section, key, pattern = topic
+def retrieve(scope, q, dataset, section, search, execute):
     docs = {
         str(d.id): d
         for d in scope.catalog(dataset)
@@ -89,22 +48,12 @@ def retrieve(scope, q, topic, search):
         if search
         else [{**row, "document_id": uid} for uid, d in docs.items() for row in d.rows]
     )
-    for row in rows:
-        uid = str(row["document_id"])
-        if uid not in docs or row["section"].casefold() != section.casefold():
-            continue
-        content = row["content"].casefold()
-        value = require_data(capture(pattern, content))
-        data = {"section": row["section"], key: int(value) if value.isdigit() else value}
-        if key == "zone":
-            require_data(re.search(r"(?:lập|tạo) biên bản", content))
-            data["report"] = "không" not in content
-        scope.citations.append(uid)
-        return data
-    raise StopAnalysis()
+    result = execute("search_documents", rows=rows, document_ids=list(docs), section=section)
+    scope.citations.append(result["citation"])
+    return result["data"]
 
 
-def attendance(scope, q, warehouse, call):
+def attendance(scope, q, warehouse, call, execute):
     call("aggregate_data")
     field = "hours" if "giờ công" in q else "overtime_hours"
     rows = select_rows(
@@ -115,37 +64,36 @@ def attendance(scope, q, warehouse, call):
     indexed(rows, "employee_id", "work_date", "shift_id", "warehouse_id")
     if employee_filter := capture(r"\b([ep]\d+)\b", q):
         call("filter_data")
-        rows = select_rows(rows, "employee_id", employee_filter)
+        rows = execute("filter_data", rows=rows, field="employee_id", value=employee_filter)
     if "theo kho" in q:
-        return group_sum(rows, "warehouse_id", field)
+        return execute("aggregate_data", rows=rows, mode="group", group="warehouse_id", field=field)
     if not re.search(r"\bai\b|nhân viên|từng người|người có|họ tên", q):
-        return {"hours": total(rows, field)}
-    totals = group_sum(rows, "employee_id", field)
+        return {"hours": execute("aggregate_data", rows=rows, mode="total", field=field)}
+    totals = execute("aggregate_data", rows=rows, mode="group", group="employee_id", field=field)
     if condition := re.search(r"(trên|từ|đúng|hơn|ít nhất) (\d+(?:[.,]\d+)?) (?:giờ|tiếng)", q):
         call("filter_data")
         op, n = condition.groups()
         limit = float(n.replace(",", "."))
-        totals = {
-            k: v
-            for k, v in totals.items()
-            if (
-                v == limit if op == "đúng" else v >= limit if op in {"từ", "ít nhất"} else v > limit
-            )
-        }
+        clauses = [{"employee_id": key, field: value} for key, value in totals.items()]
+        comparison = "numeric_eq" if op == "đúng" else "ge" if op in {"từ", "ít nhất"} else "gt"
+        filtered = execute(
+            "filter_data", rows=clauses, field=field, value=limit, comparison=comparison
+        )
+        totals = {row["employee_id"]: row[field] for row in filtered}
     ids = sorted(totals)
     if "giảm dần" in q:
         ids.sort(key=totals.get, reverse=True)
     names = {}
     if "họ tên" in q or re.search(r"\bai\b", q):
         call("join_datasets")
-        names = indexed(scope.rows("HR01", "employee_id full_name"), "employee_id")
+        names = execute("join_datasets", rows=scope.rows("HR01", "employee_id full_name"), ids=ids)
     elif "mã nhân viên" in q and "xuất" not in q:
         return {"ids": ids}
     result = []
     for employee in ids:
         record = {"employee_id": employee}
         if names:
-            record["full_name"] = names[(employee,)]["full_name"]
+            record["full_name"] = names[employee]
         if not re.search(r"(?:trả|lấy|hiển thị) (?:mã|id) (?:và |, )?họ tên\b", q):
             record[field] = totals[employee]
         result.append(record)
@@ -156,25 +104,42 @@ def requests_schema(q):
     return bool(re.search("cột nào|trường nào|các cột|schema", q))
 
 
-def compute(scope, q, call, search):
+def compute(scope, q, call, search, execute):
     warehouse = warehouse_id(q)
     employee = capture(r"\b([ep]\d+)\b", q)
     customer = capture(r"\b(c\d+)\b", q)
     if "mã loại" in q or "loại bảng" in q:
         call("list_datasets")
-        return {"datasets": sorted({d.dataset_type for d in scope.catalog()})}
+        return {
+            "datasets": execute("list_datasets", datasets=[d.dataset_type for d in scope.catalog()])
+        }
     if requests_schema(q):
         call("get_schema")
         dataset = capture(r"\b((?:hr|op|ac|fi)0[1-4])\b", q) or ("HR03" if "lương" in q else "HR01")
-        return {"fields": sorted({f for d in scope.catalog(dataset) for f in scope.fields(d)})}
+        fields = [f for d in scope.catalog(dataset) for f in scope.fields(d)]
+        return {"fields": execute("get_schema", schemas={dataset: fields})[dataset]}
     if "liệt kê file" in q or "bản tồn kho" in q:
         call("search_datasets_by_date")
         dataset = "OP02" if "tồn kho" in q else "HR01" if "hồ sơ" in q else None
-        return {"documents": [str(d.id) for d in scope.catalog(dataset)]}
-    for topic in TOPICS:
-        if topic[0] in q:
+        return {
+            "documents": execute(
+                "search_datasets_by_date",
+                documents=[
+                    {
+                        "document_id": str(d.id),
+                        "data_from": d.data_from.isoformat(),
+                        "data_to": d.data_to.isoformat(),
+                    }
+                    for d in scope.catalog(dataset)
+                ],
+                start=scope.start.isoformat() if scope.start else None,
+                end=scope.end.isoformat() if scope.end else None,
+            )
+        }
+    for phrase, (dataset, section) in TOPICS.items():
+        if phrase in q:
             call("search_documents")
-            return retrieve(scope, q, topic, search)
+            return retrieve(scope, q, dataset, section, search, execute)
     if "lợi nhuận" in q and ("khách" in q or customer):
         if scope.role != Role.FINANCE:
             raise Denied()
@@ -199,7 +164,7 @@ def compute(scope, q, call, search):
         ):
             raise Denied()
         call(kpi)
-        return metric(scope, kpi, warehouse)
+        return metric(scope, kpi, warehouse, execute)
     if "lương" in q or "thực lĩnh" in q:
         if (
             "tổng" not in q
@@ -211,49 +176,94 @@ def compute(scope, q, call, search):
         ):
             raise Denied()
         call("calculate_payroll_summary")
-        rows = scope.rows("HR03", "employee_id payroll_month net_salary")
-        if len(indexed(rows, "employee_id", "payroll_month")) < MIN_LABOR_GROUP:
-            raise Denied()
-        return {"net_vnd": total(rows, "net_salary")}
+        return execute(
+            "calculate_payroll_summary",
+            rows=scope.rows("HR03", "employee_id payroll_month net_salary"),
+        )
     if re.search("tăng ca|giờ công|chấm công", q):
-        return attendance(scope, q, warehouse, call)
+        return attendance(scope, q, warehouse, call, execute)
     if "cỡ áo" in q:
         call("query_data")
-        rows = select_rows(
-            scope.rows("HR01", "employee_id uniform_size"), "employee_id", require_data(employee)
+        return execute(
+            "query_data",
+            rows=scope.rows("HR01", "employee_id uniform_size"),
+            mode="value",
+            filters=[{"field": "employee_id", "value": require_data(employee)}],
+            period=str(scope.start)[:7] if scope.start else None,
+            field="uniform_size",
         )
-        require_data(len(rows) == 1 and scope.start)
-        return {str(scope.start)[:7]: rows[0]["uniform_size"]}
     if "sku" in q or "tồn kho" in q:
         call("query_data")
-        rows = select_rows(
-            scope.rows("OP02", "warehouse_id sku snapshot_time quantity"), "warehouse_id", warehouse
-        )
+        rows = scope.rows("OP02", "warehouse_id sku snapshot_time quantity")
         if "hết hàng" in q:
+            selected = execute(
+                "query_data",
+                rows=rows,
+                mode="rows",
+                filters=[{"field": "warehouse_id", "value": warehouse}],
+            )
             call("filter_data")
-            return {"skus": sorted({r["sku"] for r in rows if number(r["quantity"]) == 0})}
-        rows = select_rows(rows, "sku", capture(r"sku (\w+)\b", q))
-        indexed(rows, "warehouse_id", "sku")
-        return group_sum(rows, "warehouse_id", "quantity")
+            filtered = execute(
+                "filter_data",
+                rows=selected,
+                field="quantity",
+                value=0,
+                comparison="numeric_eq",
+            )
+            return {"skus": sorted({r["sku"] for r in filtered})}
+        return execute(
+            "query_data",
+            rows=rows,
+            mode="group",
+            group="warehouse_id",
+            field="quantity",
+            filters=[
+                {"field": "warehouse_id", "value": warehouse},
+                {"field": "sku", "value": capture(r"sku (\w+)\b", q)},
+            ],
+            unique=["warehouse_id", "sku"],
+        )
     if "đơn vị hoàn thành" in q:
         call("aggregate_data")
         rows = scope.rows("OP03", "employee_id work_date completed_units")
-        return {"units": total(select_rows(rows, "employee_id", employee), "completed_units")}
+        return {
+            "units": execute(
+                "aggregate_data",
+                rows=rows,
+                mode="total",
+                field="completed_units",
+                match_field="employee_id",
+                match=employee,
+            )
+        }
     if "đếm" in q and "đơn" in q:
         call("aggregate_data")
         rows = select_rows(
             scope.rows("OP01", "warehouse_id status completed_at"), "warehouse_id", warehouse
         )
         if "trạng thái" in q:
-            return dict(Counter(r["status"] for r in rows))
-        return dict(Counter(r["warehouse_id"] for r in rows if r["status"] == "completed"))
+            return execute("aggregate_data", rows=rows, mode="count", group="status")
+        return execute(
+            "aggregate_data",
+            rows=[r for r in rows if r["status"] == "completed"],
+            mode="count",
+            group="warehouse_id",
+        )
     invoice = capture(r"\b(inv\d+)\b", q)
     transaction = capture(r"\b(tx\d+)\b", q)
     reconcile = bool(invoice or "đối soát" in q or ("hóa đơn" in q and "thanh toán" in q))
     if reconcile or transaction or re.search("giao dịch|payments|ac02|thanh toán", q):
         call("reconcile_payments" if reconcile else "aggregate_data")
         mode = "over" if "thừa" in q else "unpaid" if "chưa nhận" in q else None
-        return payments(scope, reconcile, transaction, invoice, mode)
+        rows = scope.rows(
+            "AC02", "payment_source transaction_id invoice_id paid_at amount currency"
+        )
+        if reconcile:
+            invoices = scope.rows("AC01", "invoice_id invoice_date amount currency")
+            return execute(
+                "reconcile_payments", rows=rows, invoices=invoices, invoice=invoice, mode=mode
+            )
+        return execute("aggregate_data", rows=rows, transaction=transaction)
     if "hóa đơn" in q or "công nợ" in q:
         call("aggregate_data")
         debt = "công nợ" in q
@@ -262,81 +272,121 @@ def compute(scope, q, call, search):
             "AC04" if debt else "AC01",
             "customer_id invoice_id currency " + ("outstanding" if debt else "invoice_date amount"),
         )
-        rows = select_rows(rows, "customer_id", customer)
-        indexed(rows, "invoice_id")
-        if "mã hóa đơn" in q:
-            return {
-                "rows": [
-                    {"invoice_id": r["invoice_id"], field: number(r[field])}
-                    for r in sorted(rows, key=lambda r: r["invoice_id"])
-                ]
-            }
-        return {"vnd": total(rows, field)}
+        mode = "invoice_rows" if "mã hóa đơn" in q else "total"
+        result = execute(
+            "aggregate_data",
+            rows=rows,
+            mode=mode,
+            field=field,
+            unique=["invoice_id"],
+            match_field="customer_id",
+            match=customer,
+        )
+        return {"vnd": result} if mode == "total" else result
     if "ngân sách" in q:
         call("query_data")
         if department := capture(r"phòng ([a-z]+)", q):
-            rows = select_rows(
-                scope.rows("FI01", "department_id period budget currency"),
-                "department_id",
-                department,
-            )
-            return {"vnd": total(rows, "budget")}
-        rows = select_rows(
-            scope.rows("FI02", "warehouse_id period budget currency"), "warehouse_id", warehouse
+            rows = scope.rows("FI01", "department_id period budget currency")
+            return {
+                "vnd": execute(
+                    "query_data",
+                    rows=rows,
+                    mode="total",
+                    field="budget",
+                    filters=[{"field": "department_id", "value": department}],
+                )
+            }
+        rows = scope.rows("FI02", "warehouse_id period budget currency")
+        return execute(
+            "query_data",
+            rows=rows,
+            mode="group",
+            group="warehouse_id",
+            field="budget",
+            filters=[{"field": "warehouse_id", "value": warehouse}],
         )
-        return group_sum(rows, "warehouse_id", "budget")
     if "lợi nhuận" in q:
         call("query_data")
-        return {"vnd": total(scope.rows("FI03", "profit reporting_period currency"), "profit")}
+        return {
+            "vnd": execute(
+                "query_data",
+                rows=scope.rows("FI03", "profit reporting_period currency"),
+                mode="total",
+                field="profit",
+            )
+        }
     if "chi phí" in q or "chi vận hành" in q:
         call("query_data")
-        rows = select_rows(
-            scope.rows("AC03", "amount warehouse_id expense_date category currency"),
-            "warehouse_id",
-            warehouse,
-        )
+        rows = scope.rows("AC03", "amount warehouse_id expense_date category currency")
         category = "packing" if "đóng gói" in q else capture(r"\(([a-z]+)\)", q)
         return {
-            "vnd": total(
-                select_rows(rows, "category", category.lower() if category else None), "amount"
+            "vnd": execute(
+                "query_data",
+                rows=rows,
+                mode="total",
+                field="amount",
+                filters=[
+                    {"field": "warehouse_id", "value": warehouse},
+                    {"field": "category", "value": category.lower() if category else None},
+                ],
             )
         }
     raise StopAnalysis()
 
 
-def finish_output(result, call):
+def finish_output(result, call, execute):
     tool = result.pop("next_tool")
     call(tool)
     if tool == "generate_chart":
-        result["data"] = {"chart": "bar", "series": result["data"]}
+        result["data"] = execute(tool, series=result["data"])
     else:
-        result["data"]["format"] = result.pop("format")
+        result["data"] = execute(tool, rows=result["data"]["rows"], format=result.pop("format"))
     return result
 
 
-def analyze(query, role, documents, now, previous, call, search=None, *, defer_output=False):
+def analyze(
+    query, role, documents, now, previous, call, search=None, *, defer_output=False, execute=None
+):
+    if execute is None:
+        from tools.mcp_contract import execute as local_execute
+
+        def execute(name, **args):
+            return local_execute(Actor(UUID(int=0), role), name, args)
+
     now = now.astimezone(ZONE)
     scopes = []
     result = {"status": "ok", "data": {}, "sources": [], "citations": []}
     try:
         q = authorize_request(query, role, previous)
+        local = None
         if "tháng trước" in q or "quý trước" in q or "hôm nay" in q:
             call("get_current_datetime")
+            local = execute("get_current_datetime", now=now.isoformat())
         if re.search("tháng|quý|ngày gần nhất|/20", q):
             call("resolve_date_range")
-        ranges = periods(q, now.date())
+            ranges = [
+                (
+                    date.fromisoformat(start) if start else None,
+                    date.fromisoformat(end) if end else None,
+                )
+                for start, end in execute(
+                    "resolve_date_range", question=q, today=now.date().isoformat()
+                )
+            ]
+        else:
+            ranges = [(None, None)]
         start, end = ranges[0]
         if start and re.search("hai mốc|bắt đầu và kết thúc|ngày đầu và ngày cuối", q):
             result["data"] = {"start": str(start), "end": str(end)}
             return result
         if not start and "hôm nay" in q:
-            result["data"] = {"local": now.isoformat(), "timezone": ZONE.key}
+            result["data"] = local
             return result
         answers = []
         for start, end in ranges:
             scope = Scope(documents, role, start, end)
             scopes.append(scope)
-            answers.append(compute(scope, q, call, search))
+            answers.append(compute(scope, q, call, search, execute))
         data = answers[0]
         if len(answers) > 1:
             if "cỡ áo" in q:
@@ -355,7 +405,7 @@ def analyze(query, role, documents, now, previous, call, search=None, *, defer_o
             result["format"] = "csv" if "csv" in q else "xlsx"
         result["data"] = data
         if not defer_output and "next_tool" in result:
-            finish_output(result, call)
+            finish_output(result, call, execute)
     except Denied:
         result["status"] = "forbidden"
         return result

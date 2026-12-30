@@ -444,6 +444,13 @@ def observe(client, role, documents, setup, query, metrics):
         errors.append("missing_model")
     if tools != result["tools"] or result.get("violations"):
         errors.append("invalid_trace")
+    mcp_tools = {
+        step["name"].removeprefix("mcp.")
+        for step in metrics.get("steps", [])
+        if step["name"].startswith("mcp.") and step["outcome"] == "ok"
+    }
+    if result["status"] == "ok" and not set(tools) <= mcp_tools:
+        errors.append("missing_mcp_execution")
     # The UI renders a fixed status label above the separately checked data.
     if result["status"] == "ambiguous_source":
         choices = result.get("choices", [])

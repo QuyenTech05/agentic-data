@@ -1,3 +1,4 @@
+from base64 import b64decode
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
@@ -9,16 +10,15 @@ from sqlalchemy import select
 
 from api.auth import CurrentActor, Database
 from api.documents import event
+from guardrails.analytics import StopAnalysis
 from knowledge.ingestion import XLSX_MIME
 from tools.documents import Document
+from tools.mcp_client import MCPUnavailable
 from tools.overtime import (
     REPORT_FIELDS,
     REPORT_ROLES,
     Export,
-    IncompleteReport,
     OvertimeResult,
-    render_export,
-    report_rows,
 )
 from tools.telemetry import Outcome, Trace
 from workflows.overtime import SourceError, enforce_fields, select_sources, source_info
@@ -42,6 +42,26 @@ def save_trace(db, trace, *, failed=False):
     db.commit()
 
 
+def joined_overtime(request, actor, employees, attendance, period, warehouse, min_hours):
+    return request.app.state.mcp.call(
+        actor,
+        "join_datasets",
+        employees=[
+            {key: row[key] for key in ("employee_id", "full_name")} for row in employees.rows
+        ],
+        attendance=[
+            {
+                key: row[key]
+                for key in ("employee_id", "warehouse_id", "work_date", "overtime_hours")
+            }
+            for row in attendance.rows
+        ],
+        period=period,
+        warehouse=warehouse,
+        min_hours=str(min_hours),
+    )
+
+
 @router.post("/reports/overtime", status_code=201)
 def overtime(body: OvertimeInput, request: Request, db: Database, actor: CurrentActor):
     trace = Trace(request.state.request_id, "overtime_report")
@@ -56,16 +76,38 @@ def overtime(body: OvertimeInput, request: Request, db: Database, actor: Current
             employees, attendance = select_sources(
                 db, actor, body.period, body.employee_source, body.attendance_source
             )
-        with trace.step("join_datasets"):
-            rows = report_rows(
-                employees.rows, attendance.rows, body.warehouse_id, body.min_hours, body.period
+            request.app.state.mcp.call(
+                actor,
+                "search_datasets_by_date",
+                documents=[
+                    {
+                        "document_id": str(d.id),
+                        "data_from": d.data_from.isoformat(),
+                        "data_to": d.data_to.isoformat(),
+                    }
+                    for d in (employees, attendance)
+                ],
             )
-    except (SourceError, IncompleteReport) as error:
-        reason = str(error)
+        with trace.step("join_datasets"):
+            rows = joined_overtime(
+                request,
+                actor,
+                employees,
+                attendance,
+                body.period,
+                body.warehouse_id,
+                body.min_hours,
+            )
+    except (SourceError, StopAnalysis, MCPUnavailable) as error:
+        reason = error.status if isinstance(error, StopAnalysis) else str(error)
+        if isinstance(error, MCPUnavailable):
+            reason = "mcp_unavailable"
         event(request, db, actor, "overtime_report", "deny", reason=reason)
         save_trace(db, trace, failed=True)
         if isinstance(error, SourceError) and error.choices:
             return JSONResponse({"detail": reason, "choices": error.choices}, status_code=409)
+        if reason == "mcp_unavailable":
+            raise HTTPException(503, reason) from error
         raise HTTPException(404 if reason == "not_found" else 409, reason) from error
     result = OvertimeResult(
         created_by=actor.user_id,
@@ -164,18 +206,30 @@ def download_export(export_id: UUID, request: Request, db: Database, actor: Curr
         raise
     try:
         with trace.step("export_data"):
-            rows = report_rows(
-                employees.rows,
-                attendance.rows,
+            rows = joined_overtime(
+                request,
+                actor,
+                employees,
+                attendance,
+                result.period,
                 result.warehouse_id,
                 result.min_hours,
-                result.period,
             )
-            data = render_export(rows, export.format, export.fields)
-    except IncompleteReport as error:
-        event(request, db, actor, "download_export", "deny", export_id, reason=str(error))
+            data = b64decode(
+                request.app.state.mcp.call(
+                    actor,
+                    "export_data",
+                    rows=rows,
+                    format=export.format,
+                    columns=export.fields,
+                    render=True,
+                )
+            )
+    except (StopAnalysis, MCPUnavailable) as error:
+        reason = error.status if isinstance(error, StopAnalysis) else "mcp_unavailable"
+        event(request, db, actor, "download_export", "deny", export_id, reason=reason)
         save_trace(db, trace, failed=True)
-        raise HTTPException(409, str(error)) from error
+        raise HTTPException(503 if reason == "mcp_unavailable" else 409, reason) from error
     event(request, db, actor, "download_export", "allow", export_id)
     save_trace(db, trace)
     return Response(

@@ -42,10 +42,9 @@ def indexed(rows, *keys):
     return result
 
 
-def metric(scope: Scope, name, warehouse):
+def metric(scope: Scope, name, warehouse, execute):
     require_data(warehouse)
     scope.require_month()
-    period = str(scope.start)[:7]
     if name == "calculate_budget_variance":
         budget = select_rows(
             scope.rows("FI02", "warehouse_id period budget currency"), "warehouse_id", warehouse
@@ -55,14 +54,21 @@ def metric(scope: Scope, name, warehouse):
             "warehouse_id",
             warehouse,
         )
+        rows = {"FI02": budget, "AC03": costs}
+    else:
+        rows = {
+            dataset: select_rows(scope.rows(dataset, cols, metric=name), "warehouse_id", warehouse)
+            for dataset, cols in METRIC_FIELDS[name].items()
+        }
+    return execute(name, rows=rows, warehouse=warehouse, period=str(scope.start)[:7])
+
+
+def metric_result(name, rows, warehouse, period):
+    if name == "calculate_budget_variance":
+        budget, costs = rows["FI02"], rows["AC03"]
         indexed(costs, "expense_id")
         require_data(len(budget) == 1)
         return {"variance_vnd": total(costs, "amount") - total(budget, "budget")}
-
-    rows = {
-        dataset: select_rows(scope.rows(dataset, cols, metric=name), "warehouse_id", warehouse)
-        for dataset, cols in METRIC_FIELDS[name].items()
-    }
     if name == "calculate_labor_cost_per_order":
         people = indexed(rows["HR03"], "employee_id")
         if len(people) < MIN_LABOR_GROUP:
@@ -83,12 +89,10 @@ def metric(scope: Scope, name, warehouse):
     return {"units_per_hour": number(total(rows["OP03"], "completed_units") / hours)}
 
 
-def payments(scope, reconcile, transaction=None, invoice=None, mode=None):
+def payments_result(rows, invoices=None, transaction=None, invoice=None, mode=None):
     unique = {}
     conflicts = set()
-    for row in scope.rows(
-        "AC02", "payment_source transaction_id invoice_id paid_at amount currency"
-    ):
+    for row in rows:
         key = row["payment_source"], row["transaction_id"]
         if key in unique and not same_payment(unique[key], row):
             conflicts.add(key[1])
@@ -96,10 +100,9 @@ def payments(scope, reconcile, transaction=None, invoice=None, mode=None):
     if conflicts:
         raise StopAnalysis("conflict", conflict_ids=sorted(conflicts))
     rows = list(unique.values())
-    if not reconcile:
+    if invoices is None:
         return {"vnd": total(select_rows(rows, "transaction_id", transaction), "amount")}
     paid = group_sum(rows, "invoice_id", "amount")
-    invoices = scope.rows("AC01", "invoice_id invoice_date amount currency")
     indexed(invoices, "invoice_id")
     balances = {
         r["invoice_id"]: number(r["amount"]) - paid.get(r["invoice_id"], 0) for r in invoices

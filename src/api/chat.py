@@ -1,3 +1,4 @@
+from base64 import b64decode
 from datetime import datetime
 from typing import Literal
 from uuid import UUID, uuid4
@@ -14,7 +15,7 @@ from knowledge.ingestion import XLSX_MIME
 from memory.chat import POLICY, Preference, Turn, previous_turn
 from tools.database import audit
 from tools.documents import published_docs
-from tools.overtime import render_export
+from tools.mcp_client import MCPUnavailable
 from tools.telemetry import Trace
 from workflows.chat import run_agent
 
@@ -112,13 +113,15 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
             trace,
             search,
             db.commit,
+            request.app.state.mcp,
         )
     except Exception as error:
         db.rollback()
-        audit(db, request.state.request_id, actor, "chat", "deny", reason="agent_error")
+        reason = "mcp_unavailable" if isinstance(error, MCPUnavailable) else "agent_error"
+        audit(db, request.state.request_id, actor, "chat", "deny", reason=reason)
         db.add(trace.finish(failed=True))
         db.commit()
-        raise HTTPException(503, "agent_error") from error
+        raise HTTPException(503, reason) from error
     result = jsonable_encoder(raw)
     status = result["status"]
     data = result.get("data", {}) if status in ("ok", "conflict") else {}
@@ -240,7 +243,29 @@ def download(turn_id: UUID, request: Request, db: Database, actor: CurrentActor)
     data = turn.payload["data"]
     fmt = data["format"]
     rows = data["rows"]
-    content = render_export(rows, fmt, turn.payload["columns"])
+    try:
+        content = b64decode(
+            request.app.state.mcp.call(
+                actor,
+                "export_data",
+                rows=rows,
+                format=fmt,
+                columns=turn.payload["columns"],
+                render=True,
+            )
+        )
+    except MCPUnavailable as error:
+        audit(
+            db,
+            request.state.request_id,
+            actor,
+            "download_export",
+            "deny",
+            resource_id=turn_id,
+            reason="mcp_unavailable",
+        )
+        db.commit()
+        raise HTTPException(503, "mcp_unavailable") from error
     audit(db, request.state.request_id, actor, "download_export", "allow", resource_id=turn_id)
     db.commit()
     return Response(

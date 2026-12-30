@@ -34,6 +34,7 @@ def app(monkeypatch):
         command.upgrade(Config("alembic.ini"), "head")
         yield app
     finally:
+        app.state.mcp.close()
         with admin.connect() as connection:
             connection.execute(text(f'DROP DATABASE "{temp_name}" WITH (FORCE)'))
         admin.dispose()

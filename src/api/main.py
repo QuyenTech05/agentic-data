@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from botocore.exceptions import BotoCoreError, ClientError
@@ -10,12 +11,22 @@ from api import auth, chat, documents, overtime
 from api.auth import Database
 from api.settings import Settings
 from tools.database import audit, database
+from tools.mcp_client import MCPClient
 from tools.storage import Storage
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
-    app = FastAPI(title="Agentic Data")
+
+    @asynccontextmanager
+    async def lifespan(app):
+        try:
+            yield
+        finally:
+            app.state.mcp.close()
+
+    app = FastAPI(title="Agentic Data", lifespan=lifespan)
+    app.state.mcp = MCPClient()
     app.state.settings = settings
     app.state.database = database(settings)
     app.state.storage = (

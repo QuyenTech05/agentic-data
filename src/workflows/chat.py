@@ -28,7 +28,9 @@ class State(TypedDict):
     pending: dict
 
 
-def run_agent(settings, actor, docs, query, clock, previous, trace, search, release_connection):
+def run_agent(
+    settings, actor, docs, query, clock, previous, trace, search, release_connection, mcp
+):
     from agents.analysis import analyze, finish_output, requests_schema
 
     with trace.step("pre_agent", kind="span") as step:
@@ -40,7 +42,6 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
 
     schema_only = requests_schema(checked_query)
     executed = []
-    allowed = [name for name, roles in factory.REGISTRY.items() if actor.role in roles]
     parameters = EmptyToolArguments.model_json_schema()
     parameters.pop("title")
     tools = {
@@ -79,6 +80,18 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
         current = trace.step(name)
         current.__enter__()
         executed.append(name)
+
+    def execute(name, **args):
+        with trace.step(f"mcp.{name}", kind="span"):
+            return mcp.call(actor, name, **args)
+
+    def inspect_schemas():
+        schemas = {}
+        for doc in docs(None, None, None):
+            fields = visible_fields(doc.dataset_type, doc.fields, doc.approved, actor.role)
+            if fields:
+                schemas[doc.dataset_type] = fields
+        return execute("get_schema", schemas=schemas)
 
     def plan(state):
         if settings.llm_provider == "offline":
@@ -158,12 +171,8 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
             action = state["action"]
             if action in {"inspect_schema", "inspect_then_analyze"} and not schema_only:
                 call("get_schema")
+                schemas = inspect_schemas()
             if action == "inspect_schema" and not schema_only:
-                schemas = {}
-                for doc in docs(None, None, None):
-                    fields = visible_fields(doc.dataset_type, doc.fields, doc.approved, actor.role)
-                    if fields:
-                        schemas[doc.dataset_type] = fields
                 return {
                     "messages": [
                         *messages,
@@ -182,6 +191,7 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
                     previous,
                     call,
                     search=search,
+                    execute=execute,
                     defer_output=settings.llm_provider != "offline",
                 )
                 if result["status"] != "ok" or "next_tool" not in result:
@@ -205,7 +215,7 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
                 ]
                 return {"pending": result, "messages": [*messages, *observations]}
             if action in {"export_data", "generate_chart"}:
-                return {"result": finish_output(state["pending"], call)}
+                return {"result": finish_output(state["pending"], call, execute)}
             return {"result": {"status": "invalid_tool_call"}}
         except Denied:
             return {"result": {"status": "forbidden"}}
@@ -224,7 +234,7 @@ def run_agent(settings, actor, docs, query, clock, previous, trace, search, rele
         ),
     )
     messages = [
-        SystemMessage(content=factory.PROMPT + "\nPhép được phép: " + ", ".join(allowed)),
+        SystemMessage(content=factory.PROMPT),
         HumanMessage(content=filter_model_query(query)),
     ]
     state = graph.compile().invoke({"messages": messages, "result": {}, "action": "", "steps": 0})

@@ -221,7 +221,7 @@ class Planner:
         )
 
     def answer(self, data):
-        if (facts := answer_facts(data)) is not None and "day_next_month" in facts:
+        if (facts := answer_facts(data)) is not None:
             return self.write_verified_answer(facts)
         options = answer_options(data)
         # The model may phrase the verified facts only within this closed vocabulary.
@@ -252,15 +252,26 @@ class Planner:
             return options[0]
 
     def write_verified_answer(self, facts):
+        question = self.messages[1]
+        if "day_next_month" in facts:
+            fact = f"Ngày chốt kỳ của tháng sau là ngày {facts['day_next_month']}."
+            constraint = "Dùng chữ 'ngày' và ghi ngày bằng chữ số."
+        else:
+            question = HumanMessage(content="Chênh lệch tồn kho là bao nhiêu đơn vị? Trả số có dấu.")
+            amount = facts["delta"].replace(".", ",")
+            fact = f"Chênh lệch tồn kho đã xác minh là {amount} đơn vị."
+            constraint = (
+                "Ghi giá trị bằng chữ số, giữ nguyên dấu + hoặc - và cụm 'đơn vị'. "
+                "Chỉ nêu chênh lệch, không nhắc lại SKU, kho hoặc kỳ."
+            )
         prompt = SystemMessage(
             content=(
-                "Trả lời câu hỏi bằng một câu tiếng Việt ngắn dựa trên dữ kiện đã xác minh. "
-                "Không thêm dữ kiện, giải thích, nguồn, định dạng Markdown hoặc gọi công cụ. "
-                "Nêu ngày chốt kỳ của tháng sau bằng chữ 'ngày' và số viết bằng chữ số. "
-                f"Dữ kiện đã xác minh: {json.dumps(facts, ensure_ascii=False)}"
+                "Trả lời bằng một câu tiếng Việt ngắn. Tự diễn đạt từ dữ kiện đã xác minh. "
+                "Không thêm dữ kiện, nguồn, Markdown hoặc gọi công cụ. "
+                f"{constraint} {fact}"
             )
         )
-        messages = [prompt, self.messages[1]]
+        messages = [prompt, question]
         for attempt in (1, 2):
             reply = self.invoke(messages, [])
             text = reply.content.strip() if isinstance(reply.content, str) else None
@@ -285,12 +296,13 @@ class Planner:
                     return text
                 step.outcome = Outcome.FAILED
                 step.decision = "retry" if attempt == 1 else "fallback"
-            messages = [
-                *messages[:2],
-                SystemMessage(
-                    content=(
-                        "Câu trước chưa được xác minh. Chỉ trả một câu chứa đúng dữ kiện bắt buộc."
+            if attempt == 1:
+                messages.append(
+                    SystemMessage(
+                        content=(
+                            "Câu trước chưa được xác minh. Viết lại một câu theo đúng định dạng yêu cầu. "
+                            f"{constraint} {fact}"
+                        )
                     )
-                ),
-            ]
+                )
         return UNVERIFIED_ANSWER

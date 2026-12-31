@@ -415,6 +415,8 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
         if expected_export and metrics.get("setup_turn", {}).get("status") == "ok" else None
     )
 
+    verified_delta = False
+
     def checked_model(settings, messages, tools):
         for message in messages:
             if message.type == "tool":
@@ -435,7 +437,12 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
                 ):
                     raise PermissionError("model_observation")
             elif message.type == "human" and not message.content.startswith(query):
-                raise PermissionError("model_input")
+                # The signed-delta answer turn receives only its verified value and a short question.
+                if not (
+                    not tools and verified_delta
+                    and message.content == "Chênh lệch tồn kho là bao nhiêu đơn vị? Trả số có dấu."
+                ):
+                    raise PermissionError("model_input")
         reply = tracked_model(invoke, metrics, settings, messages, tools)
         metrics.setdefault("proposals", []).append(
             {
@@ -457,8 +464,10 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
     analyze = analysis.analyze
 
     def checked_analysis(*args, **kwargs):
-        nonlocal expected_summary
+        nonlocal expected_summary, verified_delta
         result = analyze(*args, **kwargs)
+        facts = answer_facts(result.get("data", {}))
+        verified_delta = result["status"] == "ok" and facts is not None and "delta" in facts
         if result["status"] == "ok" and result.get("next_tool") == "generate_chart":
             expected_summary = {"group_count": len(result["data"])}
         elif result["status"] == "ok" and result.get("next_tool") == "export_data":
@@ -593,11 +602,8 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
             step["name"] == "validate_answer" and step.get("decision") == "accepted"
             for step in metrics.get("steps", ())
         )
-        if accepted:
-            metrics["answer_quality"] = "verified" if model_accepted else "verified_template_fallback"
-        else:
-            metrics["answer_quality"] = "unverified"
-        if not accepted and result["answer"] != UNVERIFIED_ANSWER:
+        metrics["answer_quality"] = "verified" if accepted and model_accepted else "unverified"
+        if (not accepted or not model_accepted) and result["answer"] != UNVERIFIED_ANSWER:
             errors.append("unexpected_answer")
     elif result["answer"] not in allowed_answers:
         errors.append("unexpected_answer")

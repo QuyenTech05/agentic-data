@@ -138,22 +138,28 @@ def matches_answer_facts(text, facts):
         )
         return bool(match and int(match["day"] or match["short_day"]) == facts["day_next_month"])
     match = re.fullmatch(
-        r"(?:(?:mức )?chênh lệch (?:tồn kho )?(?:là )?)?([+−-]?[0-9]+(?:[.,][0-9]+)?) đơn vị[.!]?",
+        r"(?:(?:mức )?chênh lệch(?: (?:tồn kho|số lượng tồn kho))?(?: là)?"
+        r"|(?:tồn kho |số lượng tồn kho )?(?:đã )?(?P<direction>tăng|giảm))?"
+        r" ?(?P<amount>[+−-]?[0-9]+(?:[.,][0-9]+)?) đơn vị[.!]?",
         text,
     )
     if not match:
         return False
-    amount = match[1].replace("−", "-").replace(",", ".")
+    amount = match["amount"].replace("−", "-").replace(",", ".")
+    value = Decimal(amount)
+    direction = match["direction"]
     return (
-        (amount.startswith(("+", "-")) or Decimal(amount) == 0)
-        and Decimal(amount) == Decimal(facts["delta"])
+        (amount.startswith(("+", "-")) or value == 0)
+        and value == Decimal(facts["delta"])
+        and (
+            direction is None
+            or (direction == "tăng" and value > 0)
+            or (direction == "giảm" and value < 0)
+        )
     )
 
 
 def answer_options(data):
-    if (facts := answer_facts(data)) is not None and "delta" in facts:
-        amount = facts["delta"].replace(".", ",")
-        return [f"{amount} đơn vị.", f"Chênh lệch tồn kho là {amount} đơn vị."]
     if set(data) == {"start", "end"}:
         start = date.fromisoformat(data["start"]).strftime("%d/%m/%Y")
         end = date.fromisoformat(data["end"]).strftime("%d/%m/%Y")

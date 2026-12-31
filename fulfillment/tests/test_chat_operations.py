@@ -367,19 +367,49 @@ def test_day_answer_checks_the_sentence_and_retries_once(monkeypatch):
         assert planner.answer(data) == expected
         steps = span_metadata(trace.finish(), "validate_answer")
         assert [step["decision"] for step in steps] == [
-            "retry", "accepted" if correction == accepted else "fallback",
+            "retry",
+            "accepted" if correction == accepted else "fallback",
         ]
         assert all(step["purpose"] == "verified_facts" for step in steps)
         assert steps[0]["reason"] == "unverified_facts"
         assert correction not in json.dumps(trace.spans, ensure_ascii=False)
 
 
-@pytest.mark.parametrize(("delta", "expected"), [(-40, "-40 đơn vị."), (1.5, "+1,5 đơn vị.")])
-def test_delta_choices_preserve_sign_and_unit(delta, expected):
-    from guardrails.react import answer_facts, answer_options, matches_answer_facts
+@pytest.mark.parametrize(
+    ("delta", "reply", "wrong_direction"),
+    [
+        (-40, "Tồn kho đã giảm −40 đơn vị.", "Tồn kho tăng -40 đơn vị."),
+        (1.5, "Mức chênh lệch tồn kho là +1,5 đơn vị.", "Giảm +1,5 đơn vị."),
+    ],
+)
+def test_delta_answer_remains_model_written_and_preserves_sign(
+    monkeypatch,
+    delta,
+    reply,
+    wrong_direction,
+):
+    from langchain.messages import AIMessage
+
+    from guardrails.react import answer_facts, matches_answer_facts
+    from workflows.react import Planner
 
     data = {"delta": delta}
-    options = answer_options(data)
-    assert options[0] == expected
-    assert all(matches_answer_facts(option, answer_facts(data)) for option in options)
-    assert not matches_answer_facts(expected.replace("đơn vị", "VND"), answer_facts(data))
+    facts = answer_facts(data)
+    assert not matches_answer_facts(wrong_direction, facts)
+    assert not matches_answer_facts(reply.replace("đơn vị", "VND"), facts)
+    assert not matches_answer_facts(reply.replace("+", "").replace("−", ""), facts)
+    trace = Trace(uuid4(), "chat")
+    planner = Planner(None, "Tồn SKU A tại HN tháng 11 thay đổi bao nhiêu?", trace, None, None)
+    replies = iter([AIMessage(content=wrong_direction), AIMessage(content=reply)])
+
+    def respond(messages, tools):
+        assert not tools
+        assert all("SKU A" not in msg.content for msg in messages)
+        return next(replies)
+
+    monkeypatch.setattr(planner, "invoke", respond)
+    assert planner.answer(data) == reply
+    assert [step["decision"] for step in span_metadata(trace.finish(), "validate_answer")] == [
+        "retry",
+        "accepted",
+    ]

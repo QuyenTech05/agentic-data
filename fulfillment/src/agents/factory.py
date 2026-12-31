@@ -13,7 +13,7 @@ with (ROOT / "config/tools.csv").open() as stream:
     }
 
 
-def invoke_model(settings, messages, tools):
+def invoke_model(settings, messages, tools, *, http_client=None):
     from langchain_openai import ChatOpenAI
 
     if (
@@ -28,6 +28,7 @@ def invoke_model(settings, messages, tools):
         model=settings.llm_model,
         api_key=settings.llm_api_key,
         base_url=settings.llm_base_url or None,
+        http_client=http_client,
         max_retries=1,
         timeout=25,
         temperature=0,

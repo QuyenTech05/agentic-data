@@ -55,6 +55,7 @@ def safe_trace(row):
                 "status",
                 "error",
                 "provider_error",
+                "provider_attempts",
                 "provider_status",
                 "api_status",
                 "observer_error",

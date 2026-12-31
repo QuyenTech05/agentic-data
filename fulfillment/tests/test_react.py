@@ -126,6 +126,7 @@ def test_early_export_cannot_skip_join(app, hr, monkeypatch):
 def test_eval_provider_errors_keep_safe_trace_in_both_turns(app, client, monkeypatch):
     import json
     import runpy
+    from datetime import datetime
 
     import httpx2 as httpx
     import pytest
@@ -144,6 +145,8 @@ def test_eval_provider_errors_keep_safe_trace_in_both_turns(app, client, monkeyp
 
         monkeypatch.setattr(factory, "invoke_model", fail)
         case = cases[uid]
+        clock = datetime.fromisoformat(case["clock"])
+        monkeypatch.setattr("api.chat.now", lambda: clock)
         metrics = {"generations": []}
         with pytest.raises(httpx.HTTPStatusError):
             runner["observe"](

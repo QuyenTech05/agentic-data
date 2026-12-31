@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from langchain_core.messages import AIMessage
 from openai import APITimeoutError
 
 from api.settings import Settings
@@ -66,3 +67,27 @@ def test_eval_reports_blocked_setup_and_sdk_attempts(tmp_path, monkeypatch, stat
     setup = json.loads(metadata)["cases"]["E80"]["setup_turn"]
     assert setup["provider_attempts"] == attempts and setup["model_calls"] == 1
     assert setup["trace_id"] and setup["latency_ms"] >= 0
+
+
+def test_eval_keeps_safe_proposals_when_e80_setup_fails(tmp_path, monkeypatch):
+    if not os.getenv("TEST_DATABASE_URL"):
+        pytest.skip("TEST_DATABASE_URL is required for PostgreSQL integration tests")
+
+    def propose(*args, **kwargs):
+        return AIMessage(content="private answer", tool_calls=[{
+            "name": "private_name", "args": {"private_arg": "private_value"}, "id": "call",
+        }])
+
+    monkeypatch.setattr(runner.factory, "invoke_model", propose)
+    settings = Settings(llm_provider="openai", llm_model="test-model", llm_api_key="local-test-key")
+    output = tmp_path / "eval"
+    assert runner.run("live", settings=settings, output=output, case_ids=["E80"]) == 1
+    report = json.loads((output / "report.json").read_text())
+    assert report["blocked"] == {"E80": {"stage": "setup", "error": "missing_export"}}
+    metadata = (output / "metadata.json").read_text()
+    assert "private" not in metadata
+    setup = json.loads(metadata)["cases"]["E80"]["setup_turn"]
+    assert setup["status"] == "invalid_tool_call" and setup["trace_id"]
+    assert setup["model_calls"] == 3
+    assert setup["proposals"] == [{"calls": [{"name": "unknown", "has_args": True}],
+                                    "invalid": 0}] * 3

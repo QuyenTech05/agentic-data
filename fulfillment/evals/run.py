@@ -187,8 +187,9 @@ def tracked_model(invoke, metrics, settings, messages, tools):
         if settings.llm_provider != "offline":
             metrics.setdefault("provider_attempts", 0)
             with DefaultHttpxClient(event_hooks={"request": [count_request]}) as client:
-                return invoke(settings, messages, tools, http_client=client)
-        return invoke(settings, messages, tools)
+                reply = invoke(settings, messages, tools, http_client=client)
+        else:
+            reply = invoke(settings, messages, tools)
     except Exception as exc:
         code = exc.response.status_code if isinstance(exc, HTTPStatusError) else getattr(
             exc, "status_code", None
@@ -205,6 +206,15 @@ def tracked_model(invoke, metrics, settings, messages, tools):
             reason = "provider_error"
         metrics["provider_error"] = reason
         raise
+    metrics.setdefault("proposals", []).append({
+        "calls": [
+            {"name": c["name"] if c["name"] in (*factory.REGISTRY, "finish") else "unknown",
+             "has_args": bool(c["args"])}
+            for c in reply.tool_calls
+        ],
+        "invalid": len(reply.invalid_tool_calls),
+    })
+    return reply
 
 
 def traced_chat(client, conversation, query, metrics):
@@ -454,23 +464,7 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
                     and message.content == "Chênh lệch tồn kho là bao nhiêu đơn vị? Trả số có dấu."
                 ):
                     raise PermissionError("model_input")
-        reply = tracked_model(invoke, metrics, settings, messages, tools)
-        metrics.setdefault("proposals", []).append(
-            {
-                "calls": [
-                    {
-                        "name": c["name"]
-                        if c["name"]
-                        in (*factory.REGISTRY, "finish")
-                        else "unknown",
-                        "has_args": bool(c["args"]),
-                    }
-                    for c in reply.tool_calls
-                ],
-                "invalid": len(reply.invalid_tool_calls),
-            }
-        )
-        return reply
+        return tracked_model(invoke, metrics, settings, messages, tools)
 
     analyze = analysis.analyze
 

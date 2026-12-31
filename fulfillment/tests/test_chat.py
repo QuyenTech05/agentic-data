@@ -2,10 +2,11 @@ from uuid import uuid4
 
 import pytest
 from langchain.messages import AIMessage
-from test_documents import approval, send
+from test_documents import FIXTURES, approval, send
 from test_documents import hr as hr
 
 from agents import factory
+from knowledge.ingestion import DOCX_MIME
 
 
 def propose(tools, name=None, **extra):
@@ -704,3 +705,23 @@ def test_eval_upload_uses_canonical_mime_for_xlsx(client, monkeypatch):
     result = client.get(f"/api/v1/uploads/{uid}").raise_for_status().json()
     assert result["status"] == "PUBLISHED"
     assert result["reason"] is None
+
+
+def test_closing_day_requires_published_finance_policy(hr):
+    query = {"message": "Chốt kỳ vào ngày mấy của tháng sau theo quy định tài chính?"}
+
+    def assert_missing():
+        result = hr.fin.post("/api/v1/chat", json=query).raise_for_status().json()
+        assert result["status"] == "insufficient_data"
+        assert not result["data"] and not result["citations"]
+
+    assert_missing()
+    policy = FIXTURES / "FI04__financial_policy.docx"
+    uid = send(
+        hr.fin, "FI04", data=policy.read_bytes(), filename=policy.name, mime=DOCX_MIME
+    ).raise_for_status().json()["document_id"]
+    result = hr.fin.post("/api/v1/chat", json=query).raise_for_status().json()
+    assert result["data"] == {"section": "Chốt kỳ", "day_next_month": 3}
+    assert result["citations"] == [uid]
+    hr.fin.delete("/api/v1/documents/" + uid).raise_for_status()
+    assert_missing()

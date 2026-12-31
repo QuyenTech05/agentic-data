@@ -55,6 +55,7 @@ TOPICS = {
     "ăn trưa": ("HR04", "Ăn trưa"),
     "giải trình": ("FI04", "Vượt ngân sách"),
     "chốt báo cáo": ("FI04", "Chốt kỳ"),
+    "chốt kỳ": ("FI04", "Chốt kỳ"),
     "niêm phong": ("OP04", "Đóng gói"),
     "hàng hỏng": ("OP04", "Hàng hỏng"),
 }

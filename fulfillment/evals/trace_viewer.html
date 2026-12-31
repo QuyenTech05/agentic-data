@@ -55,7 +55,7 @@ function section(parent,title,trace){
  ["Bước","Công cụ","Quyết định","Kết quả","ms"].forEach(x=>add(h,"th",x));
  for(const step of trace.steps){
  const tr=add(t,"tr");
- [step.name,step.tool,step.decision||step.reason,step.outcome,
+ [step.name,step.tool,[step.decision,step.reason].filter(Boolean).join(" · "),step.outcome,
  ((step.duration_ns||0)/1000000).toFixed(1)].forEach(x=>add(tr,"td",x??""));
  }
  }

@@ -309,3 +309,35 @@ def test_model_experiment_is_sticky_and_rollback_restores_a(app, hr, monkeypatch
     settings.llm_experiment_enabled = False
     assert hr.owner.post("/api/v1/chat", json=body).json()["status"] == "ok"
     assert models and set(models) == {"synthetic-a"}
+
+
+@pytest.mark.parametrize(
+    ("reply", "reason"),
+    [
+        ({"content": "private-canary"}, "outside_options"),
+        ({"content": ["private-canary"]}, "non_text_content"),
+        (
+            {"content": "", "tool_calls": [{"name": "private-canary", "args": {}, "id": "t"}]},
+            "unexpected_tool_call",
+        ),
+        (
+            {"content": "", "invalid_tool_calls": [{"name": "private-canary", "args": "{"}]},
+            "unexpected_tool_call",
+        ),
+        ({"content": "Bạn có thể xem kết quả bên dưới."}, None),
+    ],
+)
+def test_answer_validation_traces_only_safe_reason(monkeypatch, reply, reason):
+    from langchain.messages import AIMessage
+
+    from workflows.react import Planner
+
+    trace = Trace(uuid4(), "chat")
+    planner = Planner(None, "Tra cứu", trace, None, None)
+    monkeypatch.setattr(planner, "invoke", lambda *_: AIMessage(**reply))
+    answer = planner.answer({})
+    assert answer == ("Kết quả tra cứu" if reason else reply["content"])
+    assert "private-canary" not in json.dumps(trace.spans)
+    attrs = span_metadata(trace.finish(), "validate_answer")[0]
+    assert attrs["decision"] == ("fallback" if reason else "accepted")
+    assert attrs.get("reason") == reason

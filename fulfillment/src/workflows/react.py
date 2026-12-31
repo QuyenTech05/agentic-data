@@ -225,9 +225,16 @@ class Planner:
             ),
         ]
         reply = self.invoke(messages, [])
-        text = reply.content.strip() if isinstance(reply.content, str) else ""
-        with self.trace.step("validate_answer", kind="span") as step:
-            if not reply.tool_calls and not reply.invalid_tool_calls and text in options:
+        text = reply.content.strip() if isinstance(reply.content, str) else None
+        reason = None
+        if reply.tool_calls or reply.invalid_tool_calls:
+            reason = "unexpected_tool_call"
+        elif text is None:
+            reason = "non_text_content"
+        elif text not in options:
+            reason = "outside_options"
+        with self.trace.step("validate_answer", kind="span", metadata={"reason": reason}) as step:
+            if reason is None:
                 step.decision = "accepted"
                 return text
             step.outcome = Outcome.FAILED

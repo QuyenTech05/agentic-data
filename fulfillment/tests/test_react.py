@@ -195,3 +195,30 @@ def test_revocation_during_planning_stops_before_observation(app, hr, monkeypatc
     assert len(turns) == 1
     assert response.status_code == 409
     assert response.json()["detail"] == "stale_source"
+
+
+def test_unknown_action_is_discarded_and_corrected_without_replay(app, hr, monkeypatch):
+    from test_chat import propose
+
+    approval(hr.owner, send(hr.owner).json()).raise_for_status()
+    send(hr.owner, "HR02").raise_for_status()
+    app.state.settings.llm_provider = "openai"
+    attempts = []
+
+    def respond(settings, messages, tools):
+        assert "made_up_action" not in str(messages) and "private_value" not in str(messages)
+        if tools and tools[0]["function"]["name"] == "join_datasets":
+            attempts.append(True)
+            if len(attempts) == 1:
+                return propose(tools, "made_up_action", field="private_value")
+            assert "invalid_arguments" in str(messages)
+        return propose(tools)
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    result = hr.ops.post(
+        "/api/v1/chat", json={"message": "Ai tăng ca HN trên 30 giờ tháng 11/2026? Xuất CSV"}
+    ).json()
+    assert len(attempts) == 2
+    assert result["status"] == "ok"
+    assert result["tools"][-2:] == ["join_datasets", "export_data"]
+    assert "made_up_action" not in str(result)

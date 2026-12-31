@@ -102,6 +102,8 @@ class Planner:
         )
         hint += "Lượt này chỉ chọn một trong các lệnh sau, dùng đúng đối số JSON: "
         hint += json.dumps(examples)
+        if "join_datasets" in examples:
+            hint += " Backend tự sắp xếp kết quả. Chỉ cần ghép tên bằng join_datasets({})."
         messages = [SystemMessage(content=factory.PROMPT + "\n" + hint), *self.messages[1:]]
         reply = self.invoke(messages, tools)
         with self.trace.step("pre_tool", kind="span") as step:
@@ -115,10 +117,10 @@ class Planner:
                         pass
                     else:
                         return {"action": name, "args": args.model_dump()}
-                elif name not in self.retryable:
+                elif name in factory.REGISTRY and name not in self.retryable:
                     step.outcome = Outcome.DENIED
                     raise InvalidProposal()
-                # A repeated step or premature output is discarded, never executed.
+                # Unknown, repeated or premature calls never reach MCP or message history.
             step.outcome = Outcome.FAILED
             if state["attempts"] >= 2:
                 raise InvalidProposal()

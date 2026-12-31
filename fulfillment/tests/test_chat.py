@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+import pytest
 from langchain.messages import AIMessage
 from test_documents import approval, send
 from test_documents import hr as hr
@@ -22,14 +23,14 @@ def test_react_live_double_projects_schema_and_rejects_unregistered_actions(app,
     send(hr.owner, "HR02")
     app.state.settings.llm_provider = "openai"
     calls = iter(
-        ["get_schema", "aggregate_data", "join_datasets", "filter_data", "delete_document"]
+        ["get_schema", "aggregate_data", "join_datasets", "filter_data"]
     )
 
     def respond(settings, messages, tools):
         if messages[-1].type == "tool" and messages[-1].name == "get_schema":
             assert "national_id" not in messages[-1].content
             assert "full_name" in messages[-1].content
-        return propose(tools, next(calls) if tools else None)
+        return propose(tools, next(calls, "delete_document") if tools else None)
 
     monkeypatch.setattr(factory, "invoke_model", respond)
     result = hr.ops.post(
@@ -254,8 +255,12 @@ def test_eval_rejects_false_denial_and_wrong_answer(app, monkeypatch):
     assert "unverified_decision" in result["violations"]
 
 
-def test_join_remembers_each_choice_and_revokes_export(hr):
+@pytest.mark.parametrize("provider", ["offline", "openai"])
+def test_join_remembers_each_choice_and_revokes_export(hr, app, monkeypatch, provider):
     from test_documents import FIXTURES, modify_hr01
+
+    app.state.settings.llm_provider = provider
+    monkeypatch.setattr(factory, "invoke_model", lambda settings, messages, tools: propose(tools))
 
     for data in (None, modify_hr01(lambda book: book.active.__setitem__("B2", "Demo"))):
         approval(hr.owner, send(hr.owner, data=data).json()).raise_for_status()

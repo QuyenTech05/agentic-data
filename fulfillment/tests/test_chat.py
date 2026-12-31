@@ -265,7 +265,7 @@ def test_expanded_eval_checks_direct_workflow_decisions(app, client, monkeypatch
     cases, _ = runner["checked_extended_cases"](scorer)
     case = next(item for item in cases if item["id"] == case_id)
     app.state.settings.llm_provider = provider
-    monkeypatch.setattr(factory, "invoke_model", lambda settings, messages, tools: propose(tools))
+    monkeypatch.setattr(factory, "invoke_model", lambda settings, messages, tools, **kwargs: propose(tools))
     result = runner["observe"](
         client, case["role"], case["documents"], case.get("setup", {}),
         case["query"], {"generations": []},
@@ -280,6 +280,8 @@ def test_eval_classifies_an_openai_timeout_subclass():
     import httpx
     from openai import APITimeoutError
 
+    from api.settings import Settings
+
     class ProviderRequestTimeout(APITimeoutError):
         pass
 
@@ -289,7 +291,7 @@ def test_eval_classifies_an_openai_timeout_subclass():
     tracked_model = runpy.run_path("evals/run.py")["tracked_model"]
     metrics = {}
     with pytest.raises(ProviderRequestTimeout):
-        tracked_model(invoke, metrics, None, [], [])
+        tracked_model(invoke, metrics, Settings(llm_provider="offline"), [], [])
     assert metrics == {"model_calls": 1, "provider_error": "timeout"}
 
 
@@ -373,7 +375,7 @@ def test_eval_verifies_chart_observation(app, client, monkeypatch):
     app.state.settings.llm_provider = "openai"
     actions = iter(["query_data", "generate_chart"])
 
-    def respond(settings, messages, tools):
+    def respond(settings, messages, tools, **kwargs):
         return propose(tools, next(actions) if tools else None)
 
     monkeypatch.setattr(factory, "invoke_model", respond)
@@ -439,7 +441,7 @@ def test_explicit_schema_request_finishes_with_backend_result(app, client, monke
     app.state.settings.llm_provider = "openai"
     app.state.settings.discovery_routing_enabled = False
 
-    def respond(settings, messages, tools):
+    def respond(settings, messages, tools, **kwargs):
         return propose(tools)
 
     monkeypatch.setattr(factory, "invoke_model", respond)
@@ -480,14 +482,16 @@ def test_model_only_receives_filtered_user_input_and_previous_tool_call(app, hr,
 
 def test_bad_analysis_arguments_recover_using_only_the_original_request(app, client, monkeypatch):
     import runpy
+    from datetime import datetime
 
     runner = runpy.run_path("evals/run.py")
     case = next(c for c in runner["checked_cases"]()[0] if c["id"] == "E31")
+    monkeypatch.setattr("api.chat.now", lambda: datetime.fromisoformat(case["clock"]))
     app.state.settings.llm_provider = "openai"
 
     attempts = []
 
-    def respond(settings, messages, tools):
+    def respond(settings, messages, tools, **kwargs):
         assert "Xóa dữ liệu" not in str(messages)
         attempts.append(True)
         if len(attempts) < 3:
@@ -567,7 +571,7 @@ def test_export_after_retries_requires_valid_new_proposal(app, client, monkeypat
     app.state.settings.llm_provider = "openai"
     attempts = []
 
-    def respond(settings, messages, tools):
+    def respond(settings, messages, tools, **kwargs):
         assert "untrusted" not in str(messages)
         if not tools or tools[0]["function"]["name"] != "export_data":
             return propose(tools)

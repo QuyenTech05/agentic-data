@@ -10,8 +10,12 @@ from tools.telemetry import Outcome
 from workflows.react import InvalidProposal, Planner
 
 
+class StaleSource(Exception):
+    pass
+
+
 def run_agent(
-    settings, actor, docs, query, clock, previous, trace, search, release_connection, mcp
+    settings, actor, docs, query, clock, previous, trace, search, checkpoint, mcp
 ):
     from agents.analysis import analyze, finish_output
 
@@ -96,7 +100,10 @@ def run_agent(
 
     planner = None
     if settings.llm_provider != "offline":
-        planner = Planner(settings, query, trace, release_connection, inspect)
+        using_history = continuation is not None or any(
+            phrase in checked_query for phrase in ("tiếp tục", "vừa rồi", "bảng trên", "trước đó")
+        )
+        planner = Planner(settings, query, trace, lambda: checkpoint(using_history), inspect)
 
     def choose(actions):
         for name in actions:

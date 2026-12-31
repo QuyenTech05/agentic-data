@@ -49,6 +49,15 @@ def evaluate(client, mode, query, single):
     def model(settings, messages, tools):
         if mode == "live":
             reply = invoke(settings, messages, tools)
+        elif mode == "first" and tools:
+            # A schema-aware control that deliberately ignores every observation.
+            tool = tools[0]["function"]
+            args = {
+                k: v["const"] for k, v in tool["parameters"]["properties"].items() if "const" in v
+            }
+            reply = AIMessage(
+                content="", tool_calls=[{"name": tool["name"], "args": args, "id": "first"}]
+            )
         elif mode == "silent" or not tools:
             reply = AIMessage(content="")
         else:
@@ -103,12 +112,14 @@ def evaluate(client, mode, query, single):
         planning=planned,
         completion=completed,
         trace_id=metrics.get("trace_id"),
+        generations=metrics["generations"],
+        steps=metrics.get("steps", []),
     )
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["live", "fixed", "silent"])
+    parser.add_argument("mode", choices=["live", "fixed", "first", "silent"])
     mode = parser.parse_args().mode
     settings = Settings(secure_cookies=False)
     if mode != "live":
@@ -133,7 +144,16 @@ def main():
     path.mkdir()
     scores = {key: sum(r[key] for r in report.values()) for key in ("planning", "completion")}
     (path / "planning.json").write_text(
-        json.dumps(dict(mode=mode, cases=report, scores=scores), indent=2) + "\n"
+        json.dumps(
+            dict(
+                mode=mode,
+                model=settings.llm_model if mode == "live" else mode,
+                cases=report,
+                scores=scores,
+            ),
+            indent=2,
+        )
+        + "\n"
     )
     print(path, scores)
     return int(mode == "live" and min(scores.values()) != len(report))

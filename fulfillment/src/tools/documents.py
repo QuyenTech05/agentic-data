@@ -64,6 +64,18 @@ class Document(Base):
         return f"documents/{self.id}"
 
 
+def publications_current(db, versions):
+    if not versions:
+        return True
+    rows = db.execute(
+        select(Document.id, Document.published_at).where(
+            Document.id.in_([UUID(key) for key in versions]),
+            Document.status == "PUBLISHED",
+        )
+    )
+    return {str(key): stamp.isoformat() for key, stamp in rows} == versions
+
+
 def published_docs(db, ids=None, *, dataset=None, start=None, end=None, lock=False):
     statement = select(Document).options(defer(Document.rows)).where(Document.status == "PUBLISHED")
     if dataset:

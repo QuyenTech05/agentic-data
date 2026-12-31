@@ -1,6 +1,7 @@
 """One request-local planner. Only verified actions and observations enter its history."""
 
 import json
+import re
 from decimal import Decimal
 from typing import TypedDict
 
@@ -12,6 +13,12 @@ from agents import factory
 from guardrails.privacy import filter_model_query
 from guardrails.react import Proposal, answer_options, inspection_schema, proposal_schema
 from tools.telemetry import Outcome, Usage
+
+DESCRIPTIONS = {
+    "finish": "Giữ kết quả hiện có, không tạo thêm đầu ra.",
+    "get_schema": "Chỉ dùng khi cần xem trường của một nguồn trước phép tính.",
+    "join_datasets": "Ghép tên từ hồ sơ được phép bằng khóa do backend giữ. Gọi với {}.",
+}
 
 
 class InvalidProposal(Exception):
@@ -26,16 +33,21 @@ class State(TypedDict):
 
 
 class Planner:
-    def __init__(self, settings, query, trace, release, inspect):
+    def __init__(self, settings, query, trace, checkpoint, inspect):
         self.settings = settings
         self.trace = trace
-        self.release = release
+        self.checkpoint = checkpoint
         self.inspect = inspect
         self.messages = [
             SystemMessage(content=factory.PROMPT),
             HumanMessage(content=filter_model_query(query)),
         ]
         self.sequence = 0
+        self.retryable = set()
+        if re.search(r"\b(xuất|xlsx|excel|csv)\b", query.casefold()):
+            self.retryable.add("export_data")
+        if "biểu đồ" in query.casefold():
+            self.retryable.add("generate_chart")
         graph = StateGraph(State)
         graph.add_node("plan", self.plan)
         graph.add_node("observe", self.observe)
@@ -45,7 +57,7 @@ class Planner:
         self.graph = graph.compile()
 
     def invoke(self, messages, tools):
-        self.release()
+        self.checkpoint()
         with self.trace.step("model", kind="generation", model=self.settings.llm_model) as step:
             reply = factory.invoke_model(self.settings, messages, tools)
             if usage := reply.usage_metadata:
@@ -57,7 +69,8 @@ class Planner:
                     )
                 ]
                 step.usage = Usage.from_rates(usage["input_tokens"], usage["output_tokens"], *rates)
-            return reply
+        self.checkpoint()
+        return reply
 
     def plan(self, state):
         tools = []
@@ -75,16 +88,18 @@ class Planner:
                     "type": "function",
                     "function": {
                         "name": name,
-                        "description": "Giữ kết quả hiện có, không tạo thêm đầu ra."
-                        if name == "finish"
-                        else "Chỉ dùng khi cần xem trường của một nguồn trước phép tính."
-                        if name == "get_schema"
-                        else "Thực hiện trên phạm vi đã được cấp quyền của yêu cầu này.",
+                        "description": DESCRIPTIONS.get(
+                            name, "Thực hiện trên phạm vi đã được cấp quyền của yêu cầu này."
+                        ),
                         "parameters": parameters,
                     },
                 }
             )
-        hint = "invalid_arguments. " if state["attempts"] else ""
+        hint = (
+            "invalid_arguments. Lệnh trước bị loại. Không lặp bước đã xong. "
+            if state["attempts"]
+            else ""
+        )
         hint += "Lượt này chỉ chọn một trong các lệnh sau, dùng đúng đối số JSON: "
         hint += json.dumps(examples)
         messages = [SystemMessage(content=factory.PROMPT + "\n" + hint), *self.messages[1:]]
@@ -93,15 +108,17 @@ class Planner:
             calls = reply.tool_calls
             if not reply.invalid_tool_calls and len(calls) == 1:
                 name = calls[0]["name"]
-                if name not in state["options"]:
+                if name in state["options"]:
+                    try:
+                        args = state["options"][name].model_validate(calls[0]["args"])
+                    except ValidationError:
+                        pass
+                    else:
+                        return {"action": name, "args": args.model_dump()}
+                elif name not in self.retryable:
                     step.outcome = Outcome.DENIED
                     raise InvalidProposal()
-                try:
-                    args = state["options"][name].model_validate(calls[0]["args"])
-                except ValidationError:
-                    pass
-                else:
-                    return {"action": name, "args": args.model_dump()}
+                # A repeated step or premature output is discarded, never executed.
             step.outcome = Outcome.FAILED
             if state["attempts"] >= 2:
                 raise InvalidProposal()
@@ -129,6 +146,7 @@ class Planner:
 
     def record(self, name, args, summary):
         self.sequence += 1
+        self.retryable.add(name)
         call = {"name": name, "args": args, "id": f"step_{self.sequence}"}
         self.messages.extend(
             [
@@ -151,6 +169,8 @@ class Planner:
         ]
         reply = self.invoke(messages, [])
         text = reply.content.strip() if isinstance(reply.content, str) else ""
-        if not reply.tool_calls and not reply.invalid_tool_calls and text in options:
-            return text
-        return options[0]
+        with self.trace.step("validate_answer", kind="span") as step:
+            if not reply.tool_calls and not reply.invalid_tool_calls and text in options:
+                return text
+            step.outcome = Outcome.FAILED
+            return options[0]

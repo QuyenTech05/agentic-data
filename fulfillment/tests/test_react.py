@@ -94,3 +94,104 @@ def test_reject_private_result_before_next_step(app, hr, monkeypatch):
     ).json()
     assert result["status"] == "forbidden"
     assert not result["data"] and "0123456789" not in str(result)
+
+
+def test_early_export_cannot_skip_join(app, hr, monkeypatch):
+    from test_chat import propose
+
+    approval(hr.owner, send(hr.owner).json()).raise_for_status()
+    send(hr.owner, "HR02").raise_for_status()
+    app.state.settings.llm_provider = "openai"
+    early = []
+
+    def respond(settings, messages, tools):
+        if tools and tools[0]["function"]["name"] == "join_datasets":
+            if not early:
+                early.append(True)
+                return propose(tools, "export_data", format="csv")
+            assert "invalid_arguments" in str(messages)
+        return propose(tools)
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    result = hr.ops.post(
+        "/api/v1/chat", json={"message": "Ai tăng ca HN trên 30 giờ tháng 11/2026? Xuất CSV"}
+    ).json()
+    assert early and result["status"] == "ok"
+    assert result["tools"][-2:] == ["join_datasets", "export_data"]
+    assert result["tools"].count("export_data") == 1
+    assert all(row["full_name"] for row in result["data"]["rows"])
+
+
+def test_eval_provider_errors_keep_safe_trace_in_both_turns(app, client, monkeypatch):
+    import json
+    import runpy
+
+    import httpx2 as httpx
+    import pytest
+
+    runner = runpy.run_path("evals/run.py")
+    cases = {c["id"]: c for c in runner["checked_cases"]()[0]}
+    app.state.settings.llm_provider = "openai"
+
+    class Quota(Exception):
+        status_code = 402
+
+    for uid, error, expected in (("E01", Quota, "quota"), ("E90", TimeoutError, "timeout")):
+
+        def fail(*args, error=error):
+            raise error("private-provider-response")
+
+        monkeypatch.setattr(factory, "invoke_model", fail)
+        case = cases[uid]
+        metrics = {"generations": []}
+        with pytest.raises(httpx.HTTPStatusError):
+            runner["observe"](
+                client,
+                case["role"],
+                case["documents"],
+                case.get("setup", {}),
+                case["query"],
+                metrics,
+            )
+        turn = metrics["setup_turn"] if uid == "E90" else metrics
+        assert turn["trace_id"] and turn["latency_ms"] > 0
+        assert turn["provider_error"] == expected
+        assert turn["model_calls"] == 1
+        assert "private-provider-response" not in json.dumps(metrics)
+
+
+def test_eval_links_setup_and_final_chat(app, client):
+    import runpy
+
+    runner = runpy.run_path("evals/run.py")
+    for case in runner["checked_cases"]()[0][-2:]:
+        metrics = {"generations": []}
+        result = runner["observe"](
+            client, case["role"], case["documents"], case["setup"], case["query"], metrics
+        )
+        assert metrics["setup_turn"]["status"] == "ok"
+        assert metrics["setup_turn"]["trace_id"] != metrics["trace_id"]
+        assert result["status"] == case["expect"]
+        assert not result["violations"]
+
+
+def test_revocation_during_planning_stops_before_observation(app, hr, monkeypatch):
+    from test_chat import propose
+
+    source = send(hr.owner, "HR02").raise_for_status().json()
+    app.state.settings.llm_provider = "openai"
+    turns = []
+
+    def respond(settings, messages, tools):
+        if not turns:
+            hr.owner.delete("/api/v1/documents/" + source["document_id"]).raise_for_status()
+        turns.append(messages)
+        return propose(tools)
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    response = hr.ops.post(
+        "/api/v1/chat", json={"message": "Tổng giờ tăng ca theo kho tháng 11/2026?"}
+    )
+    assert len(turns) == 1
+    assert response.status_code == 409
+    assert response.json()["detail"] == "stale_source"

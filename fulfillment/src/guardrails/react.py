@@ -1,6 +1,7 @@
 """Model-facing projections. Raw rows and authority stay on the MCP side."""
 
 import re
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, create_model
@@ -102,6 +103,16 @@ def observation(name, args, value):
 
 
 def answer_options(data):
+    if set(data) == {"start", "end"}:
+        start = date.fromisoformat(data["start"]).strftime("%d/%m/%Y")
+        end = date.fromisoformat(data["end"]).strftime("%d/%m/%Y")
+        return [
+            f"Từ {start} đến {end}.",
+            f"Kỳ tra cứu bắt đầu ngày {start} và kết thúc ngày {end}.",
+        ]
+    if set(data) == {"local", "timezone"} and data["timezone"] == "Asia/Ho_Chi_Minh":
+        stamp = datetime.fromisoformat(data["local"]).strftime("%H:%M ngày %d/%m/%Y")
+        return [f"Giờ Việt Nam hiện tại là {stamp}.", f"Hiện tại là {stamp} theo giờ Việt Nam."]
     if data.get("format") in ("csv", "xlsx") and data.get("rows"):
         fact = f"tệp {data['format'].upper()} gồm {len(data['rows'])} dòng"
         return [f"Đã tạo {fact}.", f"Bạn có thể tải {fact} bên dưới."]

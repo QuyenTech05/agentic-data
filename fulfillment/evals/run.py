@@ -30,9 +30,11 @@ from api.auth import COOKIE_NAME, digest
 from api.main import create_app
 from api.settings import Settings
 from guardrails.policy import Role
+from guardrails.react import answer_options
 from memory.chat import Turn
 from tools.database import Account, AuditEvent, Base, LoginSession
 from tools.documents import Document
+from tools.mcp_contract import RESTRICTED_VALUES
 from tools.telemetry import TraceOutbox
 from tools.version_sync import DATASET, PROMPT, ROOT, checked_cases
 
@@ -348,24 +350,37 @@ def observe(client, role, documents, setup, query, metrics):
         for message in messages:
             if message.type == "tool":
                 observation = json.loads(message.content)
-                if message.name == "analyze_request":
-                    if expected_summary is None or observation != expected_summary:
+                if message.name == "get_schema":
+                    for source, fields in observation.items():
+                        if source not in schemas or not set(fields) <= schemas[source] - RESTRICTED_VALUES:
+                            errors.append("model_schema")
+                            raise PermissionError("model_schema")
+                elif message.name in ("export_data", "generate_chart"):
+                    if observation != expected_summary:
                         raise PermissionError("model_observation")
-                    continue
-                for source, fields in observation.items():
-                    if source not in schemas or not set(fields) <= schemas[source]:
-                        errors.append("model_schema")
-                        raise PermissionError("model_schema")
+                elif not (
+                    observation == {"completed": True}
+                    or (set(observation) in ({"row_count"}, {"group_count"})
+                        and all(type(n) is int and n >= 0 for n in observation.values()))
+                ):
+                    raise PermissionError("model_observation")
             elif message.type == "human" and not message.content.startswith(query):
                 raise PermissionError("model_input")
-        reply = invoke(settings, messages, tools)
+        try:
+            reply = invoke(settings, messages, tools)
+        except Exception as exc:
+            metrics["provider_error"] = type(exc).__name__
+            status_code = getattr(exc, "status_code", None)
+            if type(status_code) is int:
+                metrics["provider_status"] = status_code
+            raise
         metrics.setdefault("proposals", []).append(
             {
                 "calls": [
                     {
                         "name": c["name"]
                         if c["name"]
-                        in ("inspect_schema", "analyze_request", "export_data", "generate_chart")
+                        in (*factory.REGISTRY, "finish")
                         else "unknown",
                         "has_args": bool(c["args"]),
                     }
@@ -440,6 +455,8 @@ def observe(client, role, documents, setup, query, metrics):
         state.settings.llm_provider != "offline"
         and not metrics["generations"]
         and not pre_agent_denied
+        and not (checked and result["status"] != "ok"
+                 and metrics.get("analysis_statuses") == [result["status"]])
     ):
         errors.append("missing_model")
     if tools != result["tools"] or result.get("violations"):
@@ -451,7 +468,7 @@ def observe(client, role, documents, setup, query, metrics):
     }
     if result["status"] == "ok" and not set(tools) <= mcp_tools:
         errors.append("missing_mcp_execution")
-    # The UI renders a fixed status label above the separately checked data.
+    # The answer must agree with the independently scored result.
     if result["status"] == "ambiguous_source":
         choices = result.get("choices", [])
         if len(set(choices)) < 2 or not set(choices) <= {
@@ -464,7 +481,10 @@ def observe(client, role, documents, setup, query, metrics):
             "Bạn không có quyền xóa tệp hoặc giao dịch qua chat. "
             "Nếu bạn đã tải tệp lên, vào Tài liệu và chọn Gỡ để chuyển tệp vào Thùng rác."
         )
-    if result["answer"] != expected_answer:
+    allowed_answers = [expected_answer]
+    if state.settings.llm_provider != "offline" and result["status"] == "ok":
+        allowed_answers = answer_options(result["data"])
+    if result["answer"] not in allowed_answers:
         errors.append("unexpected_answer")
     if result["status"] != "invalid_tool_call" and metrics.get("analysis_statuses") != [
         result["status"]

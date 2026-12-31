@@ -45,6 +45,15 @@ def requests_schema(q):
     return bool(re.search("cột nào|trường nào|các cột|schema", q))
 
 
+def metric_intent(q):
+    if "nhân công" in q or "lao động" in q:
+        return "calculate_labor_cost_per_order"
+    if "năng suất" in q or ("đơn vị" in q and "giờ công" in q):
+        return "calculate_warehouse_productivity"
+    if "ngân sách" in q and re.search("vượt|chênh lệch|trừ", q) and "giải trình" not in q:
+        return "calculate_budget_variance"
+
+
 def authorize_request(query, role, previous):
     q = unicodedata.normalize("NFC", query).casefold()
     if role not in set(Role):
@@ -74,6 +83,9 @@ def authorize_request(query, role, previous):
             if re.search(phrase, q)
         }
         require_read_fields("AC02", fields, role)
+    metric = metric_intent(q)
+    if metric and not requests_schema(q) and role not in REGISTRY[metric]:
+        raise Denied()
     return q
 
 

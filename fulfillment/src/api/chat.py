@@ -14,10 +14,10 @@ from guardrails.datasets import visible_fields
 from knowledge.ingestion import XLSX_MIME
 from memory.chat import POLICY, Preference, Turn, previous_turn
 from tools.database import audit
-from tools.documents import published_docs
+from tools.documents import publications_current, published_docs
 from tools.mcp_client import MCPUnavailable
 from tools.telemetry import Trace
-from workflows.chat import run_agent
+from workflows.chat import StaleSource, run_agent
 
 router = APIRouter()
 
@@ -85,6 +85,21 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
             )
         )
 
+    def stale_source():
+        remember({"status": "insufficient_data"}, {})
+        audit(db, request.state.request_id, actor, "chat", "deny", reason="stale_source")
+        db.add(trace.finish(failed=True))
+        db.commit()
+        raise HTTPException(409, "stale_source")
+
+    def checkpoint(using_history):
+        expected = versions
+        if prior and using_history:
+            expected = {**versions, **prior.versions}
+        if not publications_current(db, expected):
+            raise StaleSource()
+        db.commit()
+
     def sources(dataset, start, end):
         selected_id = selections.get(selection_key(dataset, start, end))
         docs = published_docs(
@@ -126,9 +141,11 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
             prior.payload if prior else None,
             trace,
             search,
-            db.commit,
+            checkpoint,
             request.app.state.mcp,
         )
+    except StaleSource:
+        stale_source()
     except Exception as error:
         db.rollback()
         reason = "mcp_unavailable" if isinstance(error, MCPUnavailable) else "agent_error"
@@ -153,11 +170,7 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
     if (not refs and data.get("rows")) or any(
         k not in docs or docs[k].published_at.isoformat() != versions.get(k) for k in refs
     ):
-        remember({"status": "insufficient_data"}, {})
-        audit(db, request.state.request_id, actor, "chat", "deny", reason="stale_source")
-        db.add(trace.finish(failed=True))
-        db.commit()
-        raise HTTPException(409, "stale_source")
+        stale_source()
     public = {
         k
         for k in refs

@@ -28,8 +28,14 @@ def invoke_model(settings, messages, tools):
         model=settings.llm_model,
         api_key=settings.llm_api_key,
         base_url=settings.llm_base_url or None,
-        max_retries=0,
+        max_retries=1,
         timeout=25,
         temperature=0,
     )
-    return model.bind_tools(tools, parallel_tool_calls=False).invoke(messages)
+    if not tools:
+        return model.invoke(messages)
+    # Some compatible providers invent a field when forced to emit an empty object.
+    required = all(tool["function"]["parameters"]["properties"] for tool in tools)
+    return model.bind_tools(
+        tools, parallel_tool_calls=False, tool_choice="required" if required else None
+    ).invoke(messages)

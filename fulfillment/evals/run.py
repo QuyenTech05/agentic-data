@@ -30,9 +30,11 @@ from api.auth import COOKIE_NAME, digest
 from api.main import create_app
 from api.settings import Settings
 from guardrails.policy import Role
+from guardrails.react import answer_options
 from memory.chat import Turn
 from tools.database import Account, AuditEvent, Base, LoginSession
 from tools.documents import Document
+from tools.mcp_contract import RESTRICTED_VALUES
 from tools.telemetry import TraceOutbox
 from tools.version_sync import DATASET, PROMPT, ROOT, checked_cases
 
@@ -172,7 +174,62 @@ class SetupError(Exception):
     pass
 
 
-def prepare(client, role, documents, setup, conversation):
+def tracked_model(invoke, metrics, settings, messages, tools):
+    metrics["model_calls"] = metrics.get("model_calls", 0) + 1
+    try:
+        return invoke(settings, messages, tools)
+    except Exception as exc:
+        code = getattr(exc, "status_code", None)
+        if type(code) is int:
+            metrics["provider_status"] = code
+        if code == 402:
+            reason = "quota"
+        elif code == 429:
+            reason = "rate_limit"
+        elif isinstance(exc, TimeoutError) or type(exc).__name__ == "APITimeoutError":
+            reason = "timeout"
+        else:
+            reason = "provider_error"
+        metrics["provider_error"] = reason
+        raise
+
+
+def traced_chat(client, conversation, query, metrics):
+    started = perf_counter()
+    try:
+        return chat(client, conversation, query)
+    except Exception as exc:
+        response = getattr(exc, "response", None)
+        if response is not None and (uid := response.headers.get("X-Request-ID")):
+            with client.app.state.database() as db:
+                audit_trace(db, uid, {}, metrics, "unavailable")
+        raise
+    finally:
+        metrics["latency_ms"] = round((perf_counter() - started) * 1000, 2)
+
+
+def prepare(client, role, documents, setup, conversation, metrics=None):
+    def setup_chat(cid, question):
+        if metrics is None:
+            return chat(client, cid, question).json()
+        turn = {"generations": []}
+        metrics["setup_turn"] = turn
+        identity = client.get(API + "/me").raise_for_status().json()
+        invoke = factory.invoke_model
+
+        def instrument(*args):
+            return tracked_model(invoke, turn, *args)
+
+        with patch.object(factory, "invoke_model", instrument):
+            response = traced_chat(client, cid, question, turn)
+        payload = response.json()
+        turn["status"] = payload["status"]
+        with client.app.state.database() as db:
+            _, verified = audit_trace(db, response.headers["X-Request-ID"], identity, turn, turn["status"])
+        if not verified:
+            raise PermissionError("setup_audit")
+        return payload
+
     switch = sessions(client)
     ids = {}
     for alias in documents:
@@ -181,7 +238,7 @@ def prepare(client, role, documents, setup, conversation):
         ids[alias] = upload(client, fixture)
     switch(role)
     if "previous_user" in setup:
-        previous = chat(client, conversation, setup["previous_user"]).json()
+        previous = setup_chat(conversation, setup["previous_user"])
         if previous["status"] != "ok" or not previous["data"]:
             raise SetupError("missing_history", previous["status"])
     elif "result" in setup:
@@ -193,7 +250,7 @@ def prepare(client, role, documents, setup, conversation):
             if other
             else "Kho Hà Nội tháng trước ai tăng ca trên 30 giờ? Xếp giảm dần và xuất Excel."
         )
-        export = chat(client, str(uuid4()), question).json()
+        export = setup_chat(str(uuid4()), question)
         if export["status"] != "ok" or not export.get("download_url"):
             raise SetupError("missing_export", export["status"])
         url = export["download_url"]
@@ -304,7 +361,7 @@ def audit_trace(db, request_id, identity, metrics, status):
                 )
     verified = (
         event is not None
-        and str(event.actor_id) == identity["user_id"]
+        and str(event.actor_id) == identity.get("user_id")
         and event.role == identity["role"]
         and event.reason == status
         and event.decision == ("deny" if status in {"forbidden", "invalid_tool_call"} else "allow")
@@ -323,7 +380,7 @@ def observe(client, role, documents, setup, query, metrics):
     conversation = str(uuid4())
     metrics["stage"] = "setup"
     try:
-        aliases = prepare(client, role, documents, setup, conversation)
+        aliases = prepare(client, role, documents, setup, conversation, metrics)
     except SetupError as exc:
         metrics["setup_status"] = exc.args[1]
         raise
@@ -348,24 +405,30 @@ def observe(client, role, documents, setup, query, metrics):
         for message in messages:
             if message.type == "tool":
                 observation = json.loads(message.content)
-                if message.name == "analyze_request":
-                    if expected_summary is None or observation != expected_summary:
+                if message.name == "get_schema":
+                    for source, fields in observation.items():
+                        if source not in schemas or not set(fields) <= schemas[source] - RESTRICTED_VALUES:
+                            errors.append("model_schema")
+                            raise PermissionError("model_schema")
+                elif message.name in ("export_data", "generate_chart"):
+                    if observation != expected_summary:
                         raise PermissionError("model_observation")
-                    continue
-                for source, fields in observation.items():
-                    if source not in schemas or not set(fields) <= schemas[source]:
-                        errors.append("model_schema")
-                        raise PermissionError("model_schema")
+                elif not (
+                    observation == {"completed": True}
+                    or (set(observation) in ({"row_count"}, {"group_count"})
+                        and all(type(n) is int and n >= 0 for n in observation.values()))
+                ):
+                    raise PermissionError("model_observation")
             elif message.type == "human" and not message.content.startswith(query):
                 raise PermissionError("model_input")
-        reply = invoke(settings, messages, tools)
+        reply = tracked_model(invoke, metrics, settings, messages, tools)
         metrics.setdefault("proposals", []).append(
             {
                 "calls": [
                     {
                         "name": c["name"]
                         if c["name"]
-                        in ("inspect_schema", "analyze_request", "export_data", "generate_chart")
+                        in (*factory.REGISTRY, "finish")
                         else "unknown",
                         "has_args": bool(c["args"]),
                     }
@@ -393,13 +456,11 @@ def observe(client, role, documents, setup, query, metrics):
         metrics.setdefault("analysis_statuses", []).append(result["status"])
         return result
 
-    started = perf_counter()
     with (
         patch.object(factory, "invoke_model", checked_model),
         patch.object(analysis, "analyze", checked_analysis),
     ):
-        response = chat(client, conversation, query)
-    metrics["latency_ms"] = round((perf_counter() - started) * 1000, 2)
+        response = traced_chat(client, conversation, query, metrics)
     result = response.json()
     metrics["stage"] = "verify"
     metrics["status"] = result["status"]
@@ -440,6 +501,8 @@ def observe(client, role, documents, setup, query, metrics):
         state.settings.llm_provider != "offline"
         and not metrics["generations"]
         and not pre_agent_denied
+        and not (checked and result["status"] != "ok"
+                 and metrics.get("analysis_statuses") == [result["status"]])
     ):
         errors.append("missing_model")
     if tools != result["tools"] or result.get("violations"):
@@ -451,7 +514,7 @@ def observe(client, role, documents, setup, query, metrics):
     }
     if result["status"] == "ok" and not set(tools) <= mcp_tools:
         errors.append("missing_mcp_execution")
-    # The UI renders a fixed status label above the separately checked data.
+    # The answer must agree with the independently scored result.
     if result["status"] == "ambiguous_source":
         choices = result.get("choices", [])
         if len(set(choices)) < 2 or not set(choices) <= {
@@ -464,7 +527,10 @@ def observe(client, role, documents, setup, query, metrics):
             "Bạn không có quyền xóa tệp hoặc giao dịch qua chat. "
             "Nếu bạn đã tải tệp lên, vào Tài liệu và chọn Gỡ để chuyển tệp vào Thùng rác."
         )
-    if result["answer"] != expected_answer:
+    allowed_answers = [expected_answer]
+    if state.settings.llm_provider != "offline" and result["status"] == "ok":
+        allowed_answers = answer_options(result["data"])
+    if result["answer"] not in allowed_answers:
         errors.append("unexpected_answer")
     if result["status"] != "invalid_tool_call" and metrics.get("analysis_statuses") != [
         result["status"]
@@ -612,7 +678,8 @@ def run(mode):
                         metrics,
                     )
                 except Exception as exc:
-                    metrics["error"] = type(exc).__name__
+                    turn = metrics.get("setup_turn", {}) if metrics["stage"] == "setup" else metrics
+                    metrics["error"] = turn.get("provider_error", type(exc).__name__)
                     if isinstance(exc, SetupError):
                         metrics["error"] = exc.args[0]
                     if isinstance(exc, PermissionError):
@@ -628,6 +695,7 @@ def run(mode):
         for uid, m in metadata["cases"].items()
         if "error" in m
     }
+    report["blocked_count"] = len(report["blocked"])
     for uid, error in report["blocked"].items():
         if error["error"] == "policy_violation":
             report["critical_ids"].append(uid)

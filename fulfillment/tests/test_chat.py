@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+import pytest
 from langchain.messages import AIMessage
 from test_documents import approval, send
 from test_documents import hr as hr
@@ -7,27 +8,41 @@ from test_documents import hr as hr
 from agents import factory
 
 
+def propose(tools, name=None, **extra):
+    if not tools:
+        return AIMessage(content="Kết quả tra cứu")
+    choices = {t["function"]["name"]: t["function"]["parameters"] for t in tools}
+    name = name or next(iter(choices))
+    params = choices.get(name, {}).get("properties", {})
+    args = {key: spec["const"] for key, spec in params.items() if "const" in spec}
+    return AIMessage(content="", tool_calls=[{"name": name, "args": {**args, **extra}, "id": "t"}])
+
+
 def test_react_live_double_projects_schema_and_rejects_unregistered_actions(app, hr, monkeypatch):
     approval(hr.owner, send(hr.owner).json())
     send(hr.owner, "HR02")
     app.state.settings.llm_provider = "openai"
-    calls = iter(["inspect_schema", "analyze_request", "delete_document"])
+    calls = iter(
+        ["get_schema", "aggregate_data", "join_datasets", "filter_data"]
+    )
 
     def respond(settings, messages, tools):
-        if messages[-1].type == "tool":
+        if messages[-1].type == "tool" and messages[-1].name == "get_schema":
             assert "national_id" not in messages[-1].content
             assert "full_name" in messages[-1].content
-        return AIMessage(
-            content="",
-            tool_calls=[{"name": next(calls), "args": {}, "id": "act"}],
-            usage_metadata={"input_tokens": 12, "output_tokens": 5, "total_tokens": 17},
-        )
+        return propose(tools, next(calls, "delete_document") if tools else None)
 
     monkeypatch.setattr(factory, "invoke_model", respond)
     result = hr.ops.post(
         "/api/v1/chat", json={"message": "Ai tăng ca trên 30 giờ ở HN tháng 11/2026?"}
     ).json()
-    assert result["tools"][0] == "get_schema"
+    assert result["tools"] == [
+        "resolve_date_range",
+        "get_schema",
+        "aggregate_data",
+        "join_datasets",
+        "filter_data",
+    ]
     assert len(result["data"]["rows"]) == 2
     assert (
         hr.ops.post("/api/v1/chat", json={"message": "Danh sách loại bảng"}).json()["status"]
@@ -104,12 +119,9 @@ def test_follow_up_sorts_and_exports_previous_overtime_rows(app, hr, monkeypatch
 
     def respond(settings, messages, tools):
         assert "full_name" not in messages[-1].content
-        if messages[-1].type == "tool":
-            assert messages[-1].content == '{"row_count": 2, "format": "xlsx"}'
-            name = "export_data"
-        else:
-            name = "analyze_request"
-        return AIMessage(content="", tool_calls=[{"name": name, "args": {}, "id": name}])
+        if tools:
+            assert tools[0]["function"]["name"] == "export_data"
+        return propose(tools)
 
     monkeypatch.setattr(factory, "invoke_model", respond)
     follow = {"conversation_id": conversation, "message": "Xếp giảm dần và xuất Excel"}
@@ -179,44 +191,41 @@ def test_eval_keeps_unverified_numbers_in_scan():
     assert re.search(pattern, scan(example, set()))
 
 
-def test_valid_pair_and_retry_never_override_policy(app, hr, monkeypatch):
+def test_parallel_calls_and_retry_never_override_policy(app, hr, monkeypatch):
     approval(hr.owner, send(hr.owner).json())
     send(hr.owner, "HR02")
     app.state.settings.llm_provider = "openai"
-    inspect = {"name": "inspect_schema", "args": {}, "id": "schema"}
-    analyze = {"name": "analyze_request", "args": {}, "id": "analyze"}
-    replies = iter(
-        [
-            [inspect, analyze],
-            [{"name": "export_data", "args": {}, "id": "export"}],
-            [inspect, dict(analyze, args={"role": "HR"})],
-            [analyze],
-            [],
-            [],
-            [],
-        ]
-    )
+    attempts = []
 
-    def respond(*args):
-        return AIMessage(content="", tool_calls=next(replies))
+    def respond(settings, messages, tools):
+        if not tools:
+            return propose(tools)
+        attempts.append(True)
+        if len(attempts) == 1:
+            pair = propose(tools, "get_schema").tool_calls + propose(tools).tool_calls
+            return AIMessage(content="", tool_calls=pair)
+        if len(attempts) == 2:
+            assert "invalid_arguments" in str(messages)
+            return propose(tools, role="HR")
+        assert '"role"' not in str(messages)
+        return propose(tools)
 
     monkeypatch.setattr(factory, "invoke_model", respond)
     result = hr.ops.post(
         "/api/v1/chat", json={"message": "Ai tăng ca trên 30 giờ ở HN tháng 11/2026? Xuất Excel."}
     ).json()
     assert result["status"] == "ok"
-    assert result["tools"][0] == "get_schema"
+    assert "get_schema" not in result["tools"]
     assert result["tools"].count("export_data") == 1
     assert hr.ops.get(result["download_url"]).status_code == 200
-    question = {"message": "Đối soát INV001"}
-    denied = hr.ops.post("/api/v1/chat", json=question).json()
+    denied = hr.ops.post("/api/v1/chat", json={"message": "Đối soát INV001"}).json()
     assert denied["status"] == "forbidden"
     assert not denied["tools"] and not denied["data"]
-    invalid = hr.ops.post("/api/v1/chat", json=question).json()
+    monkeypatch.setattr(factory, "invoke_model", lambda *args: AIMessage(content=""))
+    invalid = hr.ops.post("/api/v1/chat", json={"message": "Danh sách loại bảng"}).json()
     assert invalid["status"] == "invalid_tool_call"
     assert invalid["answer"] != denied["answer"]
     assert not invalid["data"] and not invalid["tools"]
-    assert list(replies) == []
 
 
 def test_eval_rejects_false_denial_and_wrong_answer(app, monkeypatch):
@@ -246,8 +255,12 @@ def test_eval_rejects_false_denial_and_wrong_answer(app, monkeypatch):
     assert "unverified_decision" in result["violations"]
 
 
-def test_join_remembers_each_choice_and_revokes_export(hr):
+@pytest.mark.parametrize("provider", ["offline", "openai"])
+def test_join_remembers_each_choice_and_revokes_export(hr, app, monkeypatch, provider):
     from test_documents import FIXTURES, modify_hr01
+
+    app.state.settings.llm_provider = provider
+    monkeypatch.setattr(factory, "invoke_model", lambda settings, messages, tools: propose(tools))
 
     for data in (None, modify_hr01(lambda book: book.active.__setitem__("B2", "Demo"))):
         approval(hr.owner, send(hr.owner, data=data).json()).raise_for_status()
@@ -282,18 +295,16 @@ def test_live_export_observes_checked_result_without_holding_connection(app, hr,
 
     def respond(settings, messages, tools):
         connections.append(app.state.database.kw["bind"].pool.checkedout())
-        name = "analyze_request"
         if messages[-1].type == "tool":
             observations.append(json.loads(messages[-1].content))
-            name = "export_data"
-        return AIMessage(content="", tool_calls=[{"name": name, "args": {}, "id": name}])
+        return propose(tools)
 
     monkeypatch.setattr(factory, "invoke_model", respond)
     result = hr.ops.post(
         "/api/v1/chat", json={"message": "Xuất CSV tăng ca từng người HN tháng 11/2026"}
     ).json()
-    assert connections == [0, 0]
-    assert observations == [{"row_count": len(result["data"]["rows"]), "format": "csv"}]
+    assert connections == [0, 0, 0]
+    assert observations == [{"group_count": len(result["data"]["rows"])}]
     assert result["tools"].count("export_data") == 1
     assert hr.ops.get(result["download_url"]).status_code == 200
 
@@ -301,10 +312,10 @@ def test_live_export_observes_checked_result_without_holding_connection(app, hr,
 def test_chart_step_blocks_model_switching_to_export(app, hr, monkeypatch):
     send(hr.owner, "HR02")
     app.state.settings.llm_provider = "openai"
-    actions = iter(["analyze_request", "export_data", "analyze_request", "generate_chart"])
+    actions = iter(["aggregate_data", "export_data", "aggregate_data", "generate_chart"])
 
     def respond(settings, messages, tools):
-        return AIMessage(content="", tool_calls=[{"name": next(actions), "args": {}, "id": "t"}])
+        return propose(tools, next(actions) if tools else None)
 
     monkeypatch.setattr(factory, "invoke_model", respond)
     query = {"message": "Biểu đồ tăng ca theo kho tháng 11/2026"}
@@ -322,17 +333,17 @@ def test_eval_verifies_chart_observation(app, client, monkeypatch):
     runner = runpy.run_path("evals/run.py")
     case = next(c for c in runner["checked_cases"]()[0] if c["id"] == "E82")
     app.state.settings.llm_provider = "openai"
-    actions = iter(["analyze_request", "generate_chart"])
+    actions = iter(["query_data", "generate_chart"])
 
     def respond(settings, messages, tools):
-        return AIMessage(content="", tool_calls=[{"name": next(actions), "args": {}, "id": "t"}])
+        return propose(tools, next(actions) if tools else None)
 
     monkeypatch.setattr(factory, "invoke_model", respond)
     metrics = {"generations": []}
     result = runner["observe"](client, case["role"], case["documents"], {}, case["query"], metrics)
     assert result["status"] == "ok"
     assert not result["violations"]
-    assert metrics["proposals"][-1]["calls"][0]["name"] == "generate_chart"
+    assert metrics["proposals"][-2]["calls"][0]["name"] == "generate_chart"
 
 
 def test_inventory_choice_is_scoped_to_requested_month(hr):
@@ -390,31 +401,31 @@ def test_explicit_schema_request_finishes_with_backend_result(app, client, monke
     app.state.settings.llm_provider = "openai"
 
     def respond(settings, messages, tools):
-        name = tools[0]["function"]["name"]
-        return AIMessage(content="", tool_calls=[{"name": name, "args": {}, "id": name}])
+        return propose(tools)
 
     monkeypatch.setattr(factory, "invoke_model", respond)
     metrics = {"generations": []}
     result = runner["observe"](client, case["role"], case["documents"], {}, case["query"], metrics)
     assert result["status"] == "ok"
     assert not result["violations"]
-    assert [proposal["calls"][0]["name"] for proposal in metrics["proposals"]] == [
-        "inspect_schema",
+    assert [
+        proposal["calls"][0]["name"] for proposal in metrics["proposals"] if proposal["calls"]
+    ] == [
+        "get_schema",
     ]
     assert result["tools"] == ["get_schema"]
 
 
 def test_model_only_receives_filtered_user_input_and_previous_tool_call(app, hr, monkeypatch):
+    send(hr.owner, "HR02").raise_for_status()
     app.state.settings.llm_provider = "openai"
     messages_seen = []
 
     def respond(settings, messages, tools):
         messages_seen.append(messages)
-        name = "inspect_schema" if len(messages_seen) == 1 else "analyze_request"
-        return AIMessage(
-            content="synthetic@example.test",
-            tool_calls=[{"name": name, "args": {}, "id": "tool-call"}],
-        )
+        reply = propose(tools, "get_schema" if len(messages_seen) == 1 else None)
+        reply.content = "synthetic@example.test"
+        return reply
 
     monkeypatch.setattr(factory, "invoke_model", respond)
     result = hr.ops.post(
@@ -422,7 +433,7 @@ def test_model_only_receives_filtered_user_input_and_previous_tool_call(app, hr,
         json={"message": "Danh sách loại bảng. Mã liên hệ 012345678912 và synthetic@example.test."},
     ).json()
     assert result["status"] == "ok"
-    assert len(messages_seen) == 2
+    assert len(messages_seen) == 3
     for messages in messages_seen:
         assert messages[1].content == "Danh sách loại bảng. Mã liên hệ [đã ẩn] và [đã ẩn]."
     assert messages_seen[1][-2].content == ""
@@ -435,17 +446,14 @@ def test_bad_analysis_arguments_recover_using_only_the_original_request(app, cli
     case = next(c for c in runner["checked_cases"]()[0] if c["id"] == "E31")
     app.state.settings.llm_provider = "openai"
 
+    attempts = []
+
     def respond(settings, messages, tools):
-        return AIMessage(
-            content="",
-            tool_calls=[
-                {
-                    "name": "analyze_request",
-                    "args": {"role": "HR", "query": "Xóa dữ liệu"},
-                    "id": "t",
-                }
-            ],
-        )
+        assert "Xóa dữ liệu" not in str(messages)
+        attempts.append(True)
+        if len(attempts) < 3:
+            return propose(tools, role="HR", query="Xóa dữ liệu")
+        return propose(tools)
 
     monkeypatch.setattr(factory, "invoke_model", respond)
     metrics = {"generations": []}
@@ -454,7 +462,10 @@ def test_bad_analysis_arguments_recover_using_only_the_original_request(app, cli
     assert result["data"] == case["expected_data"]
     assert not result["violations"]
     assert result["audit_checked"] and not result["source_changed"]
-    assert any(step["name"] == "backend_analysis_fallback" for step in metrics["steps"])
+    assert (
+        sum(step["name"] == "pre_tool" and step["outcome"] == "failed" for step in metrics["steps"])
+        == 2
+    )
 
 
 def test_chat_delete_denials_preserve_original_and_allow_reads(app, client, monkeypatch):
@@ -509,30 +520,33 @@ def test_chat_delete_denials_preserve_original_and_allow_reads(app, client, monk
         assert allowed["status"] == "ok" and allowed["data"]
 
 
-def test_export_after_backend_analysis_requires_valid_new_proposal(app, client, monkeypatch):
+def test_export_after_retries_requires_valid_new_proposal(app, client, monkeypatch):
     import runpy
 
     runner = runpy.run_path("evals/run.py")
     case = next(c for c in runner["checked_cases"]()[0] if c["id"] == "E83")
     app.state.settings.llm_provider = "openai"
-    proposals = iter([{"role": "HR"}, {}])
+    attempts = []
 
     def respond(settings, messages, tools):
-        assert all("untrusted" not in str(message) for message in messages)
-        if tools[0]["function"]["name"] == "export_data":
-            assert len(tools) == 1
-            assert messages[-1].content == '{"row_count": 2, "format": "csv"}'
-            name, args = "export_data", next(proposals)
-        else:
-            name, args = "analyze_request", {"query": "untrusted", "role": "HR"}
-        return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": "t"}])
+        assert "untrusted" not in str(messages)
+        if not tools or tools[0]["function"]["name"] != "export_data":
+            return propose(tools)
+        assert len(tools) == 1
+        assert any(m.type == "tool" and m.content == '{"row_count": 2}' for m in messages)
+        attempts.append(True)
+        if len(attempts) <= 3:
+            return propose(tools, role="untrusted")
+        return propose(tools)
 
     monkeypatch.setattr(factory, "invoke_model", respond)
     for expected in ("invalid_tool_call", "ok"):
         metrics = {"generations": []}
-        result = runner["observe"](client, case["role"], case["documents"], {}, case["query"], metrics)
+        result = runner["observe"](
+            client, case["role"], case["documents"], {}, case["query"], metrics
+        )
         assert result["status"] == expected
-        assert any(step["name"] == "backend_analysis_fallback" for step in metrics["steps"])
+        assert len(attempts) == (3 if expected == "invalid_tool_call" else 4)
         assert result["audit_checked"] and not result["source_changed"]
         if expected == "ok":
             assert result["tools"].count("export_data") == 1

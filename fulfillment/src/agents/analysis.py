@@ -10,6 +10,7 @@ from guardrails.analytics import (
     Scope,
     StopAnalysis,
     authorize_request,
+    metric_intent,
     requests_schema,
     require_data,
 )
@@ -59,7 +60,7 @@ def retrieve(scope, q, dataset, section, search, execute):
     return result["data"]
 
 
-def attendance(scope, q, warehouse, call, execute):
+def attendance(scope, q, warehouse, call, execute, choose):
     call("aggregate_data")
     field = "hours" if "giờ công" in q else "overtime_hours"
     rows = select_rows(
@@ -76,24 +77,37 @@ def attendance(scope, q, warehouse, call, execute):
     if not re.search(r"\bai\b|nhân viên|từng người|người có|họ tên", q):
         return {"hours": execute("aggregate_data", rows=rows, mode="total", field=field)}
     totals = execute("aggregate_data", rows=rows, mode="group", group="employee_id", field=field)
+    actions = {}
     if condition := re.search(r"(trên|từ|đúng|hơn|ít nhất) (\d+(?:[.,]\d+)?) (?:giờ|tiếng)", q):
-        call("filter_data")
         op, n = condition.groups()
-        limit = float(n.replace(",", "."))
-        clauses = [{"employee_id": key, field: value} for key, value in totals.items()]
         comparison = "numeric_eq" if op == "đúng" else "ge" if op in {"từ", "ít nhất"} else "gt"
-        filtered = execute(
-            "filter_data", rows=clauses, field=field, value=limit, comparison=comparison
+        actions["filter_data"] = dict(
+            rows=[{"employee_id": key, field: value} for key, value in totals.items()],
+            field=field,
+            value=float(n.replace(",", ".")),
+            comparison=comparison,
         )
-        totals = {row["employee_id"]: row[field] for row in filtered}
+    if "họ tên" in q or re.search(r"\bai\b", q):
+        actions["join_datasets"] = dict(rows=scope.rows("HR01", "employee_id full_name"))
+    names = {}
+    while actions:
+        if "join_datasets" in actions:
+            actions["join_datasets"]["ids"] = sorted(totals)
+        if choose:
+            name, value = choose(actions)
+        else:
+            name = next(iter(actions))
+            call(name)
+            value = execute(name, **actions[name])
+        del actions[name]
+        if name == "filter_data":
+            totals = {row["employee_id"]: row[field] for row in value}
+        else:
+            names = value
     ids = sorted(totals)
     if "giảm dần" in q:
         ids.sort(key=totals.get, reverse=True)
-    names = {}
-    if "họ tên" in q or re.search(r"\bai\b", q):
-        call("join_datasets")
-        names = execute("join_datasets", rows=scope.rows("HR01", "employee_id full_name"), ids=ids)
-    elif "mã nhân viên" in q and "xuất" not in q:
+    if not names and "mã nhân viên" in q and "xuất" not in q:
         return {"ids": ids}
     result = []
     for employee in ids:
@@ -106,7 +120,7 @@ def attendance(scope, q, warehouse, call, execute):
     return result[0] if len(result) == 1 and field not in result[0] else {"rows": result}
 
 
-def compute(scope, q, call, search, execute):
+def compute(scope, q, call, search, execute, choose):
     warehouse = warehouse_id(q)
     employee = capture(r"\b([ep]\d+)\b", q)
     customer = capture(r"\b(c\d+)\b", q)
@@ -146,15 +160,9 @@ def compute(scope, q, call, search, execute):
         if scope.role != Role.FINANCE:
             raise Denied()
         raise StopAnalysis("unavailable")
-    kpi = None
-    if "nhân công" in q or "lao động" in q:
-        if "đơn" not in q:
-            raise Denied()
-        kpi = "calculate_labor_cost_per_order"
-    elif "năng suất" in q or ("đơn vị" in q and "giờ công" in q):
-        kpi = "calculate_warehouse_productivity"
-    elif "ngân sách" in q and re.search("vượt|chênh lệch|trừ", q):
-        kpi = "calculate_budget_variance"
+    kpi = metric_intent(q)
+    if kpi == "calculate_labor_cost_per_order" and "đơn" not in q:
+        raise Denied()
     if kpi:
         if (
             employee
@@ -183,7 +191,7 @@ def compute(scope, q, call, search, execute):
             rows=scope.rows("HR03", "employee_id payroll_month net_salary"),
         )
     if re.search("tăng ca|giờ công|chấm công", q):
-        return attendance(scope, q, warehouse, call, execute)
+        return attendance(scope, q, warehouse, call, execute, choose)
     if "cỡ áo" in q:
         call("query_data")
         return execute(
@@ -347,7 +355,8 @@ def finish_output(result, call, execute):
 
 
 def analyze(
-    query, role, documents, now, previous, call, search=None, *, defer_output=False, execute=None
+    query, role, documents, now, previous, call, search=None, *,
+    defer_output=False, execute=None, choose=None, begin_period=None
 ):
     if execute is None:
         from tools.mcp_contract import execute as local_execute
@@ -386,9 +395,11 @@ def analyze(
             return result
         answers = []
         for start, end in ranges:
+            if begin_period and len(ranges) > 1:
+                begin_period(start, end)
             scope = Scope(documents, role, start, end)
             scopes.append(scope)
-            answers.append(compute(scope, q, call, search, execute))
+            answers.append(compute(scope, q, call, search, execute, choose))
         data = answers[0]
         if len(answers) > 1:
             if "cỡ áo" in q:

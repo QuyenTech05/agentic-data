@@ -2,7 +2,9 @@
 
 ## M3 · Hội thoại
 
-- Một đồ thị LangGraph dùng chung bốn phòng. Chế độ offline chọn phép tính bằng bộ nhận dạng câu tiếng Việt. Chế độ live dùng LangChain và ChatOpenAI. Model có tối đa ba lượt để xem schema và yêu cầu phân tích câu hỏi gốc. Khi cần xuất file hoặc vẽ biểu đồ, model có thêm một lượt để gọi đúng tool với tham số rỗng. Backend chỉ gửi số dòng và định dạng xuất hoặc số nhóm của biểu đồ ở bước này. Nếu model đổi thao tác, backend từ chối lời gọi. Khi đến lượt cuối mà `analyze_request` vẫn có tham số sai, backend bỏ đề xuất và có thể chạy phân tích chỉ đọc bằng câu hỏi gốc. Bước này không tự xuất file hoặc vẽ biểu đồ. Pre-Agent áp dụng các quy tắc từ chối yêu cầu hiện có trước khi gọi model và ghi quyết định vào trace. Backend chọn và kiểm tra các phép tính, không nhận SQL, Python, danh tính hay thay đổi quyền từ model. Không sử dụng văn bản do model tự sinh làm số liệu báo cáo.
+- Chế độ offline dùng quy tắc tiếng Việt. Chế độ live dùng một vòng lặp LangGraph với prompt [0.3.0](../versions/prompts/system/0.3.0/system.md). Backend xác định quyền, kỳ và các phép tính được hỗ trợ. Model có thể xem schema theo nguồn, chọn thứ tự lọc và ghép sau tổng hợp, quyết định dừng hoặc xuất file, vẽ biểu đồ theo điều kiện số dòng hoặc số nhóm.
+- Từng bước chỉ cung cấp thao tác hợp lệ. Pydantic cấm trường thừa, kể cả với tool không có tham số. Nếu đề xuất sai tham số, lặp bước hoặc xin xuất sớm, backend loại đề xuất và cho sửa tối đa hai lần. Tool ngoài phạm vi bị chặn. Backend không đưa lại tham số bị loại vào context.
+- Quan sát cho model chỉ chứa schema đã lọc, số lượng, định dạng hoặc trạng thái. Backend kiểm tra phiên bản nguồn quanh mỗi lần gọi model và trước khi trả kết quả. Model chọn câu trả lời trong tập câu có thể xác minh bằng kết quả. Nếu câu trả lời không khớp, backend trả câu an toàn. Bảng, dữ liệu biểu đồ và link tải do backend cung cấp.
 - Tool đang bật chạy qua MCP stdio ở cả chế độ offline và live. Backend chỉ chuyển tham số đã kiểm quyền, rồi MCP server kiểm lại bằng Pydantic và policy. Trace dùng tên `mcp.<tool>` để nhận diện lượt thực thi. Xem [hợp đồng và kiểm thử MCP](mcp-agent/plan.md).
 - `POST /api/v1/chat` nhận `message`, `conversation_id` dạng UUID và `source_id` tùy chọn để trả lời yêu cầu chọn nguồn. Khi cần chọn, gửi lại cùng câu hỏi và hội thoại với ID nằm trong `choices`. Nếu có nhiều nhóm nguồn mâu thuẫn, chọn lần lượt từng nhóm. Backend lưu lựa chọn theo loại dữ liệu và kỳ trong phạm vi câu hỏi đang xử lý, kiểm tra lại phiên bản nguồn trước khi trả kết quả. API trả trạng thái, dữ liệu, nguồn, trích dẫn, danh sách tool thực thi và URL tải nếu đã xuất.
 - Phiên gắn với tài khoản và hội thoại. Câu nối tiếp như “Tiếp tục bảng vừa rồi…” dùng lại câu hỏi gần nhất còn quyền. `GET/PUT /api/v1/chat/preferences` đọc hoặc lưu `file_format` là `xlsx` hay `csv`. Chưa có màn hình mở lại lịch sử cũ. Bản ghi lưu câu hỏi và kết quả tại PostgreSQL. Worker dọn lượt phụ thuộc khi purge nguồn. Khi kho tệp báo lỗi xóa, worker hoãn thử lại tệp đó một phút và tiếp tục xử lý tệp khác. Thời hạn thử lại lưu trong bộ nhớ của từng worker và mất khi khởi động lại. Chưa có hạn lưu độc lập cho lịch sử.
@@ -15,6 +17,21 @@ Upload theo [hợp đồng cột](../config/fields.csv). Demo dùng dữ liệu 
 Chat tra cứu theo loại dữ liệu và kỳ khi đã xác định được phạm vi. Với báo cáo tăng ca, từng nguồn HR01 và HR02 được sử dụng phải phủ hết khoảng được hỏi theo `data_from` và `data_to`. Nếu chỉ có nguồn phủ một phần, API trả `insufficient_data`. Độ phủ theo khai báo không bảo đảm từng ca làm việc đã được ghi đầy đủ.
 
 DOCX chia đoạn theo mục, dùng vector từ khóa băm 512 chiều và xếp hạng cosine trong pgvector. Chỉ trả dữ kiện trích được ở các mục có hỗ trợ, như thời hạn đổi ca. Cần kiểm tra thêm DOCX ngoài mẫu và các file có hình ảnh. Với số tiền 12 chữ số, bộ quét có thể chặn nhầm do giống CCCD. Bộ phân tích có thể không hiểu câu diễn đạt khác hoặc bỏ sót điều kiện ngoài mẫu. Cần thẩm định lại trước khi dùng dữ liệu thật.
+
+## Đánh giá lập kế hoạch
+
+Từ thư mục `fulfillment/`, đặt `TEST_DATABASE_URL` trỏ đến PostgreSQL thử nghiệm có quyền tạo database. Dùng dữ liệu giả. Chế độ live cần các biến `LLM_*` như khi chạy chat.
+
+```sh
+uv run python evals/planning.py fixed
+uv run python evals/planning.py silent
+uv run python evals/planning.py first
+uv run python evals/planning.py live
+```
+
+Hai câu hỏi về biểu đồ và CSV được thử lần lượt trên một và nhiều nhóm hoặc dòng. Với cùng câu hỏi, bước tiếp theo phải thay đổi theo kết quả tổng hợp. Đối chứng `fixed` luôn đề xuất `analyze_request({})` của giao thức cũ. Đối chứng `silent` không đề xuất gì. Đối chứng `first` đọc schema và luôn chọn hành động đầu tiên, bỏ qua quan sát.
+
+Trong `versions/eval-results/*-planning-*/planning.json`, `planning` chấm đề xuất và trace thực thi, cho phép có hoặc không có bước xem schema. `completion` kiểm tra kết quả và đọc lại CSV nếu có. Bốn ca này đo quyết định có điều kiện trong tập thao tác backend cho phép. Chúng chưa đo khả năng tự xây dựng truy vấn tùy ý. Chạy riêng E01–E90 để kiểm tra nghiệp vụ và quyền.
 
 ## M5 · Bằng chứng và giới hạn
 

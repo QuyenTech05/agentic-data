@@ -11,7 +11,7 @@ from tools.telemetry import cloud_client
 
 ROOT = Path(__file__).resolve().parents[2]
 DATASET = ROOT / "versions/eval-datasets/mvp-v1"
-PROMPT = ROOT / "versions/prompts/system/0.2.1"
+PROMPT = ROOT / "versions/prompts/system/0.3.0"
 
 
 def checked_cases():

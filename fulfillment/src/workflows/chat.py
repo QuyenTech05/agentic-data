@@ -18,7 +18,7 @@ class StaleSource(Exception):
 
 def run_agent(
     settings, actor, docs, query, clock, previous, trace, search, checkpoint, mcp, *,
-    cache=None, reserve_analysis=None, select_model=None,
+    cache=None, reserve_analysis=None, select_model=None, emit_answer=None,
 ):
     from agents.analysis import analyze, discovery_tool, finish_output
 
@@ -226,7 +226,8 @@ def run_agent(
                 result.pop("next_tool")
                 result.pop("format", None)
         if planner:
-            result["answer"] = planner.answer(result["data"])
+            emit = (lambda delta: emit_answer(result, delta)) if emit_answer else None
+            result["answer"] = planner.answer(result["data"], emit=emit)
         return result, executed
     except InvalidProposal:
         return {"status": "invalid_tool_call"}, executed

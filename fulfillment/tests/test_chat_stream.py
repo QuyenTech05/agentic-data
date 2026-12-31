@@ -3,16 +3,20 @@ import json
 from threading import Event
 from types import SimpleNamespace
 
+from langchain_core.messages import AIMessageChunk
 from sqlalchemy import select
+from test_chat import propose
 from test_documents import approval, send
 from test_documents import hr as hr
 
+from agents import factory
 from api import chat
 from tools.telemetry import TraceOutbox
 
 
 def frames(response):
     assert response.headers["content-type"].startswith("text/event-stream")
+    assert "no-transform" in response.headers["cache-control"]
     parsed = []
     for frame in response.text.strip().split("\n\n"):
         if not frame.startswith("event: "):
@@ -81,6 +85,51 @@ def test_stream_withholds_result_when_source_is_revoked(hr, monkeypatch):
     assert source["document_id"] not in response.text
 
 
+def test_stream_only_emits_verified_model_text(app, hr, monkeypatch):
+    app.state.settings.llm_provider = "openai"
+    monkeypatch.setattr(factory, "invoke_model", lambda settings, messages, tools: propose(tools))
+    approval(hr.owner, send(hr.owner).json()).raise_for_status()
+    send(hr.owner, "HR02").raise_for_status()
+
+    def answer(*args):
+        yield AIMessageChunk(content="Đã tạo tệp ")
+        yield AIMessageChunk(content="XLSX gồm 2 dòng.")
+        yield AIMessageChunk(content=" PRIVATE")
+
+    monkeypatch.setattr(factory, "stream_answer", answer)
+    response = hr.ops.post("/api/v1/chat/stream", json={
+        "message": "Kho Hà Nội tháng 11/2026 ai tăng ca trên 30 giờ? Xuất Excel",
+    })
+    response.raise_for_status()
+    events = response.text.strip().split("\n\n")
+    assert [frame.splitlines()[0] for frame in events] == [
+        "event: progress", "event: token", "event: token", "event: result",
+    ]
+    assert json.loads(events[1].splitlines()[1][6:]) == {"delta": "Đã tạo tệp "}
+    assert json.loads(events[2].splitlines()[1][6:]) == {"delta": "XLSX gồm 2 dòng."}
+    assert "PRIVATE" not in response.text
+
+
+def test_stream_rechecks_source_between_model_chunks(app, hr, monkeypatch):
+    app.state.settings.llm_provider = "openai"
+    monkeypatch.setattr(factory, "invoke_model", lambda settings, messages, tools: propose(tools))
+    source = approval(hr.owner, send(hr.owner).json()).json()
+    send(hr.owner, "HR02").raise_for_status()
+
+    def answer(*args):
+        yield AIMessageChunk(content="Đã tạo tệp ")
+        hr.owner.delete(f'/api/v1/documents/{source["document_id"]}').raise_for_status()
+        yield AIMessageChunk(content="XLSX gồm 2 dòng.")
+
+    monkeypatch.setattr(factory, "stream_answer", answer)
+    response = hr.ops.post("/api/v1/chat/stream", json={
+        "message": "Kho Hà Nội tháng 11/2026 ai tăng ca trên 30 giờ? Xuất Excel",
+    })
+    assert 'event: token\ndata: {"delta": "Đã tạo tệp "}' in response.text
+    assert 'event: error\ndata: {"status": 409}' in response.text
+    assert "2 dòng" not in response.text and "event: result" not in response.text
+
+
 def test_disconnect_stops_before_next_checkpoint(monkeypatch):
     from contextlib import nullcontext
 
@@ -88,14 +137,15 @@ def test_disconnect_stops_before_next_checkpoint(monkeypatch):
     request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(database=nullcontext)))
     monkeypatch.setattr(chat, "authenticated", lambda *args: object())
 
-    def work(*args, check_connection):
+    def work(*args, check_connection, emit_token):
         started.set()
-        if resume.wait(5):
-            try:
+        try:
+            emit_token("first")
+            if resume.wait(5):
                 check_connection()
-            except chat.ChatDisconnected:
-                stopped.set()
-                raise
+        except chat.ChatDisconnected:
+            stopped.set()
+            raise
         return {"answer": "unreleased"}
 
     monkeypatch.setattr(chat, "resolve_chat", work)
@@ -104,6 +154,7 @@ def test_disconnect_stops_before_next_checkpoint(monkeypatch):
         response = await chat.stream_chat(chat.Question(message="test"), request)
         stream = response.body_iterator
         assert (await anext(stream)).startswith("event: progress")
+        assert (await asyncio.wait_for(anext(stream), 5)).startswith("event: token")
         waiting = asyncio.create_task(anext(stream))
         try:
             assert await asyncio.to_thread(started.wait, 5)

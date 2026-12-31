@@ -49,7 +49,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else:
             response = await call_next(request)
         response.headers["X-Request-ID"] = str(request.state.request_id)
-        response.headers["Cache-Control"] = "no-store"
+        response.headers["Cache-Control"] = (
+            "no-store, no-transform"
+            if response.headers.get("Content-Type", "").startswith("text/event-stream")
+            else "no-store"
+        )
         return response
 
     @app.exception_handler(RequestValidationError)

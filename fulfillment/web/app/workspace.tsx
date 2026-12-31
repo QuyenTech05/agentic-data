@@ -24,7 +24,9 @@ class ChatError extends Error {
   constructor(readonly status: number, readonly retryAfter = 0) { super(); }
 }
 
-async function readChatStream(response: Response, onProgress: () => void): Promise<Result> {
+async function readChatStream(
+  response: Response, onProgress: () => void, onToken: (delta: string) => void,
+): Promise<Result> {
   if (!response.ok) throw new ChatError(response.status);
   if (!response.body || !response.headers.get("Content-Type")?.startsWith("text/event-stream")) {
     throw new Error("Missing chat stream");
@@ -32,10 +34,12 @@ async function readChatStream(response: Response, onProgress: () => void): Promi
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   let result: Result | undefined;
+  let failure: ChatError | undefined;
   try {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) {
+        if (failure) throw failure;
         if (result) return result;
         throw new Error("Chat stream ended before a result");
       }
@@ -47,10 +51,11 @@ async function readChatStream(response: Response, onProgress: () => void): Promi
         const [event, data] = frame.split("\n");
         if (!data?.startsWith("data: ")) continue;
         if (event === "event: progress") onProgress();
+        if (event === "event: token") onToken(JSON.parse(data.slice(6)).delta);
         if (event === "event: result") result = JSON.parse(data.slice(6));
         if (event === "event: error") {
           const error = JSON.parse(data.slice(6));
-          throw new ChatError(error.status, error.retry_after);
+          failure = new ChatError(error.status, error.retry_after);
         }
       }
     }
@@ -194,6 +199,7 @@ export function Workspace({ role, ...preview }: { role: string } & PreviewProps)
   if (turn) resultModes.push(["sources", `Nguồn (${turn.result.sources.length})`]);
   const [busy, setBusy] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [draftAnswer, setDraftAnswer] = useState("");
   const pendingChat = useRef<AbortController | null>(null);
   const [error, setError] = useState("");
   const [format, setFormat] = useState("xlsx");
@@ -207,7 +213,7 @@ export function Workspace({ role, ...preview }: { role: string } & PreviewProps)
   useEffect(() => {
     const log = conversationLog.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [turns.length, busy]);
+  }, [turns.length, busy, draftAnswer]);
 
   function showResult(index: number) {
     setSelected(index);
@@ -231,7 +237,9 @@ export function Workspace({ role, ...preview }: { role: string } & PreviewProps)
         signal: controller.signal,
         body: JSON.stringify({ conversation_id: conversation, message: question, source_id }),
       });
-      const result = await readChatStream(res, () => setProcessing(true));
+      const result = await readChatStream(res, () => setProcessing(true), (delta) => {
+        setDraftAnswer((text) => text + delta);
+      });
       setTurns((old) => [...old, { question, result }]);
       setSelected(null);
       setMode("result");
@@ -248,6 +256,7 @@ export function Workspace({ role, ...preview }: { role: string } & PreviewProps)
       setError("Không thể xử lý câu hỏi. Kiểm tra phiên và cấu hình Agent.");
     } finally {
       pendingChat.current = null;
+      setDraftAnswer("");
       setProcessing(false);
       setBusy(false);
     }
@@ -307,6 +316,7 @@ export function Workspace({ role, ...preview }: { role: string } & PreviewProps)
           {busy && <p role="status" className="text-sm text-foreground/70">
             {processing ? "Đang xử lý câu hỏi…" : "Đang gửi câu hỏi…"}
           </p>}
+          {busy && draftAnswer && <p className="text-sm">{draftAnswer}</p>}
         </div>
       <form
         onSubmit={(event: FormEvent) => {

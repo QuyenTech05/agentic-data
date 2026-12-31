@@ -2,6 +2,7 @@
 
 import json
 import re
+from contextlib import closing
 from decimal import Decimal
 from hashlib import sha256
 from time import monotonic
@@ -75,7 +76,7 @@ class Planner:
         graph.add_conditional_edges("observe", lambda s: END if s["action"] else "plan")
         self.graph = graph.compile()
 
-    def invoke(self, messages, tools):
+    def invoke(self, messages, tools, *, streamed_answer=None):
         if self.deadline is not None:
             record_limit(self.trace, self.settings, "analysis_lease_budget",
                          monotonic() + 120 >= self.deadline)
@@ -92,7 +93,9 @@ class Planner:
         ) as step:
             self.model_calls += 1
             try:
-                reply = factory.invoke_model(self.settings, messages, tools)
+                reply = (
+                    streamed_answer() if streamed_answer else factory.invoke_model(self.settings, messages, tools)
+                )
             except RateLimitError:
                 step.decision = "provider_rate_limit"
                 raise
@@ -220,21 +223,28 @@ class Planner:
             ]
         )
 
-    def answer(self, data):
-        if (facts := answer_facts(data)) is not None:
+    def answer(self, data, *, emit=None):
+        facts = answer_facts(data)
+        if facts is not None and emit is None:
             return self.write_verified_answer(facts)
-        options = answer_options(data)
+        if facts is None:
+            options = answer_options(data)
+        elif "day_next_month" in facts:
+            options = [f"Ngày {facts['day_next_month']} của tháng sau."]
+        else:
+            options = [f"Chênh lệch tồn kho là {facts['delta'].replace('.', ',')} đơn vị."]
         # The model may phrase the verified facts only within this closed vocabulary.
-        messages = [
-            *self.messages,
-            SystemMessage(
-                content=(
-                    "Đã hoàn tất. Trả lời bằng đúng một câu phù hợp trong danh sách, không thêm dữ liệu: "
-                    + json.dumps(options, ensure_ascii=False)
-                )
-            ),
-        ]
-        reply = self.invoke(messages, [])
+        instruction = SystemMessage(content=(
+            "Đã hoàn tất. Trả lời bằng đúng một câu phù hợp trong danh sách, không thêm dữ liệu: "
+            + json.dumps(options, ensure_ascii=False)
+        ))
+        if emit is None:
+            reply = self.invoke([*self.messages, instruction], [])
+        else:
+            messages = [instruction, HumanMessage(content="Chép đúng một câu trong danh sách.")]
+            reply = self.invoke(
+                messages, [], streamed_answer=lambda: self.stream_verified_options(messages, options, emit),
+            )
         text = reply.content.strip() if isinstance(reply.content, str) else None
         reason = None
         if reply.tool_calls or reply.invalid_tool_calls:
@@ -250,6 +260,22 @@ class Planner:
             step.outcome = Outcome.FAILED
             step.decision = "fallback"
             return options[0]
+
+    def stream_verified_options(self, messages, options, emit):
+        prefix = ""
+        reply = None
+        with closing(factory.stream_answer(self.settings, messages)) as chunks:
+            for chunk in chunks:
+                if chunk.tool_call_chunks or not isinstance(chunk.content, str):
+                    return AIMessage(content="")
+                reply = chunk if reply is None else reply + chunk
+                if not chunk.content:
+                    continue
+                prefix += chunk.content
+                if not any(option.startswith(prefix) for option in options):
+                    return AIMessage(content="")
+                emit(chunk.content)
+        return reply if reply is not None else AIMessage(content="")
 
     def write_verified_answer(self, facts):
         question = self.messages[1]

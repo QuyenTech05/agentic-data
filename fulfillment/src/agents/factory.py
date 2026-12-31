@@ -34,4 +34,4 @@ def invoke_model(settings, messages, tools):
     )
     if not tools:
         return model.invoke(messages)
-    return model.bind_tools(tools, parallel_tool_calls=False).invoke(messages)
+    return model.bind_tools(tools, parallel_tool_calls=False, tool_choice="required").invoke(messages)

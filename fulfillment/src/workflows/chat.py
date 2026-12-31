@@ -133,6 +133,7 @@ def run_agent(
             execute=execute,
             defer_output=True,
             choose=choose if planner else None,
+            begin_period=planner.begin_period if planner else None,
         )
         if result["status"] != "ok":
             return result, executed

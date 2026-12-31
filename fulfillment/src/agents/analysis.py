@@ -356,7 +356,7 @@ def finish_output(result, call, execute):
 
 def analyze(
     query, role, documents, now, previous, call, search=None, *,
-    defer_output=False, execute=None, choose=None
+    defer_output=False, execute=None, choose=None, begin_period=None
 ):
     if execute is None:
         from tools.mcp_contract import execute as local_execute
@@ -395,6 +395,8 @@ def analyze(
             return result
         answers = []
         for start, end in ranges:
+            if begin_period and len(ranges) > 1:
+                begin_period(start, end)
             scope = Scope(documents, role, start, end)
             scopes.append(scope)
             answers.append(compute(scope, q, call, search, execute, choose))

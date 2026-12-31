@@ -1,3 +1,4 @@
+import pytest
 from langchain.messages import AIMessage
 from test_documents import approval, send
 from test_documents import hr as hr
@@ -222,3 +223,31 @@ def test_unknown_action_is_discarded_and_corrected_without_replay(app, hr, monke
     assert result["status"] == "ok"
     assert result["tools"][-2:] == ["join_datasets", "export_data"]
     assert "made_up_action" not in str(result)
+
+
+@pytest.mark.parametrize("uid", ["E28", "E85"])
+def test_comparison_has_separate_periods(app, client, monkeypatch, uid):
+    import runpy
+
+    from test_chat import propose
+
+    runner = runpy.run_path("evals/run.py")
+    app.state.settings.llm_provider = "openai"
+    periods = []
+
+    def respond(settings, messages, tools):
+        if tools:
+            periods.append(messages)
+            return propose(tools, "query_data")
+        return AIMessage(content="")
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    case = next(c for c in runner["checked_cases"]()[0] if c["id"] == uid)
+    result = runner["observe"](
+        client, case["role"], case["documents"], {}, case["query"], {"generations": []}
+    )
+    assert result["status"] == "ok"
+    assert len(periods) == 2
+    assert "2026-10-01" in periods[0][0].content
+    assert "2026-11-01" in periods[1][0].content
+    assert not any(msg.type == "tool" for msg in periods[1])

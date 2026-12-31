@@ -42,6 +42,8 @@ class Planner:
             SystemMessage(content=factory.PROMPT),
             HumanMessage(content=filter_model_query(query)),
         ]
+        self.periods = []
+        self.period_start = len(self.messages)
         self.sequence = 0
         self.retryable = set()
         if re.search(r"\b(xuất|xlsx|excel|csv)\b", query.casefold()):
@@ -71,6 +73,10 @@ class Planner:
                 step.usage = Usage.from_rates(usage["input_tokens"], usage["output_tokens"], *rates)
         self.checkpoint()
         return reply
+
+    def begin_period(self, start, end):
+        self.period_start = len(self.messages)
+        self.periods.append(f"{start} – {end}")
 
     def plan(self, state):
         tools = []
@@ -104,7 +110,18 @@ class Planner:
         hint += json.dumps(examples)
         if "join_datasets" in examples:
             hint += " Backend tự sắp xếp kết quả. Chỉ cần ghép tên bằng join_datasets({})."
-        messages = [SystemMessage(content=factory.PROMPT + "\n" + hint), *self.messages[1:]]
+        if self.periods:
+            hint += (
+                f" Kỳ đang xử lý {self.periods[-1]}. "
+                f"Các kỳ đã xử lý {self.periods[:-1]}. Mỗi kỳ cần truy vấn riêng, "
+                "cùng tool cho kỳ khác là bước mới. Hãy gọi tool ngay."
+            )
+        # The same action in an earlier period must not look like a completed step here.
+        messages = [
+            SystemMessage(content=factory.PROMPT + "\n" + hint),
+            self.messages[1],
+            *self.messages[self.period_start:],
+        ]
         reply = self.invoke(messages, tools)
         with self.trace.step("pre_tool", kind="span") as step:
             calls = reply.tool_calls

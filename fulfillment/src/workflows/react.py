@@ -14,7 +14,15 @@ from pydantic import ValidationError
 
 from agents import factory
 from guardrails.privacy import filter_model_query
-from guardrails.react import Proposal, answer_options, inspection_schema, proposal_schema
+from guardrails.react import (
+    UNVERIFIED_ANSWER,
+    Proposal,
+    answer_facts,
+    answer_options,
+    inspection_schema,
+    matches_answer_facts,
+    proposal_schema,
+)
 from tools.chat_limits import record_limit
 from tools.telemetry import Outcome, Usage
 
@@ -213,6 +221,8 @@ class Planner:
         )
 
     def answer(self, data):
+        if (facts := answer_facts(data)) is not None and "day_next_month" in facts:
+            return self.write_verified_answer(facts)
         options = answer_options(data)
         # The model may phrase the verified facts only within this closed vocabulary.
         messages = [
@@ -240,3 +250,47 @@ class Planner:
             step.outcome = Outcome.FAILED
             step.decision = "fallback"
             return options[0]
+
+    def write_verified_answer(self, facts):
+        prompt = SystemMessage(
+            content=(
+                "Trả lời câu hỏi bằng một câu tiếng Việt ngắn dựa trên dữ kiện đã xác minh. "
+                "Không thêm dữ kiện, giải thích, nguồn, định dạng Markdown hoặc gọi công cụ. "
+                "Nêu ngày chốt kỳ của tháng sau bằng chữ 'ngày' và số viết bằng chữ số. "
+                f"Dữ kiện đã xác minh: {json.dumps(facts, ensure_ascii=False)}"
+            )
+        )
+        messages = [prompt, self.messages[1]]
+        for attempt in (1, 2):
+            reply = self.invoke(messages, [])
+            text = reply.content.strip() if isinstance(reply.content, str) else None
+            reason = None
+            if reply.tool_calls or reply.invalid_tool_calls:
+                reason = "unexpected_tool_call"
+            elif text is None:
+                reason = "non_text_content"
+            elif not matches_answer_facts(text, facts):
+                reason = "unverified_facts"
+            with self.trace.step(
+                "validate_answer",
+                kind="span",
+                metadata={
+                    "purpose": "verified_facts",
+                    "reason": reason,
+                },
+            ) as step:
+                step.attempt = attempt
+                if reason is None:
+                    step.decision = "accepted"
+                    return text
+                step.outcome = Outcome.FAILED
+                step.decision = "retry" if attempt == 1 else "fallback"
+            messages = [
+                *messages[:2],
+                SystemMessage(
+                    content=(
+                        "Câu trước chưa được xác minh. Chỉ trả một câu chứa đúng dữ kiện bắt buộc."
+                    )
+                ),
+            ]
+        return UNVERIFIED_ANSWER

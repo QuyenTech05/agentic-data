@@ -341,3 +341,45 @@ def test_answer_validation_traces_only_safe_reason(monkeypatch, reply, reason):
     attrs = span_metadata(trace.finish(), "validate_answer")[0]
     assert attrs["decision"] == ("fallback" if reason else "accepted")
     assert attrs.get("reason") == reason
+
+
+def test_day_answer_checks_the_sentence_and_retries_once(monkeypatch):
+    from langchain.messages import AIMessage
+
+    from guardrails.react import UNVERIFIED_ANSWER, answer_facts, matches_answer_facts
+    from workflows.react import Planner
+
+    data = {"section": "Chốt kỳ", "day_next_month": 3}
+    rejected = [
+        "Kết quả tra cứu",
+        "Chốt kỳ vào ngày 4 của tháng sau.",
+        "Chốt kỳ vào ngày 3 của tháng này.",
+        "Chốt kỳ vào ngày 3 của tháng sau, theo FI09.",
+        "Không chốt kỳ vào ngày 3 của tháng sau.",
+    ]
+    accepted = "Ngày 03 tháng kế tiếp."
+    assert all(not matches_answer_facts(text, answer_facts(data)) for text in rejected)
+    for correction, expected in [(accepted, accepted), (rejected[-1], UNVERIFIED_ANSWER)]:
+        trace = Trace(uuid4(), "chat")
+        planner = Planner(None, "Tra cứu", trace, None, None)
+        replies = iter([AIMessage(content=rejected[0]), AIMessage(content=correction)])
+        monkeypatch.setattr(planner, "invoke", lambda *_: next(replies))
+        assert planner.answer(data) == expected
+        steps = span_metadata(trace.finish(), "validate_answer")
+        assert [step["decision"] for step in steps] == [
+            "retry", "accepted" if correction == accepted else "fallback",
+        ]
+        assert all(step["purpose"] == "verified_facts" for step in steps)
+        assert steps[0]["reason"] == "unverified_facts"
+        assert correction not in json.dumps(trace.spans, ensure_ascii=False)
+
+
+@pytest.mark.parametrize(("delta", "expected"), [(-40, "-40 đơn vị."), (1.5, "+1,5 đơn vị.")])
+def test_delta_choices_preserve_sign_and_unit(delta, expected):
+    from guardrails.react import answer_facts, answer_options, matches_answer_facts
+
+    data = {"delta": delta}
+    options = answer_options(data)
+    assert options[0] == expected
+    assert all(matches_answer_facts(option, answer_facts(data)) for option in options)
+    assert not matches_answer_facts(expected.replace("đơn vị", "VND"), answer_facts(data))

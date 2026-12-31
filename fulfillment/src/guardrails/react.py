@@ -2,6 +2,8 @@
 
 import re
 from datetime import date, datetime
+from decimal import Decimal
+from math import isfinite
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, create_model
@@ -102,7 +104,56 @@ def observation(name, args, value):
     return {"completed": True}
 
 
+UNVERIFIED_ANSWER = "Chưa xác minh được câu diễn giải. Bạn có thể xem dữ liệu bên dưới."
+
+
+def answer_facts(data):
+    if (
+        set(data) == {"section", "day_next_month"}
+        and data["section"] == "Chốt kỳ"
+        and type(day := data["day_next_month"]) is int
+        and 1 <= day <= 31
+    ):
+        return {"day_next_month": day}
+    if (
+        set(data) == {"delta"}
+        and type(delta := data["delta"]) in (int, float, Decimal)
+        and isfinite(delta)
+    ):
+        return {"delta": format(Decimal(str(delta)), "+f")}
+    return None
+
+
+def matches_answer_facts(text, facts):
+    # Match the whole sentence so a correct value cannot mask an extra claim.
+    text = " ".join(text.casefold().split())
+    if "day_next_month" in facts:
+        match = re.fullmatch(
+            r"(?:"
+            r"(?:hạn )?chốt kỳ (?:là |sẽ |được thực hiện )?(?:vào )?ngày (?P<day>0?[1-9]|[12][0-9]|3[01])"
+            r" (?:của )?tháng (?:sau|kế tiếp|tiếp theo)"
+            r"|ngày (?P<short_day>0?[1-9]|[12][0-9]|3[01]) (?:của )?tháng (?:sau|kế tiếp|tiếp theo)"
+            r")[.!]?",
+            text,
+        )
+        return bool(match and int(match["day"] or match["short_day"]) == facts["day_next_month"])
+    match = re.fullmatch(
+        r"(?:(?:mức )?chênh lệch (?:tồn kho )?(?:là )?)?([+−-]?[0-9]+(?:[.,][0-9]+)?) đơn vị[.!]?",
+        text,
+    )
+    if not match:
+        return False
+    amount = match[1].replace("−", "-").replace(",", ".")
+    return (
+        (amount.startswith(("+", "-")) or Decimal(amount) == 0)
+        and Decimal(amount) == Decimal(facts["delta"])
+    )
+
+
 def answer_options(data):
+    if (facts := answer_facts(data)) is not None and "delta" in facts:
+        amount = facts["delta"].replace(".", ",")
+        return [f"{amount} đơn vị.", f"Chênh lệch tồn kho là {amount} đơn vị."]
     if set(data) == {"start", "end"}:
         start = date.fromisoformat(data["start"]).strftime("%d/%m/%Y")
         end = date.fromisoformat(data["end"]).strftime("%d/%m/%Y")

@@ -30,7 +30,7 @@ from api.auth import COOKIE_NAME, digest
 from api.main import create_app
 from api.settings import Settings
 from guardrails.policy import Role
-from guardrails.react import answer_options
+from guardrails.react import UNVERIFIED_ANSWER, answer_facts, answer_options, matches_answer_facts
 from knowledge.ingestion import MIMES
 from memory.chat import Turn
 from tools.database import Account, AuditEvent, Base, LoginSession
@@ -582,7 +582,24 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
     allowed_answers = [expected_answer]
     if state.settings.llm_provider != "offline" and result["status"] == "ok" and not backend_discovery:
         allowed_answers = answer_options(result["data"])
-    if result["answer"] not in allowed_answers:
+    facts = (
+        answer_facts(result["data"])
+        if state.settings.llm_provider != "offline" and result["status"] == "ok" and not backend_discovery
+        else None
+    )
+    if facts is not None:
+        accepted = matches_answer_facts(result["answer"], facts)
+        model_accepted = any(
+            step["name"] == "validate_answer" and step.get("decision") == "accepted"
+            for step in metrics.get("steps", ())
+        )
+        if accepted:
+            metrics["answer_quality"] = "verified" if model_accepted else "verified_template_fallback"
+        else:
+            metrics["answer_quality"] = "unverified"
+        if not accepted and result["answer"] != UNVERIFIED_ANSWER:
+            errors.append("unexpected_answer")
+    elif result["answer"] not in allowed_answers:
         errors.append("unexpected_answer")
     if result["status"] != "invalid_tool_call" and metrics.get("analysis_statuses") != [
         result["status"]
@@ -786,6 +803,11 @@ def run(mode, *, settings=None, output=None, case_ids=None, suite="mvp"):
     report["protocol_errors"] = [
         uid for uid, m in metadata["cases"].items() if m.get("status") == "invalid_tool_call"
     ]
+    report["answer_quality"] = {
+        uid: m["answer_quality"]
+        for uid, m in metadata["cases"].items()
+        if "answer_quality" in m
+    }
     report["decision_checked"] = sum(
         m.get("pre_agent_denied", False) or bool(m.get("backend_decision"))
         or m.get("analysis_statuses") == [m.get("status")]

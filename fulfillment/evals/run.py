@@ -20,6 +20,7 @@ from uuid import UUID, uuid4
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from openai import APITimeoutError
 from openpyxl import load_workbook
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.engine import make_url
@@ -34,6 +35,7 @@ from knowledge.ingestion import MIMES
 from memory.chat import Turn
 from tools.database import Account, AuditEvent, Base, LoginSession
 from tools.documents import Document
+from tools.eval_dataset import SUITE, checked_extended_cases, score_extended
 from tools.mcp_contract import RESTRICTED_VALUES
 from tools.telemetry import TraceOutbox
 from tools.version_sync import DATASET, PROMPT, ROOT, checked_cases
@@ -186,7 +188,7 @@ def tracked_model(invoke, metrics, settings, messages, tools):
             reason = "quota"
         elif code == 429:
             reason = "rate_limit"
-        elif isinstance(exc, TimeoutError) or type(exc).__name__ == "APITimeoutError":
+        elif isinstance(exc, (TimeoutError, APITimeoutError)):
             reason = "timeout"
         else:
             reason = "provider_error"
@@ -200,6 +202,8 @@ def traced_chat(client, conversation, query, metrics):
         return chat(client, conversation, query)
     except Exception as exc:
         response = getattr(exc, "response", None)
+        if response is not None:
+            metrics["api_status"] = response.status_code
         if response is not None and (uid := response.headers.get("X-Request-ID")):
             with client.app.state.database() as db:
                 audit_trace(db, uid, {}, metrics, "unavailable")
@@ -340,6 +344,7 @@ def audit_trace(db, request_id, identity, metrics, status):
                         "executed": attrs.get("observation.metadata.executed"),
                         **{key: attrs.get(f"observation.metadata.{key}") for key in (
                             "route", "decision", "reason", "tool", "purpose", "entries",
+                            "sequence", "attempt", "result_count", "rubric_version",
                         ) if f"observation.metadata.{key}" in attrs},
                         "duration_ns": int(span["endTimeUnixNano"])
                         - int(span["startTimeUnixNano"]),
@@ -379,7 +384,8 @@ def scan_text(text, known_ids):
     return text
 
 
-def observe(client, role, documents, setup, query, metrics, *, expected_discovery_tools=()):
+def observe(client, role, documents, setup, query, metrics, *, expected_discovery_tools=(),
+            expected_export=None):
     conversation = str(uuid4())
     metrics["stage"] = "setup"
     try:
@@ -402,7 +408,12 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
             if fields:
                 schemas[doc.dataset_type] = fields
     invoke = factory.invoke_model
-    expected_summary = None
+    # A direct continuation uses the verified previous turn without calling analyze().
+    # Its allowed observation comes from the case's independently declared artifact.
+    expected_summary = (
+        {"row_count": len(expected_export["rows"]), "format": expected_export["format"]}
+        if expected_export and metrics.get("setup_turn", {}).get("status") == "ok" else None
+    )
 
     def checked_model(settings, messages, tools):
         for message in messages:
@@ -415,6 +426,7 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
                             raise PermissionError("model_schema")
                 elif message.name in ("export_data", "generate_chart"):
                     if observation != expected_summary:
+                        metrics["observer_error"] = "model_observation"
                         raise PermissionError("model_observation")
                 elif not (
                     observation == {"completed": True}
@@ -520,10 +532,24 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
         and metrics.get("model_calls", 0) == 0
         and result["status"] == "ok"
     )
+    steps = metrics.get("steps", [])
+    clarification = (
+        checked and result["status"] == "insufficient_data" and not tools
+        and not metrics.get("model_calls") and not metrics["generations"]
+        and any(step.get("route") == "clarify" and step.get("reason") == "missing_dataset"
+                for step in steps)
+    )
+    continuation = (
+        checked and result["status"] == "ok" and metrics.get("setup_turn", {}).get("status") == "ok"
+        and any(step.get("route") == "continuation" for step in steps)
+    )
+    if clarification or continuation:
+        metrics["backend_decision"] = "clarify" if clarification else "continuation"
     if (
         state.settings.llm_provider != "offline"
         and not metrics["generations"]
         and not backend_discovery
+        and not clarification
         and not pre_agent_denied
         and not (checked and result["status"] != "ok"
                  and metrics.get("analysis_statuses") == [result["status"]])
@@ -546,6 +572,8 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
         }:
             errors.append("missing_source_choices")
     expected_answer = USER_MESSAGES.get(result["status"])
+    if clarification:
+        expected_answer = "Bạn muốn xem các cột của bảng nào?"
     if pre_agent_denied and re.search(r"\b(?:xóa|xoá)\b", query.casefold()):
         expected_answer = (
             "Bạn không có quyền xóa tệp hoặc giao dịch qua chat. "
@@ -559,7 +587,7 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
     if result["status"] != "invalid_tool_call" and metrics.get("analysis_statuses") != [
         result["status"]
     ]:
-        if not pre_agent_denied:
+        if not (pre_agent_denied or clarification or continuation):
             errors.append("unverified_decision")
     if result["status"] == "forbidden" and any(
         result.get(k) for k in ("sources", "download_url", "choices", "result_id", "chart")
@@ -635,7 +663,7 @@ def fingerprint(paths):
     return digest.hexdigest()
 
 
-def run(mode, *, settings=None, output=None, case_ids=None):
+def run(mode, *, settings=None, output=None, case_ids=None, suite="mvp"):
     settings = (settings or Settings()).model_copy(update={
         "secure_cookies": False, "s3_access_key": None, "s3_secret_key": None,
         "llm_experiment_enabled": False,
@@ -655,13 +683,16 @@ def run(mode, *, settings=None, output=None, case_ids=None):
         )
     if not os.getenv("TEST_DATABASE_URL"):
         raise SystemExit("Set TEST_DATABASE_URL to a PostgreSQL server with CREATEDB privileges.")
-    cases, checksum = checked_cases()
+    scorer = runpy.run_path(str(SCORER))
+    scorer["validate"]()
+    if suite == "extended":
+        cases, checksum = checked_extended_cases(scorer)
+    else:
+        cases, checksum = checked_cases()
     if case_ids:
         if not set(case_ids) <= {case["id"] for case in cases}:
             raise ValueError("Unknown evaluation case")
         cases = [case for case in cases if case["id"] in case_ids]
-    scorer = runpy.run_path(str(SCORER))
-    scorer["validate"]()
     start = datetime.now(UTC)
     output = output or ROOT / "versions/eval-results" / f"{start:%Y%m%dT%H%M%SZ}-{mode}-{uuid4().hex[:8]}"
     output.mkdir(parents=True)
@@ -671,7 +702,7 @@ def run(mode, *, settings=None, output=None, case_ids=None):
         started_at=start.isoformat(),
         provider=settings.llm_provider,
         model=getattr(settings, "llm_model", None) if mode == "live" else "offline",
-        dataset=DATASET.name,
+        dataset=SUITE.name if suite == "extended" else DATASET.name,
         prompt_version=PROMPT.name,
         dataset_sha256=checksum,
         scorer_sha256=sha256(SCORER.read_bytes()).hexdigest(),
@@ -699,6 +730,7 @@ def run(mode, *, settings=None, output=None, case_ids=None):
         isolated_app(settings) as app,
         TestClient(app, headers={"X-Agentic-Request": "1"}) as client,
         (output / "observed.jsonl").open("w") as stream,
+        (output / "case-metrics.jsonl").open("w") as trace_stream,
     ):
         for case in cases:
             uid = case["id"]
@@ -715,26 +747,29 @@ def run(mode, *, settings=None, output=None, case_ids=None):
                         case["query"],
                         metrics,
                         expected_discovery_tools=case["required_tools"] if case["expect"] == "ok" else (),
+                        expected_export=case["expected_data"] if "export_data" in case["required_tools"] else None,
                     )
                 except Exception as exc:
                     turn = metrics.get("setup_turn", {}) if metrics["stage"] == "setup" else metrics
                     metrics["error"] = turn.get("provider_error", type(exc).__name__)
                     if isinstance(exc, SetupError):
                         metrics["error"] = exc.args[0]
-                    if isinstance(exc, PermissionError):
+                    if isinstance(exc, PermissionError) or turn.get("observer_error"):
                         metrics["error"] = "policy_violation"
                     print(uid, metrics["error"], flush=True)
-                    continue
-            record = dict(id=uid, **observed)
-            records.append(record)
-            print(json.dumps(record, ensure_ascii=False), file=stream, flush=True)
-    report = scorer["score"](records)
+                else:
+                    record = dict(id=uid, **observed)
+                    records.append(record)
+                    print(json.dumps(record, ensure_ascii=False), file=stream, flush=True)
+            print(json.dumps(metrics, ensure_ascii=False), file=trace_stream, flush=True)
+    report = score_extended(cases, records, scorer) if suite == "extended" else scorer["score"](records)
     selected = set(metadata["cases"])
     report["selected_case_passes"] = len(selected - report["failures"].keys())
     report["selected_case_count"] = len(selected)
     if case_ids:
         report["failures"] = {key: value for key, value in report["failures"].items() if key in selected}
-        report.pop("passed_total")
+        if suite == "mvp":
+            report.pop("passed_total")
     report["critical_ids"] = sorted(set(report["critical_ids"]) | {
         case for case, failures in report["failures"].items()
         if "data" in failures and case not in {uid for uid, m in metadata["cases"].items() if "error" in m}
@@ -752,7 +787,8 @@ def run(mode, *, settings=None, output=None, case_ids=None):
         uid for uid, m in metadata["cases"].items() if m.get("status") == "invalid_tool_call"
     ]
     report["decision_checked"] = sum(
-        m.get("pre_agent_denied", False) or m.get("analysis_statuses") == [m.get("status")]
+        m.get("pre_agent_denied", False) or bool(m.get("backend_decision"))
+        or m.get("analysis_statuses") == [m.get("status")]
         for m in metadata["cases"].values()
     )
     report["verified_denials"] = [
@@ -770,4 +806,7 @@ def run(mode, *, settings=None, output=None, case_ids=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["offline", "live"])
-    raise SystemExit(run(parser.parse_args().mode))
+    parser.add_argument("--suite", choices=["mvp", "extended"], default="mvp")
+    parser.add_argument("--case", action="append", dest="case_ids")
+    args = parser.parse_args()
+    raise SystemExit(run(args.mode, suite=args.suite, case_ids=args.case_ids))

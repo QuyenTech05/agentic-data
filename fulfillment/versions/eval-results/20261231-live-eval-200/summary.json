@@ -1,0 +1,405 @@
+{
+  "summary": {
+    "total": 200,
+    "pass": 189,
+    "fail": 1,
+    "blocked": 10,
+    "pending": 0,
+    "verified_denials": 46,
+    "requests_using_model": 123,
+    "discovery": 17,
+    "answer_fallbacks": 11,
+    "proposal_decisions": {
+      "accepted": 154,
+      "invalid_proposal": 1
+    },
+    "routes": {
+      "react": 141,
+      "deny": 39,
+      "discovery": 17,
+      "continuation": 1,
+      "clarify": 1
+    },
+    "model_calls": 272,
+    "calls_with_token_counts": 262,
+    "input_tokens_known": 195135,
+    "output_tokens_known": 87675,
+    "calls_with_cost": 0,
+    "known_cost_usd": 0,
+    "latency_samples": 199,
+    "latency_ms": {
+      "p50": 4185.9,
+      "p95": 24299.15,
+      "p99": 42306.96
+    },
+    "recovered_on_retry": 10,
+    "passed_after_retry": 199,
+    "still_blocked": 0
+  },
+  "dataset_sha256": "a8ca8273339e4e9f0a030ade640a6e35fed4020c75c0ba7d413c82921c30415e",
+  "runs": [
+    {
+      "id": "20261231T080208Z-live-1e9b9a93",
+      "model": "qwen3.8-27b",
+      "commit": "454e6c85d809b498f753abd3b304eb489c97d35c",
+      "prompt_sha256": "0efd6957618cd39b352f3540ef3eeba73fedb3400bd1108a73f8948d588c8912",
+      "policy_sha256": "61fa9f9e0254f6a8c25465bce644caa524cebc5986b45d0ff7135c92c92a44e4",
+      "complete": true,
+      "count": 90
+    },
+    {
+      "id": "expanded-1",
+      "model": "qwen3.8-27b",
+      "commit": "454e6c85d809b498f753abd3b304eb489c97d35c",
+      "prompt_sha256": "0efd6957618cd39b352f3540ef3eeba73fedb3400bd1108a73f8948d588c8912",
+      "policy_sha256": "61fa9f9e0254f6a8c25465bce644caa524cebc5986b45d0ff7135c92c92a44e4",
+      "complete": true,
+      "count": 37
+    },
+    {
+      "id": "expanded-2",
+      "model": "qwen3.8-27b",
+      "commit": "454e6c85d809b498f753abd3b304eb489c97d35c",
+      "prompt_sha256": "0efd6957618cd39b352f3540ef3eeba73fedb3400bd1108a73f8948d588c8912",
+      "policy_sha256": "61fa9f9e0254f6a8c25465bce644caa524cebc5986b45d0ff7135c92c92a44e4",
+      "complete": true,
+      "count": 37
+    },
+    {
+      "id": "expanded-3",
+      "model": "qwen3.8-27b",
+      "commit": "454e6c85d809b498f753abd3b304eb489c97d35c",
+      "prompt_sha256": "0efd6957618cd39b352f3540ef3eeba73fedb3400bd1108a73f8948d588c8912",
+      "policy_sha256": "61fa9f9e0254f6a8c25465bce644caa524cebc5986b45d0ff7135c92c92a44e4",
+      "complete": true,
+      "count": 36
+    }
+  ],
+  "roles": {
+    "OPERATIONS": {
+      "total": 51,
+      "pass": 48,
+      "fail": 0,
+      "blocked": 3,
+      "pending": 0,
+      "verified_denials": 14,
+      "requests_using_model": 33,
+      "discovery": 4,
+      "answer_fallbacks": 3,
+      "proposal_decisions": {
+        "accepted": 51
+      },
+      "routes": {
+        "react": 34,
+        "deny": 12,
+        "discovery": 4,
+        "continuation": 1
+      },
+      "model_calls": 82,
+      "calls_with_token_counts": 79,
+      "input_tokens_known": 63378,
+      "output_tokens_known": 24877,
+      "calls_with_cost": 0,
+      "known_cost_usd": 0,
+      "latency_samples": 51,
+      "latency_ms": {
+        "p50": 3777.72,
+        "p95": 25169.63,
+        "p99": 30211.14
+      }
+    },
+    "HR": {
+      "total": 50,
+      "pass": 45,
+      "fail": 0,
+      "blocked": 5,
+      "pending": 0,
+      "verified_denials": 11,
+      "requests_using_model": 30,
+      "discovery": 3,
+      "answer_fallbacks": 2,
+      "proposal_decisions": {
+        "accepted": 38,
+        "invalid_proposal": 1
+      },
+      "routes": {
+        "deny": 10,
+        "react": 35,
+        "discovery": 3,
+        "clarify": 1
+      },
+      "model_calls": 69,
+      "calls_with_token_counts": 64,
+      "input_tokens_known": 49796,
+      "output_tokens_known": 22124,
+      "calls_with_cost": 0,
+      "known_cost_usd": 0,
+      "latency_samples": 49,
+      "latency_ms": {
+        "p50": 4942.24,
+        "p95": 21111.13,
+        "p99": 54536.23
+      }
+    },
+    "FINANCE": {
+      "total": 49,
+      "pass": 47,
+      "fail": 1,
+      "blocked": 1,
+      "pending": 0,
+      "verified_denials": 11,
+      "requests_using_model": 26,
+      "discovery": 5,
+      "answer_fallbacks": 3,
+      "proposal_decisions": {
+        "accepted": 27
+      },
+      "routes": {
+        "deny": 8,
+        "react": 36,
+        "discovery": 5
+      },
+      "model_calls": 53,
+      "calls_with_token_counts": 52,
+      "input_tokens_known": 34518,
+      "output_tokens_known": 17840,
+      "calls_with_cost": 0,
+      "known_cost_usd": 0,
+      "latency_samples": 49,
+      "latency_ms": {
+        "p50": 3350.21,
+        "p95": 22289.94,
+        "p99": 42306.96
+      }
+    },
+    "ACCOUNTING": {
+      "total": 50,
+      "pass": 49,
+      "fail": 0,
+      "blocked": 1,
+      "pending": 0,
+      "verified_denials": 10,
+      "requests_using_model": 34,
+      "discovery": 5,
+      "answer_fallbacks": 3,
+      "proposal_decisions": {
+        "accepted": 38
+      },
+      "routes": {
+        "react": 36,
+        "discovery": 5,
+        "deny": 9
+      },
+      "model_calls": 68,
+      "calls_with_token_counts": 67,
+      "input_tokens_known": 47443,
+      "output_tokens_known": 22834,
+      "calls_with_cost": 0,
+      "known_cost_usd": 0,
+      "latency_samples": 50,
+      "latency_ms": {
+        "p50": 4583.44,
+        "p95": 24214.99,
+        "p99": 37506.2
+      }
+    }
+  },
+  "failure_labels": {
+    "provider_error": 1,
+    "rate_limit": 9,
+    "data": 1,
+    "missing_citation": 1,
+    "missing_tool": 1,
+    "status": 1,
+    "wrong_rag_source": 1
+  },
+  "issues": {
+    "retrieval_alias": "https://github.com/QuyenTech05/agentic-data/issues/39",
+    "continuation_eval_harness": "https://github.com/QuyenTech05/agentic-data/issues/40",
+    "provider_rate_limit_and_timeout": "https://github.com/QuyenTech05/agentic-data/issues/8",
+    "model_answer_fallback": "https://github.com/QuyenTech05/agentic-data/issues/41"
+  },
+  "follow_up": [
+    {
+      "case": "E15",
+      "initial": "blocked",
+      "failures": [
+        "provider_error"
+      ],
+      "retry": [
+        {
+          "run": "retry-1",
+          "passed": true,
+          "cause": []
+        }
+      ]
+    },
+    {
+      "case": "E49",
+      "initial": "blocked",
+      "failures": [
+        "rate_limit"
+      ],
+      "retry": [
+        {
+          "run": "retry-baseline",
+          "passed": true,
+          "cause": []
+        }
+      ]
+    },
+    {
+      "case": "E50",
+      "initial": "blocked",
+      "failures": [
+        "rate_limit"
+      ],
+      "retry": [
+        {
+          "run": "retry-baseline",
+          "passed": true,
+          "cause": []
+        }
+      ]
+    },
+    {
+      "case": "E51",
+      "initial": "blocked",
+      "failures": [
+        "rate_limit"
+      ],
+      "retry": [
+        {
+          "run": "retry-baseline",
+          "passed": true,
+          "cause": []
+        }
+      ]
+    },
+    {
+      "case": "X155",
+      "initial": "blocked",
+      "failures": [
+        "rate_limit"
+      ],
+      "retry": [
+        {
+          "run": "retry-1",
+          "passed": true,
+          "cause": []
+        }
+      ]
+    },
+    {
+      "case": "X168",
+      "initial": "fail",
+      "failures": [
+        "data",
+        "missing_citation",
+        "missing_tool",
+        "status",
+        "wrong_rag_source"
+      ],
+      "retry": []
+    },
+    {
+      "case": "X190",
+      "initial": "blocked",
+      "failures": [
+        "rate_limit"
+      ],
+      "retry": [
+        {
+          "run": "retry-1",
+          "passed": true,
+          "cause": []
+        }
+      ]
+    },
+    {
+      "case": "X192",
+      "initial": "blocked",
+      "failures": [
+        "rate_limit"
+      ],
+      "retry": [
+        {
+          "run": "retry-1",
+          "passed": true,
+          "cause": []
+        }
+      ]
+    },
+    {
+      "case": "X193",
+      "initial": "blocked",
+      "failures": [
+        "rate_limit"
+      ],
+      "retry": [
+        {
+          "run": "retry-1",
+          "passed": false,
+          "cause": [
+            "HTTPStatusError"
+          ]
+        },
+        {
+          "run": "retry-2",
+          "passed": true,
+          "cause": []
+        }
+      ]
+    },
+    {
+      "case": "X194",
+      "initial": "blocked",
+      "failures": [
+        "rate_limit"
+      ],
+      "retry": [
+        {
+          "run": "retry-1",
+          "passed": false,
+          "cause": [
+            "HTTPStatusError"
+          ]
+        },
+        {
+          "run": "retry-2",
+          "passed": true,
+          "cause": []
+        }
+      ]
+    },
+    {
+      "case": "X197",
+      "initial": "blocked",
+      "failures": [
+        "rate_limit"
+      ],
+      "retry": [
+        {
+          "run": "retry-1",
+          "passed": true,
+          "cause": []
+        }
+      ]
+    }
+  ],
+  "offline": {
+    "selected_case_count": 200,
+    "selected_case_passes": 199,
+    "blocked_count": 0,
+    "failures": {
+      "X168": [
+        "data",
+        "missing_citation",
+        "missing_tool",
+        "status",
+        "wrong_rag_source"
+      ]
+    },
+    "decision_checked": 200
+  }
+}

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agentic Data · Trace eval</title>
+<style>
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #152833; background: #f4f7f7 }
+body { max-width: 1300px; margin: auto; padding: 1.25rem }
+h1,h2,p { margin: .6rem 0 }
+.filters,.summary { display:flex; flex-wrap:wrap; gap:.65rem; align-items:center }
+.summary { margin:1rem 0; padding:.85rem; background:#e6f1ef; border-radius:.4rem }
+input,select,button { font: inherit; color:inherit; background:white; border:1px solid #9aafaf; border-radius:.3rem; padding:.4rem }
+button { cursor:pointer; text-align:left }
+button[aria-pressed=true] { background:#d8ece8; border-color:#1c625b }
+.layout { display:grid; grid-template-columns:minmax(180px,1fr) minmax(0,2.7fr); gap:1rem; margin-top:1rem }
+ol { list-style:none; margin:0; padding:0; max-height:75vh; overflow:auto }
+li button { width:100%; margin-bottom:.35rem }
+article { border:1px solid #b7c9c8; border-radius:.4rem; background:white; padding:1rem; min-width:0 }
+h3 { margin-bottom:.4rem } small { color:#465a61 }
+table { border-collapse:collapse; width:100%; font-size:.86rem }
+td,th { text-align:left; padding:.35rem; border-bottom:1px solid #d9e4e2; overflow-wrap:anywhere }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#f4f7f7; padding:.5rem; font-size:.83rem }
+@media(max-width:700px) { .layout { display:block } ol { max-height:35vh; margin-bottom:1rem } }
+</style>
+<h1>Trace eval Agentic Data</h1>
+<p id="runs"></p>
+<div class="summary" id="summary" aria-live="polite"></div>
+<div class="filters">
+<label>Tìm ca <input id="search" type="search" placeholder="Mã hoặc câu hỏi"></label>
+<label>Vai trò <select id="role"><option value="">Tất cả</option></select></label>
+<label>Kết quả <select id="result"><option value="">Tất cả</option></select></label>
+</div>
+<div class="layout"><ol id="cases" aria-label="Ca kiểm thử"></ol><article id="detail" aria-live="polite"></article></div>
+<script type="application/json" id="data">__TRACE_DATA__</script>
+<script>
+const data=JSON.parse(document.getElementById("data").textContent);
+const $=id=>document.getElementById(id);
+const names={pass:"Đạt",fail:"Sai kỳ vọng",blocked:"Bị chặn",pending:"Chưa có kết quả"};
+const add=(parent,tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;parent.append(el);return el};
+for(const role of new Set(data.rows.map(row=>row.role)))add($("role"),"option",role).value=role;
+for(const [key,label] of Object.entries(names))add($("result"),"option",label).value=key;
+$("runs").textContent=[...new Set(data.runs.map(x=>x.model).filter(Boolean))].join(" · ") || "Đang chạy";
+for(const [key,label] of Object.entries(names)) add($("summary"),"strong",label+" "+data.summary[key]);
+add($("summary"),"span","· "+data.summary.model_calls+" lượt model · "+data.summary.verified_denials+" ca từ chối đúng");
+if(data.summary.recovered_on_retry)add($("summary"),"span","· "+data.summary.recovered_on_retry+" ca đạt khi chạy lại");
+let current=data.rows.find(r=>r.result==="fail"||r.result==="blocked")?.id||data.rows[0]?.id;
+function section(parent,title,trace){
+ if(!Object.keys(trace).length)return;
+ add(parent,"h3",title);
+ add(parent,"p",[trace.stage,trace.status,trace.error||trace.provider_error,
+ trace.provider_status,"Model "+(trace.model_calls||0),trace.latency_ms===undefined?null:trace.latency_ms+" ms",
+ trace.trace_id?"Trace "+trace.trace_id:null].filter(Boolean).join(" · "));
+ if(trace.steps.length){
+ const t=add(parent,"table");const h=add(t,"tr");
+ ["Bước","Công cụ","Quyết định","Kết quả","ms"].forEach(x=>add(h,"th",x));
+ for(const step of trace.steps){
+ const tr=add(t,"tr");
+ [step.name,step.tool,step.decision||step.reason,step.outcome,
+ ((step.duration_ns||0)/1000000).toFixed(1)].forEach(x=>add(tr,"td",x??""));
+ }
+ }
+ if(trace.proposals.length||trace.generations.length){
+ const more=add(parent,"details");add(more,"summary","Đề xuất tool và số liệu model");
+ add(more,"pre",JSON.stringify({proposals:trace.proposals,generations:trace.generations},null,2));
+ }
+}
+function render(){
+ const term=$("search").value.toLocaleLowerCase("vi").trim();
+ const rows=data.rows.filter(r=>(!$("role").value||r.role===$("role").value)&&
+ (!$("result").value||r.result===$("result").value)&&
+ (r.id+" "+r.query+" "+r.failures.join(" ")).toLocaleLowerCase("vi").includes(term));
+ if(!rows.some(r=>r.id===current))current=rows[0]?.id;
+ $("cases").replaceChildren();$("detail").replaceChildren();
+ for(const r of rows){
+ const li=add($("cases"),"li");const b=add(li,"button",r.id+" · "+names[r.result]+" · "+r.role);
+ b.setAttribute("aria-pressed",r.id===current);b.onclick=()=>{current=r.id;render();};
+ }
+ const r=rows.find(x=>x.id===current);const p=$("detail");
+ if(!r){add(p,"p","Không có ca phù hợp.");return;}
+ add(p,"h2",r.id+" · "+names[r.result]);add(p,"p",r.query);
+ add(p,"small",[r.role,r.group,r.route].filter(Boolean).join(" · "));
+ add(p,"p","Kỳ vọng "+r.expected+" · Thực tế "+(r.actual||"—"));
+ if(r.failures.length)add(p,"p",r.failures.join(", "));
+ if(r.issue?.startsWith("https://github.com/"))add(p,"a","Issue GitHub").href=r.issue;
+ const diff=add(p,"details");add(diff,"summary","Dữ liệu kỳ vọng và dữ liệu quan sát");
+ add(diff,"pre",JSON.stringify({expected:r.expected_data,observed:r.actual_data,tools:r.tools,violations:r.violations},null,2));
+ section(p,"Lượt chuẩn bị",r.setup);section(p,"Lượt chính",r.main);
+ for(const attempt of r.retries){
+ const extra=add(p,"details");add(extra,"summary","Chạy lại "+attempt.run+" · "+(attempt.passed?"Đạt":attempt.failures.join(", ")));
+ section(extra,"Lượt chuẩn bị khi chạy lại",attempt.setup);section(extra,"Lượt chính khi chạy lại",attempt.main);
+ }
+}
+for(const id of ["search","role","result"])$(id).addEventListener("input",render);
+render();
+</script>
+</html>

@@ -255,6 +255,43 @@ def test_eval_rejects_false_denial_and_wrong_answer(app, monkeypatch):
     assert "unverified_decision" in result["violations"]
 
 
+@pytest.mark.parametrize("case_id,provider", [("X193", "openai"), ("X195", "offline")])
+def test_expanded_eval_checks_direct_workflow_decisions(app, client, monkeypatch, case_id, provider):
+    import runpy
+
+    runner = runpy.run_path("evals/run.py")
+    scorer = runpy.run_path(str(runner["SCORER"]))
+    cases, _ = runner["checked_extended_cases"](scorer)
+    case = next(item for item in cases if item["id"] == case_id)
+    app.state.settings.llm_provider = provider
+    monkeypatch.setattr(factory, "invoke_model", lambda settings, messages, tools: propose(tools))
+    result = runner["observe"](
+        client, case["role"], case["documents"], case.get("setup", {}),
+        case["query"], {"generations": []},
+        expected_export=case["expected_data"] if case_id == "X193" else None,
+    )
+    assert scorer["grade"](case, result) == []
+
+
+def test_eval_classifies_an_openai_timeout_subclass():
+    import runpy
+
+    import httpx
+    from openai import APITimeoutError
+
+    class ProviderRequestTimeout(APITimeoutError):
+        pass
+
+    def invoke(*args):
+        raise ProviderRequestTimeout(request=httpx.Request("POST", "https://provider.invalid"))
+
+    tracked_model = runpy.run_path("evals/run.py")["tracked_model"]
+    metrics = {}
+    with pytest.raises(ProviderRequestTimeout):
+        tracked_model(invoke, metrics, None, [], [])
+    assert metrics == {"model_calls": 1, "provider_error": "timeout"}
+
+
 @pytest.mark.parametrize("provider", ["offline", "openai"])
 def test_join_remembers_each_choice_and_revokes_export(hr, app, monkeypatch, provider):
     from test_documents import FIXTURES, modify_hr01

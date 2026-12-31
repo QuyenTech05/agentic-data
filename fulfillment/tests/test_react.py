@@ -251,3 +251,21 @@ def test_comparison_has_separate_periods(app, client, monkeypatch, uid):
     assert "2026-10-01" in periods[0][0].content
     assert "2026-11-01" in periods[1][0].content
     assert not any(msg.type == "tool" for msg in periods[1])
+
+
+def test_provider_does_not_force_empty_arguments(app, monkeypatch):
+    from unittest.mock import patch
+
+    settings = app.state.settings
+    settings.llm_provider = "openai"
+    settings.llm_model = "test"
+    settings.llm_api_key = "fake"
+    with patch("langchain_openai.ChatOpenAI") as model:
+        bind = model.return_value.bind_tools
+        for fields, choice in (({}, None), ({"field": {"type": "string"}}, "required")):
+            tools = [{"function": {"parameters": {"properties": fields}}}]
+            factory.invoke_model(settings, [], tools)
+            bind.assert_called_with(tools, parallel_tool_calls=False, tool_choice=choice)
+        bind.reset_mock()
+        factory.invoke_model(settings, [], [])
+        bind.assert_not_called()

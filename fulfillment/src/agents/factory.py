@@ -34,4 +34,8 @@ def invoke_model(settings, messages, tools):
     )
     if not tools:
         return model.invoke(messages)
-    return model.bind_tools(tools, parallel_tool_calls=False, tool_choice="required").invoke(messages)
+    # Some compatible providers invent a field when forced to emit an empty object.
+    required = all(tool["function"]["parameters"]["properties"] for tool in tools)
+    return model.bind_tools(
+        tools, parallel_tool_calls=False, tool_choice="required" if required else None
+    ).invoke(messages)

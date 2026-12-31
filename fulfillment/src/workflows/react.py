@@ -14,7 +14,15 @@ from pydantic import ValidationError
 
 from agents import factory
 from guardrails.privacy import filter_model_query
-from guardrails.react import Proposal, answer_options, inspection_schema, proposal_schema
+from guardrails.react import (
+    UNVERIFIED_ANSWER,
+    Proposal,
+    answer_facts,
+    answer_options,
+    inspection_schema,
+    matches_answer_facts,
+    proposal_schema,
+)
 from tools.chat_limits import record_limit
 from tools.telemetry import Outcome, Usage
 
@@ -213,6 +221,8 @@ class Planner:
         )
 
     def answer(self, data):
+        if (facts := answer_facts(data)) is not None:
+            return self.write_verified_answer(facts)
         options = answer_options(data)
         # The model may phrase the verified facts only within this closed vocabulary.
         messages = [
@@ -240,3 +250,59 @@ class Planner:
             step.outcome = Outcome.FAILED
             step.decision = "fallback"
             return options[0]
+
+    def write_verified_answer(self, facts):
+        question = self.messages[1]
+        if "day_next_month" in facts:
+            fact = f"Ngày chốt kỳ của tháng sau là ngày {facts['day_next_month']}."
+            constraint = "Dùng chữ 'ngày' và ghi ngày bằng chữ số."
+        else:
+            question = HumanMessage(content="Chênh lệch tồn kho là bao nhiêu đơn vị? Trả số có dấu.")
+            amount = facts["delta"].replace(".", ",")
+            fact = f"Chênh lệch tồn kho đã xác minh là {amount} đơn vị."
+            constraint = (
+                "Ghi giá trị bằng chữ số, giữ nguyên dấu + hoặc - và cụm 'đơn vị'. "
+                "Chỉ nêu chênh lệch, không nhắc lại SKU, kho hoặc kỳ."
+            )
+        prompt = SystemMessage(
+            content=(
+                "Trả lời bằng một câu tiếng Việt ngắn. Tự diễn đạt từ dữ kiện đã xác minh. "
+                "Không thêm dữ kiện, nguồn, Markdown hoặc gọi công cụ. "
+                f"{constraint} {fact}"
+            )
+        )
+        messages = [prompt, question]
+        for attempt in (1, 2):
+            reply = self.invoke(messages, [])
+            text = reply.content.strip() if isinstance(reply.content, str) else None
+            reason = None
+            if reply.tool_calls or reply.invalid_tool_calls:
+                reason = "unexpected_tool_call"
+            elif text is None:
+                reason = "non_text_content"
+            elif not matches_answer_facts(text, facts):
+                reason = "unverified_facts"
+            with self.trace.step(
+                "validate_answer",
+                kind="span",
+                metadata={
+                    "purpose": "verified_facts",
+                    "reason": reason,
+                },
+            ) as step:
+                step.attempt = attempt
+                if reason is None:
+                    step.decision = "accepted"
+                    return text
+                step.outcome = Outcome.FAILED
+                step.decision = "retry" if attempt == 1 else "fallback"
+            if attempt == 1:
+                messages.append(
+                    SystemMessage(
+                        content=(
+                            "Câu trước chưa được xác minh. Viết lại một câu theo đúng định dạng yêu cầu. "
+                            f"{constraint} {fact}"
+                        )
+                    )
+                )
+        return UNVERIFIED_ANSWER

@@ -341,3 +341,78 @@ def test_answer_validation_traces_only_safe_reason(monkeypatch, reply, reason):
     attrs = span_metadata(trace.finish(), "validate_answer")[0]
     assert attrs["decision"] == ("fallback" if reason else "accepted")
     assert attrs.get("reason") == reason
+
+
+def test_day_answer_checks_the_sentence_and_retries_once(monkeypatch):
+    from langchain.messages import AIMessage
+
+    from guardrails.react import UNVERIFIED_ANSWER, answer_facts, matches_answer_facts
+    from workflows.react import Planner
+
+    data = {"section": "Chốt kỳ", "day_next_month": 3}
+    rejected = [
+        "Kết quả tra cứu",
+        "Chốt kỳ vào ngày 4 của tháng sau.",
+        "Chốt kỳ vào ngày 3 của tháng này.",
+        "Chốt kỳ vào ngày 3 của tháng sau, theo FI09.",
+        "Không chốt kỳ vào ngày 3 của tháng sau.",
+    ]
+    accepted = "Ngày 03 tháng kế tiếp."
+    facts = answer_facts(data)
+    assert matches_answer_facts("Chốt báo cáo vào ngày 3 của tháng kế tiếp.", facts)
+    assert not matches_answer_facts("Chốt báo cáo vào ngày 3 của tháng này.", facts)
+    assert all(not matches_answer_facts(text, facts) for text in rejected)
+    for correction, expected in [(accepted, accepted), (rejected[-1], UNVERIFIED_ANSWER)]:
+        trace = Trace(uuid4(), "chat")
+        planner = Planner(None, "Tra cứu", trace, None, None)
+        replies = iter([AIMessage(content=rejected[0]), AIMessage(content=correction)])
+        monkeypatch.setattr(planner, "invoke", lambda *_: next(replies))
+        assert planner.answer(data) == expected
+        steps = span_metadata(trace.finish(), "validate_answer")
+        assert [step["decision"] for step in steps] == [
+            "retry",
+            "accepted" if correction == accepted else "fallback",
+        ]
+        assert all(step["purpose"] == "verified_facts" for step in steps)
+        assert steps[0]["reason"] == "unverified_facts"
+        assert correction not in json.dumps(trace.spans, ensure_ascii=False)
+
+
+@pytest.mark.parametrize(
+    ("delta", "reply", "wrong_direction"),
+    [
+        (-40, "Tồn kho đã giảm −40 đơn vị.", "Tồn kho tăng -40 đơn vị."),
+        (1.5, "Mức chênh lệch tồn kho là +1,5 đơn vị.", "Giảm +1,5 đơn vị."),
+    ],
+)
+def test_delta_answer_remains_model_written_and_preserves_sign(
+    monkeypatch,
+    delta,
+    reply,
+    wrong_direction,
+):
+    from langchain.messages import AIMessage
+
+    from guardrails.react import answer_facts, matches_answer_facts
+    from workflows.react import Planner
+
+    data = {"delta": delta}
+    facts = answer_facts(data)
+    assert not matches_answer_facts(wrong_direction, facts)
+    assert not matches_answer_facts(reply.replace("đơn vị", "VND"), facts)
+    assert not matches_answer_facts(reply.replace("+", "").replace("−", ""), facts)
+    trace = Trace(uuid4(), "chat")
+    planner = Planner(None, "Tồn SKU A tại HN tháng 11 thay đổi bao nhiêu?", trace, None, None)
+    replies = iter([AIMessage(content=wrong_direction), AIMessage(content=reply)])
+
+    def respond(messages, tools):
+        assert not tools
+        assert all("SKU A" not in msg.content for msg in messages)
+        return next(replies)
+
+    monkeypatch.setattr(planner, "invoke", respond)
+    assert planner.answer(data) == reply
+    assert [step["decision"] for step in span_metadata(trace.finish(), "validate_answer")] == [
+        "retry",
+        "accepted",
+    ]

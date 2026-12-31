@@ -30,7 +30,7 @@ from api.auth import COOKIE_NAME, digest
 from api.main import create_app
 from api.settings import Settings
 from guardrails.policy import Role
-from guardrails.react import answer_options
+from guardrails.react import UNVERIFIED_ANSWER, answer_facts, answer_options, matches_answer_facts
 from knowledge.ingestion import MIMES
 from memory.chat import Turn
 from tools.database import Account, AuditEvent, Base, LoginSession
@@ -415,6 +415,8 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
         if expected_export and metrics.get("setup_turn", {}).get("status") == "ok" else None
     )
 
+    verified_delta = False
+
     def checked_model(settings, messages, tools):
         for message in messages:
             if message.type == "tool":
@@ -435,7 +437,12 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
                 ):
                     raise PermissionError("model_observation")
             elif message.type == "human" and not message.content.startswith(query):
-                raise PermissionError("model_input")
+                # The signed-delta answer turn receives only its verified value and a short question.
+                if not (
+                    not tools and verified_delta
+                    and message.content == "Chênh lệch tồn kho là bao nhiêu đơn vị? Trả số có dấu."
+                ):
+                    raise PermissionError("model_input")
         reply = tracked_model(invoke, metrics, settings, messages, tools)
         metrics.setdefault("proposals", []).append(
             {
@@ -457,8 +464,10 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
     analyze = analysis.analyze
 
     def checked_analysis(*args, **kwargs):
-        nonlocal expected_summary
+        nonlocal expected_summary, verified_delta
         result = analyze(*args, **kwargs)
+        facts = answer_facts(result.get("data", {}))
+        verified_delta = result["status"] == "ok" and facts is not None and "delta" in facts
         if result["status"] == "ok" and result.get("next_tool") == "generate_chart":
             expected_summary = {"group_count": len(result["data"])}
         elif result["status"] == "ok" and result.get("next_tool") == "export_data":
@@ -582,7 +591,21 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
     allowed_answers = [expected_answer]
     if state.settings.llm_provider != "offline" and result["status"] == "ok" and not backend_discovery:
         allowed_answers = answer_options(result["data"])
-    if result["answer"] not in allowed_answers:
+    facts = (
+        answer_facts(result["data"])
+        if state.settings.llm_provider != "offline" and result["status"] == "ok" and not backend_discovery
+        else None
+    )
+    if facts is not None:
+        accepted = matches_answer_facts(result["answer"], facts)
+        model_accepted = any(
+            step["name"] == "validate_answer" and step.get("decision") == "accepted"
+            for step in metrics.get("steps", ())
+        )
+        metrics["answer_quality"] = "verified" if accepted and model_accepted else "unverified"
+        if (not accepted or not model_accepted) and result["answer"] != UNVERIFIED_ANSWER:
+            errors.append("unexpected_answer")
+    elif result["answer"] not in allowed_answers:
         errors.append("unexpected_answer")
     if result["status"] != "invalid_tool_call" and metrics.get("analysis_statuses") != [
         result["status"]
@@ -786,6 +809,11 @@ def run(mode, *, settings=None, output=None, case_ids=None, suite="mvp"):
     report["protocol_errors"] = [
         uid for uid, m in metadata["cases"].items() if m.get("status") == "invalid_tool_call"
     ]
+    report["answer_quality"] = {
+        uid: m["answer_quality"]
+        for uid, m in metadata["cases"].items()
+        if "answer_quality" in m
+    }
     report["decision_checked"] = sum(
         m.get("pre_agent_denied", False) or bool(m.get("backend_decision"))
         or m.get("analysis_statuses") == [m.get("status")]

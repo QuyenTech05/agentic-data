@@ -130,7 +130,8 @@ def matches_answer_facts(text, facts):
     if "day_next_month" in facts:
         match = re.fullmatch(
             r"(?:"
-            r"(?:hạn )?chốt kỳ (?:là |sẽ |được thực hiện )?(?:vào )?ngày (?P<day>0?[1-9]|[12][0-9]|3[01])"
+            r"(?:hạn )?chốt (?:kỳ|báo cáo) (?:là |sẽ |được thực hiện )?"
+            r"(?:vào )?ngày (?P<day>0?[1-9]|[12][0-9]|3[01])"
             r" (?:của )?tháng (?:sau|kế tiếp|tiếp theo)"
             r"|ngày (?P<short_day>0?[1-9]|[12][0-9]|3[01]) (?:của )?tháng (?:sau|kế tiếp|tiếp theo)"
             r")[.!]?",

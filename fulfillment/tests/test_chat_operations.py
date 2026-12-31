@@ -358,7 +358,10 @@ def test_day_answer_checks_the_sentence_and_retries_once(monkeypatch):
         "Không chốt kỳ vào ngày 3 của tháng sau.",
     ]
     accepted = "Ngày 03 tháng kế tiếp."
-    assert all(not matches_answer_facts(text, answer_facts(data)) for text in rejected)
+    facts = answer_facts(data)
+    assert matches_answer_facts("Chốt báo cáo vào ngày 3 của tháng kế tiếp.", facts)
+    assert not matches_answer_facts("Chốt báo cáo vào ngày 3 của tháng này.", facts)
+    assert all(not matches_answer_facts(text, facts) for text in rejected)
     for correction, expected in [(accepted, accepted), (rejected[-1], UNVERIFIED_ANSWER)]:
         trace = Trace(uuid4(), "chat")
         planner = Planner(None, "Tra cứu", trace, None, None)

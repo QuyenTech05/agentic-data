@@ -61,14 +61,19 @@ async function check() {
         chat.getByText("Gửi câu hỏi", { exact: true }).click(),
       ]);
       assert.equal(res.status(), 200);
+      const headersReceived = Date.now();
       const frames = (await res.text()).split("\n\n");
       const received = Date.now();
       assert.equal(frames[0], 'event: progress\ndata: {"status": "processing"}');
       const result = frames.find((frame) => frame.startsWith("event: result\ndata: "));
-      assert(result, "Chat stream must finish with a result");
+      const failure = frames.find((frame) => frame.startsWith("event: error\ndata: "));
+      const id = res.headers()["x-request-id"];
+      const requestId = /^[0-9a-f-]{36}$/i.test(id) ? id : "unavailable";
+      assert(result, `${user} chat ${requestId} finished without a result${failure
+        ? ` (status ${Number(JSON.parse(failure.split("\ndata: ")[1]).status)})` : ""}`);
       const output = JSON.parse(result.slice("event: result\ndata: ".length));
       assert.equal(output.status, "ok");
-      console.log(user, "API ms", received - started);
+      console.log(user, requestId, "SSE headers ms", headersReceived - started, "API ms", received - started);
       await log.waitFor();
       console.log(user, "render wait ms", Date.now() - received);
       await results.getByRole("button", { name: `Nguồn (${output.sources.length})` }).click();

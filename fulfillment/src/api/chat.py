@@ -120,36 +120,68 @@ async def stream_chat(body: Question, request: Request, token: SessionCookie = N
 
     actor = await run_in_threadpool(authenticate)
     disconnected = Event()
+    loop = asyncio.get_running_loop()
+    outgoing = asyncio.Queue()
 
     def check_connection():
         if disconnected.is_set():
             raise ChatDisconnected()
 
+    def send_token(delta):
+        sent = Event()
+        loop.call_soon_threadsafe(outgoing.put_nowait, ("token", {"delta": delta}, sent))
+        # Bound how long a slow client can retain the short publication lock.
+        if not sent.wait(5):
+            disconnected.set()
+        check_connection()
+
     def resolve():
         with request.app.state.database() as db:
-            return resolve_chat(body, request, db, actor, check_connection=check_connection)
+            return resolve_chat(
+                body, request, db, actor, check_connection=check_connection,
+                emit_token=send_token,
+            )
 
     def event(kind, payload):
         return f"event: {kind}\ndata: {json.dumps(jsonable_encoder(payload), ensure_ascii=False)}\n\n"
 
-    async def events():
-        task = None
+    async def complete():
         try:
-            yield event("progress", {"status": "processing"})
-            task = asyncio.create_task(run_in_threadpool(resolve))
-            while not (await asyncio.wait({task}, timeout=10))[0]:
-                yield ": keepalive\n\n"
-            yield event("result", task.result())
+            result = jsonable_encoder(await run_in_threadpool(resolve))
         except HTTPException as error:
             payload = {"status": error.status_code}
             retry_after = (error.headers or {}).get("Retry-After", "")
             if retry_after.isdecimal():
                 payload["retry_after"] = int(retry_after)
-            yield event("error", payload)
+            outgoing.put_nowait(("error", payload, None))
         except Exception:
-            yield event("error", {"status": 503})
+            outgoing.put_nowait(("error", {"status": 503}, None))
+        else:
+            outgoing.put_nowait(("result", result, None))
+
+    async def events():
+        task = None
+        sent = None
+        try:
+            yield event("progress", {"status": "processing"})
+            task = asyncio.create_task(complete())
+            while True:
+                try:
+                    kind, payload, sent = await asyncio.wait_for(outgoing.get(), timeout=10)
+                except TimeoutError:
+                    yield ": keepalive\n\n"
+                    continue
+                if not sent or not disconnected.is_set():
+                    yield event(kind, payload)
+                if sent:
+                    sent.set()
+                    sent = None
+                if kind != "token":
+                    break
         finally:
             disconnected.set()
+            if sent:
+                sent.set()
             if task is not None and not task.done():
                 task.cancel()
 
@@ -158,7 +190,7 @@ async def stream_chat(body: Question, request: Request, token: SessionCookie = N
     })
 
 
-def resolve_chat(body, request, db, actor, *, check_connection=lambda: None):
+def resolve_chat(body, request, db, actor, *, check_connection=lambda: None, emit_token=None):
     from knowledge.retrieval import search_documents
 
     check_connection()
@@ -234,6 +266,33 @@ def resolve_chat(body, request, db, actor, *, check_connection=lambda: None):
     def search(query, document_ids):
         return search_documents(db, actor, query, [UUID(str(k)) for k in document_ids])
 
+    def verified_sources(result):
+        refs = {str(k) for k in (*result.get("sources", []), *result.get("citations", []))}
+        if prior and (
+            result.get("uses_previous")
+            or any(word in query.lower() for word in ("tiếp tục", "vừa rồi", "trước đó", "bảng trên"))
+        ):
+            refs.update(prior.versions)
+            versions.update(prior.versions)
+        docs = published_docs(db, refs, lock=True) if refs else {}
+        data = result.get("data", {}) if result["status"] in ("ok", "conflict") else {}
+        if not session_current(lock=True) or (not refs and data.get("rows")) or any(
+            k not in docs or docs[k].published_at.isoformat() != versions.get(k) for k in refs
+        ):
+            raise StaleSource()
+        with trace.step("check_sources", kind="span") as step:
+            step.decision = "fresh"
+        return refs, docs
+
+    def emit_answer(result, delta):
+        check_connection()
+        verified_sources(result)
+        check_connection()
+        with trace.step("stream_token", kind="span") as step:
+            step.decision = "verified_prefix"
+        emit_token(delta)
+        db.commit()
+
     query = body.message
     if body.source_id is not None:
         selected = str(body.source_id)
@@ -263,6 +322,7 @@ def resolve_chat(body, request, db, actor, *, check_connection=lambda: None):
                 cache=request.app.state.schema_cache,
                 reserve_analysis=lambda: resources.enter_context(analysis_slot(database, settings, actor, trace)),
                 select_model=lambda: choose_model(database, settings, actor, body.conversation_id, trace),
+                emit_answer=emit_answer if emit_token else None,
             )
     except ChatLimited as error:
         limit_response(error, db, request, actor, trace, "chat")
@@ -282,22 +342,12 @@ def resolve_chat(body, request, db, actor, *, check_connection=lambda: None):
     result = jsonable_encoder(raw)
     status = result["status"]
     data = result.get("data", {}) if status in ("ok", "conflict") else {}
-    refs = {str(k) for k in result.get("sources", [])} | set(result.get("citations", []))
-    if prior and (
-        result.get("uses_previous")
-        or any(word in query.lower() for word in ("tiếp tục", "vừa rồi", "trước đó", "bảng trên"))
-    ):
-        refs.update(prior.versions)
-        versions.update(prior.versions)
     # Avoid locking every document while a model is planning. Check and lock
     # only the actual dependencies again before persisting or returning data.
-    docs = published_docs(db, refs, lock=True) if refs else {}
-    if not session_current(lock=True) or (not refs and data.get("rows")) or any(
-        k not in docs or docs[k].published_at.isoformat() != versions.get(k) for k in refs
-    ):
+    try:
+        refs, docs = verified_sources(result)
+    except StaleSource:
         stale_source()
-    with trace.step("check_sources", kind="span") as step:
-        step.decision = "fresh"
     public = {
         k
         for k in refs

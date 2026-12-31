@@ -13,7 +13,7 @@ with (ROOT / "config/tools.csv").open() as stream:
     }
 
 
-def invoke_model(settings, messages, tools, *, http_client=None):
+def chat_model(settings, *, http_client=None):
     from langchain_openai import ChatOpenAI
 
     if (
@@ -24,7 +24,7 @@ def invoke_model(settings, messages, tools, *, http_client=None):
         raise ValueError("missing_model_configuration")
     if settings.llm_provider == "openai-compatible" and not settings.llm_base_url:
         raise ValueError("missing_endpoint")
-    model = ChatOpenAI(
+    return ChatOpenAI(
         model=settings.llm_model,
         api_key=settings.llm_api_key,
         base_url=settings.llm_base_url or None,
@@ -33,6 +33,10 @@ def invoke_model(settings, messages, tools, *, http_client=None):
         timeout=25,
         temperature=0,
     )
+
+
+def invoke_model(settings, messages, tools, *, http_client=None):
+    model = chat_model(settings, http_client=http_client)
     if not tools:
         return model.invoke(messages)
     # Some compatible providers invent a field when forced to emit an empty object.
@@ -40,3 +44,7 @@ def invoke_model(settings, messages, tools, *, http_client=None):
     return model.bind_tools(
         tools, parallel_tool_calls=False, tool_choice="required" if required else None
     ).invoke(messages)
+
+
+def stream_answer(settings, messages):
+    yield from chat_model(settings).stream(messages)

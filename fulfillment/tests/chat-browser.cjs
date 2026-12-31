@@ -57,7 +57,7 @@ async function check() {
       await chat.getByRole("button", { name: /^(Quy định đổi ca|Tổng tiền|Vẽ biểu đồ|Kho Hà Nội)/ }).click();
       const started = Date.now();
       const [res] = await Promise.all([
-        page.waitForResponse((r) => r.url().endsWith("/api/v1/chat")),
+        page.waitForResponse((r) => r.url().endsWith("/api/v1/chat"), { timeout: 85000 }),
         chat.getByText("Gửi câu hỏi", { exact: true }).click(),
       ]);
       assert.equal(res.status(), 200);

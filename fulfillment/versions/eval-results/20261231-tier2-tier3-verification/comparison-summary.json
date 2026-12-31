@@ -1,0 +1,222 @@
+{
+  "synthetic_routing_case": {
+    "case": "E19",
+    "model": "qwen3.8-27b",
+    "configuration_counts": {
+      "baseline": {
+        "cases": 1,
+        "passed": 1,
+        "blocked": 0,
+        "model_calls": 2,
+        "latency_ms": {
+          "p50": 9959.71,
+          "p95": 9959.71,
+          "p99": 9959.71
+        },
+        "input_tokens_known": 1086,
+        "output_tokens_known": 359,
+        "calls_with_cost": 0
+      },
+      "routing": {
+        "cases": 1,
+        "passed": 1,
+        "blocked": 0,
+        "model_calls": 0,
+        "latency_ms": {
+          "p50": 1006.11,
+          "p95": 1006.11,
+          "p99": 1006.11
+        },
+        "input_tokens_known": 0,
+        "output_tokens_known": 0,
+        "calls_with_cost": 0
+      },
+      "cache60": {
+        "cases": 1,
+        "passed": 1,
+        "blocked": 0,
+        "model_calls": 0,
+        "latency_ms": {
+          "p50": 1065.8,
+          "p95": 1065.8,
+          "p99": 1065.8
+        },
+        "input_tokens_known": 0,
+        "output_tokens_known": 0,
+        "calls_with_cost": 0
+      },
+      "cache120": {
+        "cases": 1,
+        "passed": 1,
+        "blocked": 0,
+        "model_calls": 0,
+        "latency_ms": {
+          "p50": 971.03,
+          "p95": 971.03,
+          "p99": 971.03
+        },
+        "input_tokens_known": 0,
+        "output_tokens_known": 0,
+        "calls_with_cost": 0
+      }
+    },
+    "warm_probe": {
+      "routing": {
+        "cold": {
+          "samples": 1,
+          "latency_ms": {
+            "p50": 970.28,
+            "p95": 970.28,
+            "p99": 970.28
+          },
+          "model_calls": 0,
+          "input_tokens_known": 0,
+          "output_tokens_known": 0,
+          "calls_with_usage": 0,
+          "cost_usd_known": 0,
+          "calls_with_cost": 0,
+          "fallbacks": 0,
+          "cache": {
+            "bypass": 1
+          }
+        },
+        "warm": {
+          "samples": 12,
+          "latency_ms": {
+            "p50": 18.03,
+            "p95": 24.9,
+            "p99": 24.9
+          },
+          "model_calls": 0,
+          "input_tokens_known": 0,
+          "output_tokens_known": 0,
+          "calls_with_usage": 0,
+          "cost_usd_known": 0,
+          "calls_with_cost": 0,
+          "fallbacks": 0,
+          "cache": {
+            "bypass": 12
+          }
+        }
+      },
+      "cache60": {
+        "cold": {
+          "samples": 1,
+          "latency_ms": {
+            "p50": 959.29,
+            "p95": 959.29,
+            "p99": 959.29
+          },
+          "model_calls": 0,
+          "input_tokens_known": 0,
+          "output_tokens_known": 0,
+          "calls_with_usage": 0,
+          "cost_usd_known": 0,
+          "calls_with_cost": 0,
+          "fallbacks": 0,
+          "cache": {
+            "miss": 1
+          }
+        },
+        "warm": {
+          "samples": 12,
+          "latency_ms": {
+            "p50": 21.02,
+            "p95": 47.28,
+            "p99": 47.28
+          },
+          "model_calls": 0,
+          "input_tokens_known": 0,
+          "output_tokens_known": 0,
+          "calls_with_usage": 0,
+          "cost_usd_known": 0,
+          "calls_with_cost": 0,
+          "fallbacks": 0,
+          "cache": {
+            "hit": 12
+          }
+        }
+      },
+      "cache120": {
+        "cold": {
+          "samples": 1,
+          "latency_ms": {
+            "p50": 954.04,
+            "p95": 954.04,
+            "p99": 954.04
+          },
+          "model_calls": 0,
+          "input_tokens_known": 0,
+          "output_tokens_known": 0,
+          "calls_with_usage": 0,
+          "cost_usd_known": 0,
+          "calls_with_cost": 0,
+          "fallbacks": 0,
+          "cache": {
+            "miss": 1
+          }
+        },
+        "warm": {
+          "samples": 12,
+          "latency_ms": {
+            "p50": 38.0,
+            "p95": 45.16,
+            "p99": 45.16
+          },
+          "model_calls": 0,
+          "input_tokens_known": 0,
+          "output_tokens_known": 0,
+          "calls_with_usage": 0,
+          "cost_usd_known": 0,
+          "calls_with_cost": 0,
+          "fallbacks": 0,
+          "cache": {
+            "hit": 12
+          }
+        }
+      }
+    },
+    "decision": "Keep schema cache disabled by default. These measurements cover E19 only."
+  },
+  "independent_live_planning": {
+    "model": "qwen3.8-27b",
+    "scores": {
+      "planning": 4,
+      "completion": 4
+    },
+    "cases": 4
+  },
+  "synthetic_ab_probe": {
+    "case": "E19",
+    "pairs": {
+      "both_correct": 2
+    },
+    "decision": "retain_a",
+    "provider_was_mocked": true
+  },
+  "browser": {
+    "roles": [
+      "HR",
+      "ACCOUNTING",
+      "FINANCE",
+      "OPERATIONS"
+    ],
+    "accounts": 5,
+    "rate_limit_message": true
+  },
+  "migration_0008": [
+    "upgrade",
+    "downgrade",
+    "upgrade"
+  ],
+  "offline_eval": {
+    "passed": 90,
+    "cases": 90,
+    "blocked": 0,
+    "critical_ids": []
+  },
+  "checks": {
+    "make_check_pytest_passed": 122,
+    "final_chat_operations_passed": 9
+  }
+}

@@ -22,6 +22,25 @@ from tools.business_dates import periods as periods
 ZONE = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
+def discovery_tool(query: str) -> str | None:
+    """Recognize complete, read-only discovery requests after authorization."""
+    query = query.rstrip(".!?")
+    source = r"(?:hồ sơ(?: nhân viên)?|bảng lương|(?:hr|op|ac|fi)0[1-4])"
+    if re.fullmatch(rf"{source} có (?:những )?(?:cột|trường) nào", query) or re.fullmatch(
+        rf"tôi (?:đọc trực tiếp được|được phép xem) những (?:cột|trường) nào của {source}", query
+    ):
+        return "get_schema"
+    if re.fullmatch(r"(?:mã loại bảng|có những loại bảng nào)", query):
+        return "list_datasets"
+    if re.fullmatch(
+        r"liệt kê file(?: hồ sơ| tồn kho)?(?: kỳ)? "
+        r"tháng (?:trước|(?:0?[1-9]|1[0-2])/20[0-9]{2})",
+        query,
+    ):
+        return "search_datasets_by_date"
+    return None
+
+
 def warehouse_id(q):
     if "hà nội" in q:
         return "HN"
@@ -120,7 +139,7 @@ def attendance(scope, q, warehouse, call, execute, choose):
     return result[0] if len(result) == 1 and field not in result[0] else {"rows": result}
 
 
-def compute(scope, q, call, search, execute, choose):
+def compute(scope, q, call, search, execute, choose, display_schema=None):
     warehouse = warehouse_id(q)
     employee = capture(r"\b([ep]\d+)\b", q)
     customer = capture(r"\b(c\d+)\b", q)
@@ -132,8 +151,12 @@ def compute(scope, q, call, search, execute, choose):
     if requests_schema(q):
         call("get_schema")
         dataset = capture(r"\b((?:hr|op|ac|fi)0[1-4])\b", q) or ("HR03" if "lương" in q else "HR01")
-        fields = [f for d in scope.catalog(dataset) for f in scope.fields(d)]
-        return {"fields": execute("get_schema", schemas={dataset: fields})[dataset]}
+        documents = scope.catalog(dataset)
+        if display_schema:
+            schemas = display_schema(scope, dataset, documents)
+        else:
+            schemas = {dataset: [f for doc in documents for f in scope.fields(doc)]}
+        return {"fields": execute("get_schema", schemas=schemas)[dataset]}
     if "liệt kê file" in q or "bản tồn kho" in q:
         call("search_datasets_by_date")
         dataset = "OP02" if "tồn kho" in q else "HR01" if "hồ sơ" in q else None
@@ -356,7 +379,7 @@ def finish_output(result, call, execute):
 
 def analyze(
     query, role, documents, now, previous, call, search=None, *,
-    defer_output=False, execute=None, choose=None, begin_period=None
+    defer_output=False, execute=None, choose=None, begin_period=None, display_schema=None
 ):
     if execute is None:
         from tools.mcp_contract import execute as local_execute
@@ -399,7 +422,7 @@ def analyze(
                 begin_period(start, end)
             scope = Scope(documents, role, start, end)
             scopes.append(scope)
-            answers.append(compute(scope, q, call, search, execute, choose))
+            answers.append(compute(scope, q, call, search, execute, choose, display_schema))
         data = answers[0]
         if len(answers) > 1:
             if "cỡ áo" in q:

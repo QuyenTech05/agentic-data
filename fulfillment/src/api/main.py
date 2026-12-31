@@ -12,6 +12,7 @@ from api.auth import Database
 from api.settings import Settings
 from tools.database import audit, database
 from tools.mcp_client import MCPClient
+from tools.schema_cache import SchemaCache
 from tools.storage import Storage
 
 
@@ -28,6 +29,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Agentic Data", lifespan=lifespan)
     app.state.mcp = MCPClient()
     app.state.settings = settings
+    app.state.schema_cache = (
+        SchemaCache(settings.schema_cache_ttl_seconds, settings.schema_cache_capacity)
+        if settings.schema_cache_ttl_seconds else None
+    )
     app.state.database = database(settings)
     app.state.storage = (
         Storage(settings) if settings.s3_access_key and settings.s3_secret_key else None

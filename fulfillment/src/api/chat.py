@@ -1,5 +1,6 @@
 from base64 import b64decode
-from datetime import datetime
+from contextlib import ExitStack
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -7,16 +8,19 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 
-from api.auth import CurrentActor, Database
+from api.auth import COOKIE_NAME, CurrentActor, Database, digest
 from guardrails.analytics import selection_key
 from guardrails.datasets import visible_fields
 from knowledge.ingestion import XLSX_MIME
 from memory.chat import POLICY, Preference, Turn, previous_turn
-from tools.database import audit
+from tools.chat_limits import ChatLimited, analysis_slot, count_request
+from tools.database import Account, LoginSession, audit
 from tools.documents import publications_current, published_docs
 from tools.mcp_client import MCPUnavailable
-from tools.telemetry import Trace
+from tools.model_experiment import choose_model
+from tools.telemetry import TRACE_RETENTION, Outcome, Trace, TraceOutbox
 from workflows.chat import StaleSource, run_agent
 
 router = APIRouter()
@@ -51,6 +55,22 @@ def update_preference(options: Options, db: Database, actor: CurrentActor):
     return options
 
 
+@router.get("/chat/traces/{trace_id}")
+def read_trace(trace_id: UUID, request: Request, db: Database, actor: CurrentActor):
+    trace = None
+    if actor.user_id in request.app.state.settings.trace_reader_accounts:
+        trace = db.scalar(select(TraceOutbox).where(
+            TraceOutbox.id == trace_id,
+            TraceOutbox.created_at > datetime.now(UTC) - TRACE_RETENTION,
+        ))
+    audit(db, request.state.request_id, actor, "read_trace", "allow" if trace else "deny",
+          resource_id=trace_id)
+    db.commit()
+    if trace is None:
+        raise HTTPException(404, "not_found")
+    return trace.payload
+
+
 ANSWERS = {
     "ok": "Kết quả tra cứu",
     "forbidden": "Bạn không có quyền thực hiện yêu cầu này.",
@@ -62,11 +82,28 @@ ANSWERS = {
 }
 
 
+def limit_response(error, db, request, actor, trace, action):
+    trace.route("deny", reason=error.reason)
+    audit(db, request.state.request_id, actor, action, "deny", reason=error.reason)
+    db.add(trace.finish(failed=True))
+    db.commit()
+    status = 503 if error.reason == "limit_store_unavailable" else 429
+    headers = {"Retry-After": str(error.retry_after)} if error.retry_after else None
+    raise HTTPException(status, error.reason, headers=headers)
+
+
 @router.post("/chat")
 def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
     from knowledge.retrieval import search_documents
 
-    trace = Trace(request.state.request_id, "chat")
+    settings = request.app.state.settings
+    trace = Trace(request.state.request_id, "chat", role=actor.role, policy=POLICY,
+                  mode="offline" if settings.llm_provider == "offline" else "live")
+    database = request.app.state.database
+    try:
+        count_request(database, settings, actor, trace, "chat")
+    except ChatLimited as error:
+        limit_response(error, db, request, actor, trace, "chat")
     prior = previous_turn(db, actor, body.conversation_id)
     versions = {}
     selections = {}
@@ -86,6 +123,9 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
         )
 
     def stale_source():
+        with trace.step("check_sources", kind="span") as step:
+            step.decision = "stale"
+            step.outcome = Outcome.DENIED
         remember({"status": "insufficient_data"}, {})
         audit(db, request.state.request_id, actor, "chat", "deny", reason="stale_source")
         db.add(trace.finish(failed=True))
@@ -96,9 +136,24 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
         expected = versions
         if prior and using_history:
             expected = {**versions, **prior.versions}
-        if not publications_current(db, expected):
-            raise StaleSource()
+        with trace.step("check_sources", kind="span") as step:
+            if not session_current() or not publications_current(db, expected):
+                step.decision = "stale"
+                raise StaleSource()
+            step.decision = "fresh"
         db.commit()
+
+    def session_current(*, lock=False):
+        token = request.cookies.get(COOKIE_NAME)
+        if token is None:
+            return False
+        query = select(Account.role).join(LoginSession, LoginSession.account_id == Account.id).where(
+            Account.id == actor.user_id, LoginSession.token_digest == digest(token),
+            LoginSession.expires_at > datetime.now(UTC),
+        )
+        if lock:
+            query = query.with_for_update(read=True)
+        return db.scalar(query) == actor.role
 
     def sources(dataset, start, end):
         selected_id = selections.get(selection_key(dataset, start, end))
@@ -122,7 +177,9 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
             or prior.payload["query"] != query
             or selected not in prior.payload["choices"]
         ):
+            trace.route("deny", reason="invalid_selection")
             audit(db, request.state.request_id, actor, "chat", "deny", reason="invalid_selection")
+            db.add(trace.finish(failed=True))
             db.commit()
             raise HTTPException(404, "not_found")
         selections.update(prior.payload.get("selections", {}))
@@ -132,18 +189,16 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
     if "xuất" in query.lower() and not any(x in query.lower() for x in ("csv", "xlsx", "excel")):
         query = query.rstrip(".!? ") + " " + preference(db, actor)["file_format"]
     try:
-        raw, tools = run_agent(
-            request.app.state.settings,
-            actor,
-            sources,
-            query,
-            now(),
-            prior.payload if prior else None,
-            trace,
-            search,
-            checkpoint,
-            request.app.state.mcp,
-        )
+        with ExitStack() as resources:
+            raw, tools = run_agent(
+                settings, actor, sources, query, now(), prior.payload if prior else None,
+                trace, search, checkpoint, request.app.state.mcp,
+                cache=request.app.state.schema_cache,
+                reserve_analysis=lambda: resources.enter_context(analysis_slot(database, settings, actor, trace)),
+                select_model=lambda: choose_model(database, settings, actor, body.conversation_id, trace),
+            )
+    except ChatLimited as error:
+        limit_response(error, db, request, actor, trace, "chat")
     except StaleSource:
         stale_source()
     except Exception as error:
@@ -167,10 +222,12 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
     # Avoid locking every document while a model is planning. Check and lock
     # only the actual dependencies again before persisting or returning data.
     docs = published_docs(db, refs, lock=True) if refs else {}
-    if (not refs and data.get("rows")) or any(
+    if not session_current(lock=True) or (not refs and data.get("rows")) or any(
         k not in docs or docs[k].published_at.isoformat() != versions.get(k) for k in refs
     ):
         stale_source()
+    with trace.step("check_sources", kind="span") as step:
+        step.decision = "fresh"
     public = {
         k
         for k in refs
@@ -236,6 +293,8 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
         resource_id=turn_id,
         reason=status,
     )
+    with trace.step("result", kind="span", metadata={"reason": status}):
+        pass
     db.add(trace.finish(failed=status != "ok"))
     db.commit()
     return response
@@ -243,6 +302,13 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
 
 @router.get("/chat/{turn_id}/download")
 def download(turn_id: UUID, request: Request, db: Database, actor: CurrentActor):
+    trace = Trace(request.state.request_id, "download_export", role=actor.role, policy=POLICY)
+    try:
+        count_request(request.app.state.database, request.app.state.settings, actor, trace, "export")
+    except ChatLimited as error:
+        limit_response(error, db, request, actor, trace, "download_export")
+    if trace.spans:
+        db.add(trace.finish())
     turn = db.get(Turn, turn_id)
     if (
         not turn

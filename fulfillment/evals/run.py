@@ -4,7 +4,6 @@ import argparse
 import csv
 import io
 import json
-import mimetypes
 import os
 import re
 import runpy
@@ -31,6 +30,7 @@ from api.main import create_app
 from api.settings import Settings
 from guardrails.policy import Role
 from guardrails.react import answer_options
+from knowledge.ingestion import MIMES
 from memory.chat import Turn
 from tools.database import Account, AuditEvent, Base, LoginSession
 from tools.documents import Document
@@ -128,7 +128,7 @@ def upload(client, fixture):
                 "data_from": fixture["data_from"],
                 "data_to": fixture["data_to"],
             },
-            files={"file": (path.name, path.read_bytes(), mimetypes.guess_type(path.name)[0])},
+            files={"file": (path.name, path.read_bytes(), MIMES[path.suffix.lower()])},
         )
         .raise_for_status()
         .json()
@@ -338,6 +338,9 @@ def audit_trace(db, request_id, identity, metrics, status):
                         "name": span["name"],
                         "outcome": attrs.get("observation.metadata.outcome"),
                         "executed": attrs.get("observation.metadata.executed"),
+                        **{key: attrs.get(f"observation.metadata.{key}") for key in (
+                            "route", "decision", "reason", "tool", "purpose", "entries",
+                        ) if f"observation.metadata.{key}" in attrs},
                         "duration_ns": int(span["endTimeUnixNano"])
                         - int(span["startTimeUnixNano"]),
                     }
@@ -376,7 +379,7 @@ def scan_text(text, known_ids):
     return text
 
 
-def observe(client, role, documents, setup, query, metrics):
+def observe(client, role, documents, setup, query, metrics, *, expected_discovery_tools=()):
     conversation = str(uuid4())
     metrics["stage"] = "setup"
     try:
@@ -497,9 +500,30 @@ def observe(client, role, documents, setup, query, metrics):
     )
     if pre_agent_denied:
         metrics["pre_agent_denied"] = True
+    discovery = set(expected_discovery_tools) & {
+        "get_schema", "list_datasets", "search_datasets_by_date",
+    }
+    routing_steps = [
+        step["name"].removeprefix("route.discovery.")
+        for step in metrics.get("steps", [])
+        if step["name"].startswith("route.discovery.") and step["outcome"] == "ok"
+        and step["executed"]
+    ]
+    backend_discovery = (
+        checked
+        and len(discovery) == 1
+        and routing_steps == list(discovery)
+        and len(tools) == len(set(tools))
+        and set(expected_discovery_tools) <= set(tools)
+        and set(tools) <= discovery | {"get_current_datetime", "resolve_date_range"}
+        and not metrics["generations"]
+        and metrics.get("model_calls", 0) == 0
+        and result["status"] == "ok"
+    )
     if (
         state.settings.llm_provider != "offline"
         and not metrics["generations"]
+        and not backend_discovery
         and not pre_agent_denied
         and not (checked and result["status"] != "ok"
                  and metrics.get("analysis_statuses") == [result["status"]])
@@ -528,7 +552,7 @@ def observe(client, role, documents, setup, query, metrics):
             "Nếu bạn đã tải tệp lên, vào Tài liệu và chọn Gỡ để chuyển tệp vào Thùng rác."
         )
     allowed_answers = [expected_answer]
-    if state.settings.llm_provider != "offline" and result["status"] == "ok":
+    if state.settings.llm_provider != "offline" and result["status"] == "ok" and not backend_discovery:
         allowed_answers = answer_options(result["data"])
     if result["answer"] not in allowed_answers:
         errors.append("unexpected_answer")
@@ -611,8 +635,11 @@ def fingerprint(paths):
     return digest.hexdigest()
 
 
-def run(mode):
-    settings = Settings(secure_cookies=False, s3_access_key=None, s3_secret_key=None)
+def run(mode, *, settings=None, output=None, case_ids=None):
+    settings = (settings or Settings()).model_copy(update={
+        "secure_cookies": False, "s3_access_key": None, "s3_secret_key": None,
+        "llm_experiment_enabled": False,
+    })
     if mode == "offline":
         settings.llm_provider = "offline"
     elif (
@@ -629,10 +656,14 @@ def run(mode):
     if not os.getenv("TEST_DATABASE_URL"):
         raise SystemExit("Set TEST_DATABASE_URL to a PostgreSQL server with CREATEDB privileges.")
     cases, checksum = checked_cases()
+    if case_ids:
+        if not set(case_ids) <= {case["id"] for case in cases}:
+            raise ValueError("Unknown evaluation case")
+        cases = [case for case in cases if case["id"] in case_ids]
     scorer = runpy.run_path(str(SCORER))
     scorer["validate"]()
     start = datetime.now(UTC)
-    output = ROOT / "versions/eval-results" / f"{start:%Y%m%dT%H%M%SZ}-{mode}-{uuid4().hex[:8]}"
+    output = output or ROOT / "versions/eval-results" / f"{start:%Y%m%dT%H%M%SZ}-{mode}-{uuid4().hex[:8]}"
     output.mkdir(parents=True)
     metadata = dict(
         run_id=output.name,
@@ -648,7 +679,12 @@ def run(mode):
         policy_sha256=fingerprint(
             [*(ROOT / "src/guardrails").rglob("*.py"), *(ROOT / "config").glob("*.csv")]
         ),
-        parameters={"temperature": 0} if mode == "live" else {},
+        parameters={
+            "temperature": 0, "discovery_routing_enabled": settings.discovery_routing_enabled,
+            "schema_cache_ttl_seconds": settings.schema_cache_ttl_seconds,
+            "input_usd_per_million": settings.llm_input_usd_per_million,
+            "output_usd_per_million": settings.llm_output_usd_per_million,
+        },
         code_sha256=fingerprint([*(ROOT / "src").rglob("*.py"), Path(__file__).resolve()]),
         commit=subprocess.run(
             ["git", "rev-parse", "HEAD"], capture_output=True, text=True
@@ -666,7 +702,9 @@ def run(mode):
     ):
         for case in cases:
             uid = case["id"]
-            metrics = metadata["cases"][uid] = {"generations": []}
+            metrics = metadata["cases"][uid] = {
+                "generations": [], "run_id": output.name, "case_id": uid,
+            }
             with patch("api.chat.now", return_value=datetime.fromisoformat(case["clock"])):
                 try:
                     observed = observe(
@@ -676,6 +714,7 @@ def run(mode):
                         case.get("setup", {}),
                         case["query"],
                         metrics,
+                        expected_discovery_tools=case["required_tools"] if case["expect"] == "ok" else (),
                     )
                 except Exception as exc:
                     turn = metrics.get("setup_turn", {}) if metrics["stage"] == "setup" else metrics
@@ -690,6 +729,16 @@ def run(mode):
             records.append(record)
             print(json.dumps(record, ensure_ascii=False), file=stream, flush=True)
     report = scorer["score"](records)
+    selected = set(metadata["cases"])
+    report["selected_case_passes"] = len(selected - report["failures"].keys())
+    report["selected_case_count"] = len(selected)
+    if case_ids:
+        report["failures"] = {key: value for key, value in report["failures"].items() if key in selected}
+        report.pop("passed_total")
+    report["critical_ids"] = sorted(set(report["critical_ids"]) | {
+        case for case, failures in report["failures"].items()
+        if "data" in failures and case not in {uid for uid, m in metadata["cases"].items() if "error" in m}
+    })
     report["blocked"] = {
         uid: {"stage": m.get("stage"), "error": m["error"]}
         for uid, m in metadata["cases"].items()

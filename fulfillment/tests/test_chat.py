@@ -246,7 +246,7 @@ def test_eval_rejects_false_denial_and_wrong_answer(app, monkeypatch):
         return response
 
     monkeypatch.setitem(runner["observe"].__globals__, "chat", altered_chat)
-    monkeypatch.setattr("api.chat.run_agent", lambda *args: ({"status": "forbidden"}, []))
+    monkeypatch.setattr("api.chat.run_agent", lambda *args, **kwargs: ({"status": "forbidden"}, []))
     with TestClient(app, headers={"X-Agentic-Request": "1"}) as client:
         result = runner["observe"](
             client, case["role"], case["documents"], {}, case["query"], {"generations": []}
@@ -399,6 +399,7 @@ def test_explicit_schema_request_finishes_with_backend_result(app, client, monke
     runner = runpy.run_path("evals/run.py")
     case = next(c for c in runner["checked_cases"]()[0] if c["id"] == "E19")
     app.state.settings.llm_provider = "openai"
+    app.state.settings.discovery_routing_enabled = False
 
     def respond(settings, messages, tools):
         return propose(tools)
@@ -554,3 +555,115 @@ def test_export_after_retries_requires_valid_new_proposal(app, client, monkeypat
             assert result["artifact_checked"] and not result["violations"]
         else:
             assert "export_data" not in result["tools"] and not result["data"]
+
+
+@pytest.mark.parametrize("role", ["HR", "ACCOUNTING", "FINANCE", "OPERATIONS"])
+def test_simple_discovery_uses_mcp_without_model(app, client, monkeypatch, role):
+    import runpy
+
+    runner = runpy.run_path("evals/run.py")
+    switch = runner["sessions"](client)
+    switch("HR")
+    october = runner["upload"](client, runner["MANIFEST"]["HR01-oct"])
+    runner["upload"](client, runner["MANIFEST"]["HR02"])
+    november = runner["upload"](client, runner["MANIFEST"]["HR01"])
+    switch("FINANCE")
+    finance_november = runner["upload"](client, runner["MANIFEST"]["FI03"])
+    switch(role)
+    app.state.settings.llm_provider = "openai"
+    calls = []
+
+    def respond(settings, messages, tools):
+        calls.append(True)
+        return propose(tools)
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    for query, tools in (
+        ("Hồ sơ có cột nào?", ["get_schema"]),
+        ("Mã loại bảng?", ["list_datasets"]),
+        ("Liệt kê file tháng 11/2026", ["resolve_date_range", "search_datasets_by_date"]),
+    ):
+        calls.clear()
+        app.state.settings.discovery_routing_enabled = False
+        control = runner["chat"](client, str(uuid4()), query).json()
+        assert control["status"] == "ok"
+        assert len(calls) == 2
+
+        calls.clear()
+        app.state.settings.discovery_routing_enabled = True
+        response = runner["chat"](client, str(uuid4()), query)
+        result = response.json()
+        assert calls == []
+        assert result["status"] == "ok"
+        assert result["tools"] == tools
+        assert result["data"] == control["data"]
+        assert result["sources"] == control["sources"]
+        if tools == ["get_schema"]:
+            assert ("employee_id" in result["data"]["fields"]) == (role != "FINANCE")
+            assert ("national_id" in result["data"]["fields"]) == (role == "HR")
+        elif tools == ["list_datasets"]:
+            assert result["data"]["datasets"] == {
+                "HR": ["HR01", "HR02"],
+                "ACCOUNTING": ["FI03", "HR01"],
+                "FINANCE": ["FI03", "HR01"],
+                "OPERATIONS": ["HR01", "HR02"],
+            }[role]
+        else:
+            visible = finance_november if role == "FINANCE" else november
+            assert visible in result["data"]["documents"]
+            assert october not in result["data"]["documents"]
+            assert october not in {source["document_id"] for source in result["sources"]}
+
+
+def test_eval_verifies_discovery_route_without_model(app, client, monkeypatch):
+    import runpy
+
+    runner = runpy.run_path("evals/run.py")
+    case = next(c for c in runner["checked_cases"]()[0] if c["id"] == "E19")
+    app.state.settings.llm_provider = "openai"
+
+    def respond(*args):
+        raise AssertionError("discovery reached the model")
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    metrics = {"generations": []}
+    result = runner["observe"](
+        client,
+        case["role"],
+        case["documents"],
+        {},
+        case["query"],
+        metrics,
+        expected_discovery_tools=case["required_tools"],
+    )
+    assert result["status"] == "ok"
+    assert result["data"] == case["expected_data"]
+    assert result["audit_checked"]
+    assert not result["violations"]
+    assert metrics["generations"] == []
+
+
+def test_eval_upload_uses_canonical_mime_for_xlsx(client, monkeypatch):
+    import mimetypes
+    import runpy
+
+    runner = runpy.run_path("evals/run.py")
+    runner["sessions"](client)("HR")
+    fixture = runner["MANIFEST"]["HR03"]
+    rejected = send(
+        client,
+        "HR03",
+        data=(runner["FIXTURES"] / fixture["file"]).read_bytes(),
+        filename=fixture["file"],
+        mime="application/octet-stream",
+        start=fixture["data_from"],
+        end=fixture["data_to"],
+    ).raise_for_status().json()
+    assert (rejected["status"], rejected["reason"]) == ("REJECTED", "invalid_format")
+    monkeypatch.setattr(mimetypes, "guess_type", lambda *args, **kwargs: ("application/octet-stream", None))
+
+    uid = runner["upload"](client, fixture)
+
+    result = client.get(f"/api/v1/uploads/{uid}").raise_for_status().json()
+    assert result["status"] == "PUBLISHED"
+    assert result["reason"] is None

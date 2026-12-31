@@ -6,6 +6,8 @@ from agents import factory
 from guardrails.analytics import authorize_request
 from guardrails.policy import Denied, require_tool
 from guardrails.react import model_schemas, observation
+from memory.chat import POLICY
+from tools.schema_cache import schema_fields
 from tools.telemetry import Outcome
 from workflows.react import InvalidProposal, Planner
 
@@ -15,15 +17,17 @@ class StaleSource(Exception):
 
 
 def run_agent(
-    settings, actor, docs, query, clock, previous, trace, search, checkpoint, mcp
+    settings, actor, docs, query, clock, previous, trace, search, checkpoint, mcp, *,
+    cache=None, reserve_analysis=None, select_model=None,
 ):
-    from agents.analysis import analyze, finish_output
+    from agents.analysis import analyze, discovery_tool, finish_output
 
     with trace.step("pre_agent", kind="span") as step:
         try:
             checked_query = authorize_request(query, actor.role, previous)
         except Denied:
             step.outcome = Outcome.DENIED
+            trace.route("deny", reason="pre_agent_denied")
             if re.search(r"\b(?:xóa|xoá)\b", query.casefold()):
                 return {
                     "status": "forbidden",
@@ -33,6 +37,10 @@ def run_agent(
                     ),
                 }, []
             return {"status": "forbidden"}, []
+
+    if re.fullmatch(r"(?:cột|trường) nào[.!?]?", checked_query):
+        trace.route("clarify", reason="missing_dataset")
+        return {"status": "insufficient_data", "answer": "Bạn muốn xem các cột của bảng nào?"}, []
 
     continuation = None
     sort = re.fullmatch(
@@ -53,6 +61,7 @@ def run_agent(
                 sort and any(type(row.get("overtime_hours")) not in (int, float) for row in rows)
             ):
                 step.outcome = Outcome.FAILED
+                trace.route("clarify", reason="missing_context")
                 return {
                     "status": "insufficient_data",
                     "answer": (
@@ -79,17 +88,47 @@ def run_agent(
         require_tool(actor, name, factory.REGISTRY)
 
     def dispatch(name, args):
-        call(name)
-        with trace.step(name), trace.step(f"mcp.{name}", kind="span"):
+        with trace.step("authorize_tool", kind="span", metadata={"tool": name}) as step:
+            step.executed = False
+            try:
+                call(name)
+            except Denied:
+                step.outcome = Outcome.DENIED
+                raise
+        with trace.step(name), trace.step(f"mcp.{name}", kind="span", metadata={"tool": name}):
             executed.append(name)
             value = mcp.call(actor, name, **args)
-        with trace.step("post_tool", kind="span"):
-            summary = observation(name, args, value)
+        with trace.step("post_tool", kind="span", metadata={"tool": name}) as step:
+            try:
+                summary = observation(name, args, value)
+            except Denied:
+                step.decision = "filtered_out"
+                step.outcome = Outcome.DENIED
+                raise
+            step.decision = "accepted"
+            if "row_count" in summary:
+                step.result_count = summary["row_count"]
+            elif "group_count" in summary:
+                step.result_count = summary["group_count"]
         return value, summary
+
+    def schemas_for_model():
+        call("get_schema")
+        with trace.step("schema_catalog", kind="span"):
+            documents = tuple(docs(None, None, None))
+        return schema_fields(cache, trace, actor, POLICY, purpose="model", dataset=None,
+                             period=None, documents=documents,
+                             load=lambda: model_schemas(documents, actor.role))
+
+    def display_schema(scope, dataset, documents):
+        documents = tuple(documents)
+        return schema_fields(cache, trace, actor, POLICY, purpose="display", dataset=dataset,
+                             period=(scope.start, scope.end), documents=documents,
+                             load=lambda: {dataset: [f for doc in documents for f in scope.fields(doc)]})
 
     def inspect(dataset):
         call("get_schema")
-        schemas = model_schemas(docs(None, None, None), actor.role)
+        schemas = schemas_for_model()
         if dataset is None:
             return list(schemas)
         if dataset != "all":
@@ -99,11 +138,31 @@ def run_agent(
         return dispatch("get_schema", {"schemas": schemas})[1]
 
     planner = None
-    if settings.llm_provider != "offline":
+    discovery = None
+    if (
+        settings.llm_provider != "offline"
+        and settings.discovery_routing_enabled
+        and continuation is None
+    ):
+        discovery = discovery_tool(" ".join(checked_query.split()))
+    if discovery:
+        rules = {
+            "get_schema": "schema_explicit", "list_datasets": "dataset_codes",
+            "search_datasets_by_date": "explicit_period",
+        }
+        trace.route("discovery", intent=discovery, rule=rules[discovery], reason="rubric_match")
+    elif continuation is not None:
+        trace.route("continuation", reason="previous_result")
+    else:
+        trace.route("react", reason="offline" if settings.llm_provider == "offline" else "planner")
+    if settings.llm_provider != "offline" and discovery is None:
         using_history = continuation is not None or any(
             phrase in checked_query for phrase in ("tiếp tục", "vừa rồi", "bảng trên", "trước đó")
         )
-        planner = Planner(settings, query, trace, lambda: checkpoint(using_history), inspect)
+        deadline = reserve_analysis() if reserve_analysis else None
+        model_settings = select_model() if select_model else settings
+        planner = Planner(model_settings, query, trace, lambda: checkpoint(using_history), inspect,
+                          deadline=deadline)
 
     def choose(actions):
         for name in actions:
@@ -111,7 +170,7 @@ def run_agent(
         name, proposal = planner.choose(actions)
         value, summary = dispatch(name, {**actions[name], **proposal})
         if name == "get_schema":
-            safe = model_schemas(docs(None, None, None), actor.role)
+            safe = schemas_for_model()
             summary = {key: safe[key] for key in summary if key in safe}
         planner.record(name, proposal, summary)
         return name, value
@@ -123,7 +182,7 @@ def run_agent(
 
     try:
         result = continuation or analyze(
-            query,
+            " ".join(query.split()) if discovery else query,
             actor.role,
             docs,
             clock,
@@ -134,6 +193,7 @@ def run_agent(
             defer_output=True,
             choose=choose if planner else None,
             begin_period=planner.begin_period if planner else None,
+            display_schema=display_schema,
         )
         if result["status"] != "ok":
             return result, executed

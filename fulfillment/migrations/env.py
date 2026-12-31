@@ -3,8 +3,10 @@ from sqlalchemy import create_engine, pool
 
 from api.settings import Settings
 from memory.chat import Preference, Turn  # noqa: F401
+from tools.chat_limits import AnalysisLease, ChatQuota  # noqa: F401
 from tools.database import Base
 from tools.documents import Document  # noqa: F401
+from tools.model_experiment import ModelAssignment  # noqa: F401
 from tools.overtime import Export, OvertimeResult  # noqa: F401
 from tools.telemetry import TraceOutbox  # noqa: F401
 

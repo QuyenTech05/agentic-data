@@ -117,15 +117,8 @@ def evaluate(client, mode, query, single):
     )
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["live", "fixed", "first", "silent"])
-    mode = parser.parse_args().mode
-    settings = Settings(secure_cookies=False)
-    if mode != "live":
-        settings.llm_provider = "openai"
-    elif settings.llm_provider == "offline":
-        raise SystemExit("Live evaluation requires an LLM provider.")
+def run_cases(settings, mode):
+    settings = settings.model_copy(update={"llm_experiment_enabled": False})
     report = {}
     with (
         isolated_app(settings) as app,
@@ -135,7 +128,19 @@ def main():
             for single in (True, False):
                 uid = label + ("-one" if single else "-many")
                 report[uid] = evaluate(client, mode, query, single)
-                print(uid, report[uid], flush=True)
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["live", "fixed", "first", "silent"])
+    mode = parser.parse_args().mode
+    settings = Settings(secure_cookies=False)
+    if mode != "live":
+        settings.llm_provider = "openai"
+    elif settings.llm_provider == "offline":
+        raise SystemExit("Live evaluation requires an LLM provider.")
+    report = run_cases(settings, mode)
     path = (
         ROOT
         / "versions/eval-results"

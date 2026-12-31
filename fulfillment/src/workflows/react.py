@@ -3,16 +3,22 @@
 import json
 import re
 from decimal import Decimal
+from hashlib import sha256
+from time import monotonic
 from typing import TypedDict
 
 from langchain.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
+from openai import APITimeoutError, RateLimitError
 from pydantic import ValidationError
 
 from agents import factory
 from guardrails.privacy import filter_model_query
 from guardrails.react import Proposal, answer_options, inspection_schema, proposal_schema
+from tools.chat_limits import record_limit
 from tools.telemetry import Outcome, Usage
+
+PROMPT_VERSION = sha256(factory.PROMPT.encode()).hexdigest()
 
 DESCRIPTIONS = {
     "finish": "Giữ kết quả hiện có, không tạo thêm đầu ra.",
@@ -33,11 +39,14 @@ class State(TypedDict):
 
 
 class Planner:
-    def __init__(self, settings, query, trace, checkpoint, inspect):
+    def __init__(self, settings, query, trace, checkpoint, inspect, *, deadline=None):
         self.settings = settings
         self.trace = trace
         self.checkpoint = checkpoint
         self.inspect = inspect
+        self.deadline = deadline
+        self.model_calls = 0
+        self.model_tokens = 0
         self.messages = [
             SystemMessage(content=factory.PROMPT),
             HumanMessage(content=filter_model_query(query)),
@@ -59,9 +68,29 @@ class Planner:
         self.graph = graph.compile()
 
     def invoke(self, messages, tools):
+        if self.deadline is not None:
+            record_limit(self.trace, self.settings, "analysis_lease_budget",
+                         monotonic() + 120 >= self.deadline)
+        if self.settings.chat_limit_mode != "off" and self.settings.chat_max_model_calls:
+            record_limit(self.trace, self.settings, "model_call_budget",
+                         self.model_calls >= self.settings.chat_max_model_calls)
+        if self.settings.chat_limit_mode == "enforce" and self.settings.chat_max_model_tokens:
+            record_limit(self.trace, self.settings, "model_token_budget",
+                         self.model_tokens >= self.settings.chat_max_model_tokens)
         self.checkpoint()
-        with self.trace.step("model", kind="generation", model=self.settings.llm_model) as step:
-            reply = factory.invoke_model(self.settings, messages, tools)
+        with self.trace.step(
+            "model", kind="generation", model=self.settings.llm_model,
+            metadata={"prompt_version": PROMPT_VERSION},
+        ) as step:
+            self.model_calls += 1
+            try:
+                reply = factory.invoke_model(self.settings, messages, tools)
+            except RateLimitError:
+                step.decision = "provider_rate_limit"
+                raise
+            except APITimeoutError:
+                step.decision = "provider_timeout"
+                raise
             if usage := reply.usage_metadata:
                 rates = [
                     Decimal(str(rate)) if rate is not None else None
@@ -71,6 +100,10 @@ class Planner:
                     )
                 ]
                 step.usage = Usage.from_rates(usage["input_tokens"], usage["output_tokens"], *rates)
+                self.model_tokens += usage["input_tokens"] + usage["output_tokens"]
+        if self.settings.chat_limit_mode != "off" and self.settings.chat_max_model_tokens:
+            record_limit(self.trace, self.settings, "model_token_budget",
+                         not usage or self.model_tokens > self.settings.chat_max_model_tokens)
         self.checkpoint()
         return reply
 
@@ -124,15 +157,20 @@ class Planner:
         ]
         reply = self.invoke(messages, tools)
         with self.trace.step("pre_tool", kind="span") as step:
+            step.executed = False
+            step.attempt = state["attempts"] + 1
             calls = reply.tool_calls
+            step.decision = "invalid_proposal"
             if not reply.invalid_tool_calls and len(calls) == 1:
                 name = calls[0]["name"]
+                step.tool = name if name in factory.REGISTRY or name == "finish" else "unknown"
                 if name in state["options"]:
                     try:
                         args = state["options"][name].model_validate(calls[0]["args"])
                     except ValidationError:
-                        pass
+                        step.decision = "invalid_arguments"
                     else:
+                        step.decision = "accepted"
                         return {"action": name, "args": args.model_dump()}
                 elif name in factory.REGISTRY and name not in self.retryable:
                     step.outcome = Outcome.DENIED
@@ -190,6 +228,8 @@ class Planner:
         text = reply.content.strip() if isinstance(reply.content, str) else ""
         with self.trace.step("validate_answer", kind="span") as step:
             if not reply.tool_calls and not reply.invalid_tool_calls and text in options:
+                step.decision = "accepted"
                 return text
             step.outcome = Outcome.FAILED
+            step.decision = "fallback"
             return options[0]

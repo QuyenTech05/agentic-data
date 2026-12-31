@@ -184,6 +184,13 @@ export function Workspace({ role, ...preview }: { role: string } & PreviewProps)
         headers,
         body: JSON.stringify({ conversation_id: conversation, message: question, source_id }),
       });
+      if (res.status === 429) {
+        const wait = Number(res.headers.get("Retry-After"));
+        setError(Number.isSafeInteger(wait) && wait > 0
+          ? `Bạn đã vượt giới hạn tạm thời. Hãy thử lại sau ${wait} giây.`
+          : "Bạn đã vượt giới hạn xử lý cho yêu cầu này. Hãy thử lại với câu hỏi ngắn hơn.");
+        return;
+      }
       if (!res.ok) throw new Error();
       const result = await res.json();
       setTurns((old) => [...old, { question, result }]);

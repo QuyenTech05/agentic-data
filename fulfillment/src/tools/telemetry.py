@@ -1,17 +1,24 @@
 import json
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from time import time_ns
 from uuid import UUID, uuid4
 
 import httpx
-from sqlalchemy import JSON, DateTime, func, select
+from sqlalchemy import JSON, DateTime, Index, delete, func, select, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from api.settings import Settings
 from tools.database import Base
+
+TRACE_RETENTION = timedelta(days=90)
+SPAN_METADATA = frozenset({
+    "experiment_id", "intent", "prompt_version", "purpose", "reason", "route", "rubric_version",
+    "rule_id", "tool", "variant",
+})
 
 
 class Outcome(StrEnum):
@@ -22,10 +29,13 @@ class Outcome(StrEnum):
 
 class TraceOutbox(Base):
     __tablename__ = "trace_outbox"
+    __table_args__ = (Index("ix_trace_outbox_pending", "created_at", "id",
+                            postgresql_where=text("sent_at IS NULL")),)
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
     payload: Mapped[dict] = mapped_column(JSON)
-    created_at = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    created_at = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False,
+                               index=True)
     sent_at = mapped_column(DateTime(timezone=True))
 
 
@@ -49,6 +59,11 @@ class Step:
     outcome: Outcome = Outcome.OK
     executed: bool = True
     usage: Usage | None = None
+    decision: str | None = None
+    tool: str | None = None
+    attempt: int | None = None
+    entries: int | None = None
+    result_count: int | None = None
 
 
 def otlp_attr(key, value):
@@ -62,7 +77,7 @@ def otlp_attr(key, value):
 class Trace:
     """Receives only instrumentation metadata from trusted call sites."""
 
-    def __init__(self, request_id: UUID, name: str):
+    def __init__(self, request_id: UUID, name: str, *, role=None, policy=None, mode=None):
         self.id = uuid4()
         self.request_id = request_id
         self.name = name
@@ -70,6 +85,20 @@ class Trace:
         self.started_at = time_ns()
         self.spans = []
         self.sequence = 0
+        self.context = {key: value for key, value in (
+            ("role", role), ("policy_version", policy), ("mode", mode),
+        ) if value is not None}
+        self.route_recorded = False
+
+    def route(self, route, *, intent=None, rule=None, reason=None):
+        if self.route_recorded:
+            return
+        self.route_recorded = True
+        with self.step(f"route.{route}" + (f".{intent}" if intent else ""), kind="span", metadata={
+            "route": route, "intent": intent, "rule_id": rule,
+            "rubric_version": "1", "reason": reason,
+        }):
+            pass
 
     def _span(self, name, kind, started_at, attrs, *, span_id, parent_id=None, failed=False):
         attributes = {
@@ -93,7 +122,7 @@ class Trace:
         return span
 
     @contextmanager
-    def step(self, name: str, *, kind: str = "tool", model: str | None = None):
+    def step(self, name: str, *, kind: str = "tool", model: str | None = None, metadata=None):
         self.sequence += 1
         sequence = self.sequence
         started_at = time_ns()
@@ -101,7 +130,8 @@ class Trace:
         try:
             yield step
         except Exception:
-            step.outcome = Outcome.FAILED
+            if step.outcome == Outcome.OK:
+                step.outcome = Outcome.FAILED
             raise
         finally:
             attrs = {
@@ -109,6 +139,13 @@ class Trace:
                 "langfuse.observation.metadata.outcome": step.outcome,
                 "langfuse.observation.metadata.executed": step.executed,
             }
+            for key, value in {
+                **{key: value for key, value in (metadata or {}).items() if key in SPAN_METADATA},
+                "decision": step.decision, "tool": step.tool or (metadata or {}).get("tool"),
+                "attempt": step.attempt, "entries": step.entries, "result_count": step.result_count,
+            }.items():
+                if value is not None:
+                    attrs[f"langfuse.observation.metadata.{key}"] = value
             if model is not None:
                 attrs["langfuse.observation.model.name"] = model
                 usage = step.usage or Usage()
@@ -142,7 +179,9 @@ class Trace:
 
     def finish(self, *, failed=False) -> TraceOutbox:
         root = self._span(
-            self.name, "span", self.started_at, {}, span_id=self.root_id, failed=failed
+            self.name, "span", self.started_at,
+            {f"langfuse.trace.metadata.{key}": value for key, value in self.context.items()},
+            span_id=self.root_id, failed=failed,
         )
         return TraceOutbox(
             id=self.id,
@@ -159,10 +198,22 @@ class Trace:
         )
 
 
+def expire_traces(db, *, now=None, pending_limit=None):
+    cutoff = (now if now is not None else datetime.now(UTC)) - TRACE_RETENTION
+    db.execute(delete(TraceOutbox).where(TraceOutbox.created_at <= cutoff))
+    if pending_limit is not None:
+        excess = (
+            select(TraceOutbox.id).where(TraceOutbox.sent_at.is_(None))
+            .order_by(TraceOutbox.created_at.desc(), TraceOutbox.id.desc()).offset(pending_limit)
+        )
+        return db.execute(delete(TraceOutbox).where(TraceOutbox.id.in_(excess))).rowcount
+    return 0
+
+
 def sync_one(db, client: httpx.Client) -> bool:
     row = db.scalar(
         select(TraceOutbox)
-        .where(TraceOutbox.sent_at.is_(None))
+        .where(TraceOutbox.sent_at.is_(None), TraceOutbox.created_at > datetime.now(UTC) - TRACE_RETENTION)
         .order_by(TraceOutbox.created_at, TraceOutbox.id)
         .with_for_update(skip_locked=True)
         .limit(1)
@@ -179,7 +230,8 @@ def sync_one(db, client: httpx.Client) -> bool:
 
 def cloud_client(settings: Settings) -> httpx.Client | None:
     if not (
-        settings.langfuse_project_id
+        settings.langfuse_retention_verified
+        and settings.langfuse_project_id
         and settings.langfuse_secret_key
         and settings.langfuse_secret_key.get_secret_value()
     ):

@@ -139,7 +139,7 @@ def test_eval_provider_errors_keep_safe_trace_in_both_turns(app, client, monkeyp
 
     for uid, error, expected in (("E01", Quota, "quota"), ("E90", TimeoutError, "timeout")):
 
-        def fail(*args, error=error):
+        def fail(*args, error=error, **kwargs):
             raise error("private-provider-response")
 
         monkeypatch.setattr(factory, "invoke_model", fail)
@@ -235,7 +235,7 @@ def test_comparison_has_separate_periods(app, client, monkeypatch, uid):
     app.state.settings.llm_provider = "openai"
     periods = []
 
-    def respond(settings, messages, tools):
+    def respond(settings, messages, tools, **kwargs):
         if tools:
             periods.append(messages)
             return propose(tools, "query_data")

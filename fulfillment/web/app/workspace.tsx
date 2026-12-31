@@ -19,6 +19,47 @@ type Result = {
 type Turn = { question: string; result: Result };
 type ResultMode = "result" | "data" | "sources";
 const headers = { "X-Agentic-Request": "1", "Content-Type": "application/json" };
+
+class ChatError extends Error {
+  constructor(readonly status: number, readonly retryAfter = 0) { super(); }
+}
+
+async function readChatStream(response: Response, onProgress: () => void): Promise<Result> {
+  if (!response.ok) throw new ChatError(response.status);
+  if (!response.body || !response.headers.get("Content-Type")?.startsWith("text/event-stream")) {
+    throw new Error("Missing chat stream");
+  }
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  let result: Result | undefined;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        if (result) return result;
+        throw new Error("Chat stream ended before a result");
+      }
+      buffer += value;
+      let end: number;
+      while ((end = buffer.indexOf("\n\n")) !== -1) {
+        const frame = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        const [event, data] = frame.split("\n");
+        if (!data?.startsWith("data: ")) continue;
+        if (event === "event: progress") onProgress();
+        if (event === "event: result") result = JSON.parse(data.slice(6));
+        if (event === "event: error") {
+          const error = JSON.parse(data.slice(6));
+          throw new ChatError(error.status, error.retry_after);
+        }
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
 const examples: Record<string, string> = {
   HR: "Quy định đổi ca tháng 11/2026 yêu cầu báo trước mấy giờ?",
   OPERATIONS: "Kho Hà Nội tháng 11/2026 ai tăng ca trên 30 giờ? Xếp giảm dần và xuất Excel.",
@@ -152,6 +193,8 @@ export function Workspace({ role, ...preview }: { role: string } & PreviewProps)
   if (turn?.result.chart) resultModes.push(["data", "Dữ liệu"]);
   if (turn) resultModes.push(["sources", `Nguồn (${turn.result.sources.length})`]);
   const [busy, setBusy] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const pendingChat = useRef<AbortController | null>(null);
   const [error, setError] = useState("");
   const [format, setFormat] = useState("xlsx");
   useEffect(() => {
@@ -160,6 +203,7 @@ export function Workspace({ role, ...preview }: { role: string } & PreviewProps)
       .then((d) => setFormat(d.file_format ?? "xlsx"))
       .catch(() => setError("Chưa tải được tùy chọn."));
   }, []);
+  useEffect(() => () => pendingChat.current?.abort(), []);
   useEffect(() => {
     const log = conversationLog.current;
     if (log) log.scrollTop = log.scrollHeight;
@@ -175,31 +219,36 @@ export function Workspace({ role, ...preview }: { role: string } & PreviewProps)
   }
 
   async function ask(question: string, source_id?: string) {
-    if (!question.trim() || busy) return;
+    if (!question.trim() || pendingChat.current) return;
+    const controller = new AbortController();
+    pendingChat.current = controller;
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/v1/chat", {
+      const res = await fetch("/api/v1/chat/stream", {
         method: "POST",
         headers,
+        signal: controller.signal,
         body: JSON.stringify({ conversation_id: conversation, message: question, source_id }),
       });
-      if (res.status === 429) {
-        const wait = Number(res.headers.get("Retry-After"));
+      const result = await readChatStream(res, () => setProcessing(true));
+      setTurns((old) => [...old, { question, result }]);
+      setSelected(null);
+      setMode("result");
+      setQuestion("");
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (error instanceof ChatError && error.status === 429) {
+        const wait = error.retryAfter;
         setError(Number.isSafeInteger(wait) && wait > 0
           ? `Bạn đã vượt giới hạn tạm thời. Hãy thử lại sau ${wait} giây.`
           : "Bạn đã vượt giới hạn xử lý cho yêu cầu này. Hãy thử lại với câu hỏi ngắn hơn.");
         return;
       }
-      if (!res.ok) throw new Error();
-      const result = await res.json();
-      setTurns((old) => [...old, { question, result }]);
-      setSelected(null);
-      setMode("result");
-      setQuestion("");
-    } catch {
       setError("Không thể xử lý câu hỏi. Kiểm tra phiên và cấu hình Agent.");
     } finally {
+      pendingChat.current = null;
+      setProcessing(false);
       setBusy(false);
     }
   }
@@ -255,7 +304,9 @@ export function Workspace({ role, ...preview }: { role: string } & PreviewProps)
               })}
             </article>
           ))}
-          {busy && <p role="status" className="text-sm text-foreground/70">Đang xử lý câu hỏi…</p>}
+          {busy && <p role="status" className="text-sm text-foreground/70">
+            {processing ? "Đang xử lý câu hỏi…" : "Đang gửi câu hỏi…"}
+          </p>}
         </div>
       <form
         onSubmit={(event: FormEvent) => {
@@ -299,6 +350,9 @@ export function Workspace({ role, ...preview }: { role: string } & PreviewProps)
             </select>
           </label>
           <Button disabled={busy || !question.trim()}>{busy ? "Đang xử lý…" : "Gửi câu hỏi"}</Button>
+          {busy && <Button type="button" variant="outline" onClick={() => pendingChat.current?.abort()}>
+            Dừng
+          </Button>}
         </div>
       </form>
         {error && <p role="alert" className="px-3 pb-3 text-sm text-red-800">{error}</p>}

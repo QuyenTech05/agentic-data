@@ -57,12 +57,16 @@ async function check() {
       await chat.getByRole("button", { name: /^(Quy định đổi ca|Tổng tiền|Vẽ biểu đồ|Kho Hà Nội)/ }).click();
       const started = Date.now();
       const [res] = await Promise.all([
-        page.waitForResponse((r) => r.url().endsWith("/api/v1/chat")),
+        page.waitForResponse((r) => r.url().endsWith("/api/v1/chat/stream"), { timeout: 85000 }),
         chat.getByText("Gửi câu hỏi", { exact: true }).click(),
       ]);
       assert.equal(res.status(), 200);
-      const output = await res.json();
+      const frames = (await res.text()).split("\n\n");
       const received = Date.now();
+      assert.equal(frames[0], 'event: progress\ndata: {"status": "processing"}');
+      const result = frames.find((frame) => frame.startsWith("event: result\ndata: "));
+      assert(result, "Chat stream must finish with a result");
+      const output = JSON.parse(result.slice("event: result\ndata: ".length));
       assert.equal(output.status, "ok");
       console.log(user, "API ms", received - started);
       await log.waitFor();

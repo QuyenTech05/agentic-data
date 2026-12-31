@@ -1,16 +1,21 @@
+import asyncio
+import json
 from base64 import b64decode
-from contextlib import ExitStack
+from contextlib import ExitStack, aclosing
 from datetime import UTC, datetime
+from threading import Event
 from typing import Literal
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
-from api.auth import COOKIE_NAME, CurrentActor, Database, digest
+from api.auth import COOKIE_NAME, CurrentActor, Database, SessionCookie, authenticated, digest
 from guardrails.analytics import selection_key
 from guardrails.datasets import visible_fields
 from knowledge.ingestion import XLSX_MIME
@@ -94,8 +99,69 @@ def limit_response(error, db, request, actor, trace, action):
 
 @router.post("/chat")
 def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
+    return resolve_chat(body, request, db, actor)
+
+
+class ChatDisconnected(Exception):
+    pass
+
+
+class ChatStream(StreamingResponse):
+    async def stream_response(self, send):
+        async with aclosing(self.body_iterator):
+            await super().stream_response(send)
+
+
+@router.post("/chat/stream")
+async def stream_chat(body: Question, request: Request, token: SessionCookie = None):
+    def authenticate():
+        with request.app.state.database() as db:
+            return authenticated(request, db, token)
+
+    actor = await run_in_threadpool(authenticate)
+    disconnected = Event()
+
+    def check_connection():
+        if disconnected.is_set():
+            raise ChatDisconnected()
+
+    def resolve():
+        with request.app.state.database() as db:
+            return resolve_chat(body, request, db, actor, check_connection=check_connection)
+
+    def event(kind, payload):
+        return f"event: {kind}\ndata: {json.dumps(jsonable_encoder(payload), ensure_ascii=False)}\n\n"
+
+    async def events():
+        task = None
+        try:
+            yield event("progress", {"status": "processing"})
+            task = asyncio.create_task(run_in_threadpool(resolve))
+            while not (await asyncio.wait({task}, timeout=10))[0]:
+                yield ": keepalive\n\n"
+            yield event("result", task.result())
+        except HTTPException as error:
+            payload = {"status": error.status_code}
+            retry_after = (error.headers or {}).get("Retry-After", "")
+            if retry_after.isdecimal():
+                payload["retry_after"] = int(retry_after)
+            yield event("error", payload)
+        except Exception:
+            yield event("error", {"status": 503})
+        finally:
+            disconnected.set()
+            if task is not None and not task.done():
+                task.cancel()
+
+    return ChatStream(events(), media_type="text/event-stream", headers={
+        "Cache-Control": "no-store", "X-Accel-Buffering": "no",
+    })
+
+
+def resolve_chat(body, request, db, actor, *, check_connection=lambda: None):
     from knowledge.retrieval import search_documents
 
+    check_connection()
     settings = request.app.state.settings
     trace = Trace(request.state.request_id, "chat", role=actor.role, policy=POLICY,
                   mode="offline" if settings.llm_provider == "offline" else "live")
@@ -133,6 +199,7 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
         raise HTTPException(409, "stale_source")
 
     def checkpoint(using_history):
+        check_connection()
         expected = versions
         if prior and using_history:
             expected = {**versions, **prior.versions}
@@ -201,6 +268,8 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
         limit_response(error, db, request, actor, trace, "chat")
     except StaleSource:
         stale_source()
+    except ChatDisconnected:
+        raise
     except Exception as error:
         db.rollback()
         reason = "mcp_unavailable" if isinstance(error, MCPUnavailable) else "agent_error"
@@ -209,6 +278,7 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
         db.add(trace.finish(failed=True))
         db.commit()
         raise HTTPException(503, reason) from error
+    check_connection()
     result = jsonable_encoder(raw)
     status = result["status"]
     data = result.get("data", {}) if status in ("ok", "conflict") else {}
@@ -296,6 +366,7 @@ def chat(body: Question, request: Request, db: Database, actor: CurrentActor):
     with trace.step("result", kind="span", metadata={"reason": status}):
         pass
     db.add(trace.finish(failed=status != "ok"))
+    check_connection()
     db.commit()
     return response
 

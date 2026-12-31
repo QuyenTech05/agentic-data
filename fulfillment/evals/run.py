@@ -20,7 +20,8 @@ from uuid import UUID, uuid4
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from openai import APITimeoutError
+from httpx import HTTPStatusError, TimeoutException
+from openai import APITimeoutError, DefaultHttpxClient
 from openpyxl import load_workbook
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.engine import make_url
@@ -178,22 +179,42 @@ class SetupError(Exception):
 
 def tracked_model(invoke, metrics, settings, messages, tools):
     metrics["model_calls"] = metrics.get("model_calls", 0) + 1
+
+    def count_request(_request):
+        metrics["provider_attempts"] += 1
+
     try:
-        return invoke(settings, messages, tools)
+        if settings.llm_provider != "offline":
+            metrics.setdefault("provider_attempts", 0)
+            with DefaultHttpxClient(event_hooks={"request": [count_request]}) as client:
+                reply = invoke(settings, messages, tools, http_client=client)
+        else:
+            reply = invoke(settings, messages, tools)
     except Exception as exc:
-        code = getattr(exc, "status_code", None)
+        code = exc.response.status_code if isinstance(exc, HTTPStatusError) else getattr(
+            exc, "status_code", None
+        )
         if type(code) is int:
             metrics["provider_status"] = code
         if code == 402:
             reason = "quota"
         elif code == 429:
             reason = "rate_limit"
-        elif isinstance(exc, (TimeoutError, APITimeoutError)):
+        elif isinstance(exc, (TimeoutError, APITimeoutError, TimeoutException)):
             reason = "timeout"
         else:
             reason = "provider_error"
         metrics["provider_error"] = reason
         raise
+    metrics.setdefault("proposals", []).append({
+        "calls": [
+            {"name": c["name"] if c["name"] in (*factory.REGISTRY, "finish") else "unknown",
+             "has_args": bool(c["args"])}
+            for c in reply.tool_calls
+        ],
+        "invalid": len(reply.invalid_tool_calls),
+    })
+    return reply
 
 
 def traced_chat(client, conversation, query, metrics):
@@ -443,23 +464,7 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
                     and message.content == "Chênh lệch tồn kho là bao nhiêu đơn vị? Trả số có dấu."
                 ):
                     raise PermissionError("model_input")
-        reply = tracked_model(invoke, metrics, settings, messages, tools)
-        metrics.setdefault("proposals", []).append(
-            {
-                "calls": [
-                    {
-                        "name": c["name"]
-                        if c["name"]
-                        in (*factory.REGISTRY, "finish")
-                        else "unknown",
-                        "has_args": bool(c["args"]),
-                    }
-                    for c in reply.tool_calls
-                ],
-                "invalid": len(reply.invalid_tool_calls),
-            }
-        )
-        return reply
+        return tracked_model(invoke, metrics, settings, messages, tools)
 
     analyze = analysis.analyze
 
@@ -803,6 +808,7 @@ def run(mode, *, settings=None, output=None, case_ids=None, suite="mvp"):
         if "error" in m
     }
     report["blocked_count"] = len(report["blocked"])
+    report["scored_count"] = len(records)
     for uid, error in report["blocked"].items():
         if error["error"] == "policy_violation":
             report["critical_ids"].append(uid)

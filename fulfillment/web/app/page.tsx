@@ -54,7 +54,9 @@ export default function Home() {
       });
       if (response.ok) setActor(await response.json());
       else if (response.status === 401) setError("Email hoặc mật khẩu chưa đúng.");
-      else setError("Đăng nhập chưa thành công. Vui lòng thử lại.");
+      else if (response.status === 403) setError("Trang này không được phép đăng nhập. Hãy mở đường dẫn chính của ứng dụng (403).");
+      else if (response.status === 429) setError("Có quá nhiều lượt đăng nhập. Vui lòng đợi một phút rồi thử lại (429).");
+      else setError(`Đăng nhập chưa thành công (HTTP ${response.status}). Vui lòng thử lại.`);
     } catch {
       setError("Không kết nối được với hệ thống.");
     } finally {

@@ -89,7 +89,7 @@ def metric_result(name, rows, warehouse, period):
     return {"units_per_hour": number(total(rows["OP03"], "completed_units") / hours)}
 
 
-def payments_result(rows, invoices=None, transaction=None, invoice=None, mode=None):
+def payments_result(rows, invoices=None, transaction=None, invoice=None, mode=None, include_totals=False):
     unique = {}
     conflicts = set()
     for row in rows:
@@ -109,10 +109,17 @@ def payments_result(rows, invoices=None, transaction=None, invoice=None, mode=No
     }
     require_data(paid.keys() <= balances.keys())
     if mode is None and invoice is None:
-        return {
+        summary = {
             "matched": list(balances.values()).count(0),
             "difference_vnd": sum(balances.values()),
         }
+        if include_totals:
+            summary.update(
+                transactions=len(rows),
+                invoiced_vnd=total(invoices, "amount"),
+                paid_vnd=total(rows, "amount"),
+            )
+        return summary
     result = []
     for key, balance in balances.items():
         if invoice and key != invoice:

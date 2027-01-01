@@ -10,7 +10,7 @@ from typing import TypedDict
 
 from langchain.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
-from openai import APITimeoutError, RateLimitError
+from openai import APIConnectionError, APIStatusError, APITimeoutError, RateLimitError
 from pydantic import ValidationError
 
 from agents import factory
@@ -106,6 +106,18 @@ class Planner:
             except APITimeoutError:
                 step.decision = "provider_timeout"
                 raise
+            except APIStatusError as error:
+                step.decision = (
+                    "provider_tool_use_failed" if error.code == "tool_use_failed"
+                    else f"provider_http_{error.status_code}"
+                )
+                raise
+            except APIConnectionError:
+                step.decision = "provider_connection"
+                raise
+            except Exception:
+                step.decision = "model_error"
+                raise
             if usage := reply.usage_metadata:
                 rates = [
                     Decimal(str(rate)) if rate is not None else None
@@ -172,7 +184,14 @@ class Planner:
             self.messages[1],
             *self.messages[self.period_start:],
         ]
-        reply = self.invoke(messages, tools)
+        try:
+            reply = self.invoke(messages, tools)
+        except APIStatusError as error:
+            # A provider can reject a proposed tool before returning an AIMessage.
+            # Replan once with the same authorized options, never replay a tool.
+            if state["attempts"] or error.status_code != 400 or error.code != "tool_use_failed":
+                raise
+            return {"attempts": 1, "action": ""}
         with self.trace.step("pre_tool", kind="span") as step:
             step.executed = False
             step.attempt = state["attempts"] + 1

@@ -64,7 +64,8 @@ def run_agent(
             and all(type(value) in (int, float) for value in series.values())
         ):
             continuation = {
-                "status": "ok", "data": series, "uses_previous": True, "next_tool": "generate_chart",
+                "status": "ok", "data": data if "counts" in data else series,
+                "uses_previous": True, "next_tool": "generate_chart",
             }
         else:
             trace.route("clarify", reason="missing_context")
@@ -257,7 +258,7 @@ def run_agent(
             conditional = re.search(
                 r"nếu (?:có )?(?:từ|ít nhất) (\d+) (?:nhóm|kho|dòng)", checked_query
             )
-            count = len(data["rows"]) if name == "export_data" else len(data)
+            count = len(data["rows"]) if name == "export_data" else len(data["series"] if "counts" in data else data)
             should_run = not conditional or count >= int(conditional[1])
             if planner:
                 args = {"format": result["format"]} if name == "export_data" else {}

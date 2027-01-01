@@ -737,3 +737,62 @@ def test_unsupported_chart_does_not_silently_return_bars(hr):
         reply = hr.fin.post("/api/v1/chat", json={"message": message}).json()
         assert reply["status"] == "unavailable" and "biểu đồ cột" in reply["answer"]
         assert not reply["tools"] and "chart" not in reply
+
+
+def test_reconciliation_totals_use_unique_payments(hr):
+    from knowledge.ingestion import XLSX_MIME
+
+    send(hr.acc, "AC01", filename="invoices.xlsx", mime=XLSX_MIME,
+         data=(FIXTURES / "AC01__invoices.xlsx").read_bytes()).raise_for_status()
+    for part in ("a", "b"):
+        send(hr.acc, "AC02", data=(FIXTURES / f"AC02-{part}__payments.csv").read_bytes())
+    question = (
+        "Đối soát hóa đơn AC01 với hai file thanh toán AC02 tháng 11/2026. "
+        "Gộp giao dịch trùng theo nguồn thanh toán và mã giao dịch trước khi đối soát. "
+        "Cho biết số giao dịch duy nhất, số hóa đơn khớp, tổng hóa đơn, tổng đã trả và chênh lệch."
+    )
+    result = hr.acc.post("/api/v1/chat", json={"message": question}).json()
+    assert result["data"] == {
+        "transactions": 4, "matched": 4, "difference_vnd": 0,
+        "invoiced_vnd": 2900000, "paid_vnd": 2900000,
+    }
+
+
+def test_completion_chart_keeps_unfinished_orders_in_denominator(hr):
+    send(hr.ops, "OP01", data=(FIXTURES / "OP01__orders.csv").read_bytes()).raise_for_status()
+    question = (
+        "Dùng toàn bộ bảng đơn hàng OP01 kỳ tháng 11/2026. Vẽ biểu đồ cột tỷ lệ hoàn thành "
+        "đơn của khách C2 theo kho. Mỗi kho lấy số đơn completed chia cho tổng số đơn C2 "
+        "tại kho đó, kể cả cancelled và packing trong mẫu số. Hiển thị phần trăm làm tròn "
+        "2 chữ số thập phân và ghi số đơn hoàn thành trên tổng đơn từng kho."
+    )
+    result = hr.ops.post("/api/v1/chat", json={"message": question}).json()
+    assert result["chart"]["series"] == {"HN": 66.67, "HCM": 100}
+    assert result["chart"]["counts"] == {"HN": [4, 6], "HCM": [2, 2]}
+    assert hr.fin.post("/api/v1/chat", json={"message": question}).json()["status"] == "forbidden"
+
+
+def test_replan_after_provider_rejects_tool_call(app, hr, monkeypatch):
+    import httpx
+    from openai import BadRequestError
+
+    approval(hr.owner, send(hr.owner).json())
+    send(hr.owner, "HR02")
+    app.state.settings.llm_provider = "openai"
+    attempts = []
+
+    def respond(settings, messages, tools):
+        attempts.append(True)
+        if len(attempts) == 1:
+            return propose(tools, "get_schema", dataset="HR02")
+        if len(attempts) == 2:
+            response = httpx.Response(400, request=httpx.Request("POST", "https://example.test"))
+            raise BadRequestError("private", response=response, body={"code": "tool_use_failed"})
+        assert "private" not in str(messages)
+        return propose(tools)
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    question = "Gộp chấm công kho HN tháng 11/2026 theo nhân viên. Hiển thị mã, họ tên và tổng giờ tăng ca."
+    result = hr.owner.post("/api/v1/chat", json={"message": question}).json()
+    assert result["tools"].count("get_schema") == 1
+    assert [r["overtime_hours"] for r in result["data"]["rows"]] == [32, 30, 36]

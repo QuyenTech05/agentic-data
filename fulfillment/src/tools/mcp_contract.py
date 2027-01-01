@@ -68,7 +68,7 @@ class Filter(Args):
 
 class Aggregate(Args):
     rows: list[Row]
-    mode: Literal["total", "group", "count", "invoice_rows"]
+    mode: Literal["total", "group", "count", "invoice_rows", "completion_rate"]
     field: str | None = None
     group: str | None = None
     unique: list[str] = Field(default_factory=list)
@@ -85,6 +85,7 @@ class Reconciliation(PaymentRows):
     invoices: list[Row]
     invoice: str | None = None
     mode: Literal["over", "short", "unpaid"] | None = None
+    include_totals: bool = False
 
 
 class FilterClause(Args):

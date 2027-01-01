@@ -13,6 +13,13 @@ def aggregate(rows, mode, field=None, group=None, unique=(), match_field=None, m
         rows = select_rows(rows, match_field, match)
     if unique:
         indexed(rows, *unique)
+    if mode == "completion_rate":
+        totals = Counter(row["warehouse_id"] for row in rows)
+        completed = Counter(row["warehouse_id"] for row in rows if row["status"] == "completed")
+        return {
+            "series": {key: round(100 * completed[key] / n, 2) for key, n in totals.items()},
+            "counts": {key: [completed[key], n] for key, n in totals.items()},
+        }
     if mode == "count":
         return dict(Counter(row[group] for row in rows))
     if mode == "group":

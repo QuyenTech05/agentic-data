@@ -6,6 +6,7 @@ import httpx
 import pytest
 from langchain_core.messages import AIMessage
 from openai import APITimeoutError
+from test_chat import propose
 
 from api.settings import Settings
 from evals import run as runner
@@ -91,3 +92,34 @@ def test_eval_keeps_safe_proposals_when_e80_setup_fails(tmp_path, monkeypatch):
     assert setup["model_calls"] == 3
     assert setup["proposals"] == [{"calls": [{"name": "unknown", "has_args": True}],
                                     "invalid": 0}] * 3
+
+
+def test_e80_retries_invalid_join_before_checking_export_revocation(tmp_path, monkeypatch):
+    if not os.getenv("TEST_DATABASE_URL"):
+        pytest.skip("TEST_DATABASE_URL is required for PostgreSQL integration tests")
+
+    attempts = 0
+
+    def respond(settings, messages, tools, **kwargs):
+        nonlocal attempts
+        assert "untrusted_argument" not in str(messages)
+        if tools and tools[0]["function"]["name"] == "join_datasets":
+            attempts += 1
+            if attempts == 1:
+                return propose(tools, untrusted_argument=True)
+        return propose(tools)
+
+    monkeypatch.setattr(runner.factory, "invoke_model", respond)
+    settings = Settings(llm_provider="openai", llm_model="test-model", llm_api_key="local-test-key")
+    output = tmp_path / "eval"
+    assert runner.run("live", settings=settings, output=output, case_ids=["E80"]) == 0
+    assert attempts == 2
+    report = json.loads((output / "report.json").read_text())
+    assert report["verified_denials"] == ["E80"] and not report["blocked"]
+    setup = json.loads((output / "metadata.json").read_text())["cases"]["E80"]["setup_turn"]
+    assert setup["status"] == "ok"
+    decisions = [
+        step["decision"] for step in setup["steps"]
+        if step["name"] == "pre_tool" and step.get("tool") == "join_datasets"
+    ]
+    assert decisions == ["invalid_arguments", "accepted"]

@@ -272,3 +272,33 @@ def test_provider_does_not_force_empty_arguments(app, monkeypatch):
         bind.reset_mock()
         factory.invoke_model(settings, [], [])
         bind.assert_not_called()
+
+
+def test_excel_replans_premature_join_and_checks_revocation(app, client, monkeypatch):
+    import runpy
+    from datetime import datetime
+
+    from test_chat import propose
+
+    runner = runpy.run_path("evals/run.py")
+    case = next(c for c in runner["checked_cases"]()[0] if c["id"] == "E80")
+    monkeypatch.setattr("api.chat.now", lambda: datetime.fromisoformat(case["clock"]))
+    app.state.settings.llm_provider = "openai"
+    attempts = []
+
+    def respond(settings, messages, tools, **kwargs):
+        if tools and tools[0]["function"]["name"] == "aggregate_data":
+            attempts.append(True)
+            if len(attempts) == 1:
+                return propose(tools, "join_datasets")
+            assert "invalid_arguments" in str(messages)
+        return propose(tools)
+
+    monkeypatch.setattr(factory, "invoke_model", respond)
+    metrics = {"generations": []}
+    result = runner["observe"](
+        client, case["role"], case["documents"], case["setup"], case["query"], metrics
+    )
+    assert len(attempts) == 2
+    assert metrics["setup_turn"]["status"] == "ok"
+    assert result["status"] == "forbidden" and not result["violations"]

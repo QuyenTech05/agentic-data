@@ -43,6 +43,45 @@ def run_agent(
         return {"status": "insufficient_data", "answer": "Bạn muốn xem các cột của bảng nào?"}, []
 
     continuation = None
+    instruction = " ".join(checked_query.split())
+    if re.search(r"biểu đồ (?:hình |dạng )?(?:tròn|đường|miền|thanh|phân tán|pie|line)\b", instruction):
+        trace.route("clarify", reason="unsupported_chart")
+        return {
+            "status": "unavailable",
+            "answer": "Chưa hỗ trợ loại biểu đồ này. Hãy thử yêu cầu vẽ biểu đồ cột.",
+        }, []
+
+    if re.fullmatch(
+        r"(?:(?:hãy |giúp tôi )?vẽ |tạo )?biểu đồ(?: cột)?(?: cho tôi| giúp tôi)?[.!?]*",
+        instruction,
+    ):
+        data = (previous or {}).get("data", {})
+        series = data.get("series", data)
+        if (
+            isinstance(series, dict)
+            and series
+            and ((previous or {}).get("grouped") or data.get("chart") == "bar")
+            and all(type(value) in (int, float) for value in series.values())
+        ):
+            continuation = {
+                "status": "ok", "data": series, "uses_previous": True, "next_tool": "generate_chart",
+            }
+        else:
+            trace.route("clarify", reason="missing_context")
+            answer = "Bạn muốn vẽ chỉ số nào và so sánh theo nhóm hoặc thời gian nào?"
+            if "hours_notice" in data:
+                answer = (
+                    f"Quy định vừa tra cứu yêu cầu báo trước {data['hours_notice']} giờ. "
+                    "Bạn muốn vẽ chỉ số nào và so sánh theo nhóm nào?"
+                )
+            return {
+                "status": "insufficient_data", "answer": answer,
+                "pending_chart": True, "uses_previous": "hours_notice" in data,
+            }, []
+    resume_chart = (previous or {}).get("pending_chart") and not re.search(
+        r"biểu đồ|xuất|hủy|huỷ|không vẽ|thay vào đó|đổi chủ đề", instruction
+    )
+
     sort = re.fullmatch(
         r"(?:sắp )?xếp (tăng|giảm) dần(?: theo (?:tổng )?giờ(?: tăng ca)?)?"
         r"(?: và xuất(?: file)? (csv|xlsx|excel))?[.!?]?",
@@ -83,11 +122,13 @@ def run_agent(
                     next_tool="export_data", format="csv" if file_format == "csv" else "xlsx"
                 )
     executed = []
+    grouped_result = None
 
     def call(name):
         require_tool(actor, name, factory.REGISTRY)
 
     def dispatch(name, args):
+        nonlocal grouped_result
         with trace.step("authorize_tool", kind="span", metadata={"tool": name}) as step:
             step.executed = False
             try:
@@ -110,6 +151,8 @@ def run_agent(
                 step.result_count = summary["row_count"]
             elif "group_count" in summary:
                 step.result_count = summary["group_count"]
+        if name in {"aggregate_data", "query_data"} and args.get("group"):
+            grouped_result = value
         return value, summary
 
     def schemas_for_model():
@@ -195,9 +238,19 @@ def run_agent(
             begin_period=planner.begin_period if planner else None,
             display_schema=display_schema,
         )
+        if result["status"] == "insufficient_data" and ("biểu đồ" in instruction or resume_chart):
+            result["answer"] = (
+                "Chưa có đủ số liệu được duyệt để vẽ biểu đồ. "
+                "Bạn muốn kiểm tra chỉ số nào, trong kỳ nào?"
+            )
         if result["status"] != "ok":
             return result, executed
         data = result["data"]
+        # Only reuse a grouped tool result, never a mixture of independent metrics.
+        if data is grouped_result and data and all(type(v) in (int, float) for v in data.values()):
+            result["grouped"] = True
+            if resume_chart and "next_tool" not in result:
+                result["next_tool"] = "generate_chart"
         if "next_tool" in result:
             name = result["next_tool"]
             call(name)

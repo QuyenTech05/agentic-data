@@ -66,6 +66,10 @@ class Planner:
         self.retryable = set()
         if re.search(r"\b(xuất|xlsx|excel|csv)\b", query.casefold()):
             self.retryable.add("export_data")
+            # A premature filter/join must be rejected, but can be replanned
+            # while aggregating hours. Only the current options can execute.
+            if re.search(r"tăng ca|giờ công", query.casefold()):
+                self.retryable.update({"filter_data", "join_datasets"})
         if "biểu đồ" in query.casefold():
             self.retryable.add("generate_chart")
         graph = StateGraph(State)
@@ -152,6 +156,8 @@ class Planner:
         )
         hint += "Lượt này chỉ chọn một trong các lệnh sau, dùng đúng đối số JSON: "
         hint += json.dumps(examples)
+        if "aggregate_data" in examples and "export_data" in self.retryable:
+            hint += " Tổng hợp trước. Chưa lọc, ghép tên hoặc xuất tệp ở bước này."
         if "join_datasets" in examples:
             hint += " Backend tự sắp xếp kết quả. Chỉ cần ghép tên bằng join_datasets({})."
         if self.periods:

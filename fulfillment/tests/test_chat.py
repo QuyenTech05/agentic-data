@@ -729,3 +729,11 @@ def test_closing_day_requires_published_finance_policy(hr):
     assert result["citations"] == [uid]
     hr.fin.delete("/api/v1/documents/" + uid).raise_for_status()
     assert_missing()
+
+
+def test_unsupported_chart_does_not_silently_return_bars(hr):
+    for kind in ("tròn", "đường"):
+        message = f"Vẽ biểu đồ {kind} ngân sách tháng 11/2026 theo kho, tính bằng VND."
+        reply = hr.fin.post("/api/v1/chat", json={"message": message}).json()
+        assert reply["status"] == "unavailable" and "biểu đồ cột" in reply["answer"]
+        assert not reply["tools"] and "chart" not in reply

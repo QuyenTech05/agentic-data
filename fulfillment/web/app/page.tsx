@@ -11,6 +11,14 @@ const departments = {
   FINANCE: "Tài chính",
   OPERATIONS: "Vận hành",
 };
+const demoPassword = process.env.NEXT_PUBLIC_DEMO_LOGIN_PASSWORD;
+const demoAccounts = [
+  ["Nhân sự 1", "hr-a@example.test"],
+  ["Nhân sự 2", "hr-b@example.test"],
+  [departments.ACCOUNTING, "accounting@example.test"],
+  [departments.FINANCE, "finance@example.test"],
+  [departments.OPERATIONS, "operations@example.test"],
+];
 type Identity = { user_id: string; role: keyof typeof departments };
 
 export default function Home() {
@@ -95,6 +103,23 @@ export default function Home() {
                 {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
                 <Button type="submit" disabled={busy}>{busy ? "Đang đăng nhập…" : "Đăng nhập"}</Button>
               </form>
+              {demoPassword && (
+                <div className="mt-6 grid gap-3 border-t border-border pt-5 text-sm">
+                  <h2 className="font-semibold">Tài khoản demo</h2>
+                  <dl className="grid gap-2">
+                    {demoAccounts.map(([label, email]) => (
+                      <div key={email} className="flex flex-wrap justify-between gap-x-3">
+                        <dt>{label}</dt>
+                        <dd className="font-mono text-xs break-all">{email}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="rounded-lg bg-muted px-3 py-2">
+                    Mật khẩu dùng chung
+                    <code className="mt-1 block text-xs break-all">{demoPassword}</code>
+                  </p>
+                </div>
+              )}
             </section>
           )}
       </main>

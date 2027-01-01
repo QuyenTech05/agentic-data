@@ -33,16 +33,10 @@ async function readChatStream(
   }
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
-  let result: Result | undefined;
-  let failure: ChatError | undefined;
   try {
     for (;;) {
       const { done, value } = await reader.read();
-      if (done) {
-        if (failure) throw failure;
-        if (result) return result;
-        throw new Error("Chat stream ended before a result");
-      }
+      if (done) throw new Error("Chat stream ended before a result");
       buffer += value;
       let end: number;
       while ((end = buffer.indexOf("\n\n")) !== -1) {
@@ -52,15 +46,16 @@ async function readChatStream(
         if (!data?.startsWith("data: ")) continue;
         if (event === "event: progress") onProgress();
         if (event === "event: token") onToken(JSON.parse(data.slice(6)).delta);
-        if (event === "event: result") result = JSON.parse(data.slice(6));
+        if (event === "event: result") return JSON.parse(data.slice(6));
         if (event === "event: error") {
           const error = JSON.parse(data.slice(6));
-          failure = new ChatError(error.status, error.retry_after);
+          throw new ChatError(error.status, error.retry_after);
         }
       }
     }
   } finally {
-    await reader.cancel().catch(() => {});
+    // A complete terminal event ends the turn even if the transport stays open.
+    void reader.cancel().catch(() => {});
     reader.releaseLock();
   }
 }

@@ -4,6 +4,68 @@ const assert = require("node:assert/strict");
 const origin = process.env.APP_ORIGIN || "http://localhost:3000";
 assert(["localhost", "127.0.0.1"].includes(new URL(origin).hostname));
 assert(process.env.DEMO_PASSWORD);
+
+async function observeChatFrames(page) {
+  await page.evaluate(() => {
+    const workspace = document.querySelector('section[aria-labelledby="workspace-heading"]');
+    const observer = new MutationObserver(() => {
+      if (!workspace.querySelector("article")) return;
+      window.chatRenderedAt = Date.now();
+      observer.disconnect();
+    });
+    observer.observe(workspace, { childList: true, subtree: true });
+    const fetch = window.fetch;
+    window.fetch = async (url, ...args) => {
+      if (url !== "/api/v1/chat/stream") return fetch(url, ...args);
+      window.fetch = fetch;
+      const response = await fetch(url, ...args);
+      const decoder = new TextDecoder();
+      let frames = "";
+      const body = response.body.pipeThrough(new TransformStream({
+        transform(chunk, controller) {
+          frames += decoder.decode(chunk, { stream: true });
+          const complete = frames.split("\n\n").slice(0, -1);
+          if (complete.some((frame) => /^event: (result|error)\n/.test(frame))) {
+            window.chatFrames = { frames: complete, received: Date.now() };
+          }
+          controller.enqueue(chunk);
+        },
+        flush() {
+          window.chatFrames ??= { frames: [], received: Date.now() };
+        },
+      }));
+      return new Response(body, { status: response.status, headers: response.headers });
+    };
+  });
+}
+
+async function checkTerminalFrame(page, chat, event, data) {
+  await page.evaluate(({ event, data }) => {
+    const fetch = window.fetch;
+    window.fetch = (url, ...args) => {
+      if (url !== "/api/v1/chat/stream") return fetch(url, ...args);
+      window.fetch = fetch;
+      const body = new ReadableStream({
+        start(controller) {
+          const encoder = new TextEncoder();
+          controller.enqueue(encoder.encode('event: progress\ndata: {"status":"processing"}\n\n'));
+          // Leave the stream open after the terminal event to simulate delayed transport EOF.
+          window.addEventListener("test-chat-terminal", () => {
+            controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+          }, { once: true });
+        },
+      });
+      return Promise.resolve(new Response(body, { headers: { "Content-Type": "text/event-stream" } }));
+    };
+  }, { event, data });
+  await chat.locator("[name=message]").fill("Kiểm tra phản hồi chat");
+  await chat.getByText("Gửi câu hỏi", { exact: true }).click();
+  const processing = chat.getByText("Đang xử lý câu hỏi…", { exact: true });
+  await processing.waitFor();
+  await page.evaluate(() => window.dispatchEvent(new Event("test-chat-terminal")));
+  await processing.waitFor({ state: "hidden", timeout: 2000 });
+}
+
 async function check() {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH,
@@ -55,6 +117,7 @@ async function check() {
       const results = chat.getByRole("region", { name: "Kết quả phân tích" });
       const log = chat.locator("article");
       await chat.getByRole("button", { name: /^(Quy định đổi ca|Tổng tiền|Vẽ biểu đồ|Kho Hà Nội)/ }).click();
+      await observeChatFrames(page);
       const started = Date.now();
       const [res] = await Promise.all([
         page.waitForResponse((r) => r.url().endsWith("/api/v1/chat/stream"), { timeout: 85000 }),
@@ -62,20 +125,23 @@ async function check() {
       ]);
       assert.equal(res.status(), 200);
       const headersReceived = Date.now();
-      const frames = (await res.text()).split("\n\n");
-      const received = Date.now();
+      const id = res.headers()["x-request-id"];
+      const requestId = /^[0-9a-f-]{36}$/i.test(id) ? id : "unavailable";
+      console.log(user, requestId, "SSE headers ms", headersReceived - started);
+      const observed = await page.waitForFunction(() => window.chatFrames, null, { timeout: 180000 });
+      const { frames, received } = await observed.jsonValue();
       assert.equal(frames[0], 'event: progress\ndata: {"status": "processing"}');
       const result = frames.find((frame) => frame.startsWith("event: result\ndata: "));
       const failure = frames.find((frame) => frame.startsWith("event: error\ndata: "));
-      const id = res.headers()["x-request-id"];
-      const requestId = /^[0-9a-f-]{36}$/i.test(id) ? id : "unavailable";
       assert(result, `${user} chat ${requestId} finished without a result${failure
         ? ` (status ${Number(JSON.parse(failure.split("\ndata: ")[1]).status)})` : ""}`);
       const output = JSON.parse(result.slice("event: result\ndata: ".length));
       assert.equal(output.status, "ok");
-      console.log(user, requestId, "SSE headers ms", headersReceived - started, "API ms", received - started);
+      console.log(user, "API ms", received - started);
       await log.waitFor();
-      console.log(user, "render wait ms", Date.now() - received);
+      const rendered = await page.evaluate(() => window.chatRenderedAt);
+      assert(rendered >= received);
+      console.log(user, "render after result ms", rendered - received);
       await results.getByRole("button", { name: `Nguồn (${output.sources.length})` }).click();
       assert(output.sources.length > 0);
       for (const source of output.sources) {
@@ -128,6 +194,14 @@ async function check() {
       await chat.getByText("Hội thoại mới").click();
       await results.getByText(/Gửi câu hỏi để xem/).waitFor();
       assert.equal(await log.count(), 0);
+      if (user === "hr-a") {
+        const answer = "Đã nhận kết quả SSE.";
+        await checkTerminalFrame(page, chat, "result", { status: "ok", answer, data: {}, sources: [] });
+        await log.getByText(answer, { exact: true }).waitFor();
+        await checkTerminalFrame(page, chat, "error", { status: 429, retry_after: 5 });
+        await chat.getByRole("alert").getByText(/thử lại sau 5 giây/).waitFor();
+        assert.equal(await log.count(), 1);
+      }
       assert.deepEqual(errors, []);
       console.log(user, output.status, output.tools);
       await page.close();

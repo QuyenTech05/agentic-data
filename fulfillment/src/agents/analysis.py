@@ -270,6 +270,17 @@ def compute(scope, q, call, search, execute, choose, display_schema=None):
                 match=employee,
             )
         }
+    if re.search("tỷ lệ hoàn thành|tỉ lệ hoàn thành", q) and "đơn" in q and "theo kho" in q:
+        call("aggregate_data")
+        fields = "order_id warehouse_id status completed_at"
+        if customer:
+            fields += " customer_id"
+        elif "khách" in q:
+            raise StopAnalysis()
+        return execute(
+            "aggregate_data", rows=scope.rows("OP01", fields), mode="completion_rate",
+            unique=["order_id"], match_field="customer_id", match=customer,
+        )
     if "đếm" in q and "đơn" in q:
         call("aggregate_data")
         rows = select_rows(
@@ -295,7 +306,10 @@ def compute(scope, q, call, search, execute, choose, display_schema=None):
         if reconcile:
             invoices = scope.rows("AC01", "invoice_id invoice_date amount currency")
             return execute(
-                "reconcile_payments", rows=rows, invoices=invoices, invoice=invoice, mode=mode
+                "reconcile_payments", rows=rows, invoices=invoices, invoice=invoice, mode=mode,
+                include_totals=bool(re.search(
+                    "số giao dịch|tổng (?:tiền )?(?:hóa đơn|đã trả|thanh toán)", q
+                )),
             )
         return execute("aggregate_data", rows=rows, transaction=transaction)
     if "hóa đơn" in q or "công nợ" in q:
@@ -372,7 +386,12 @@ def finish_output(result, call, execute):
     tool = result.pop("next_tool")
     call(tool)
     if tool == "generate_chart":
-        result["data"] = execute(tool, series=result["data"])
+        data = result["data"]
+        if "counts" in data and "series" in data:
+            result["data"] = execute(tool, series=data["series"])
+            result["data"]["counts"] = data["counts"]
+        else:
+            result["data"] = execute(tool, series=data)
     else:
         result["data"] = execute(tool, rows=result["data"]["rows"], format=result.pop("format"))
     return result
@@ -434,7 +453,8 @@ def analyze(
             else:
                 raise StopAnalysis()
         if "biểu đồ" in q:
-            require_data(data and all(isinstance(x, (int, float)) for x in data.values()))
+            series = data["series"] if "counts" in data and "series" in data else data
+            require_data(series and all(isinstance(x, (int, float)) for x in series.values()))
             result["next_tool"] = "generate_chart"
         if re.search(r"\b(csv|excel|xlsx|xuất)\b", q):
             require_data(data.get("rows"))

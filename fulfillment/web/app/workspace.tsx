@@ -13,7 +13,7 @@ type Result = {
   sources: ChatSource[];
   citations?: string[];
   download_url?: string;
-  chart?: { series: Record<string, number> };
+  chart?: { series: Record<string, number>; counts?: Record<string, [number, number]> };
   result_id?: string;
 };
 type Turn = { question: string; result: Result };
@@ -72,6 +72,11 @@ const labels: Record<string, string> = {
   overtime_hours: "Giờ tăng ca",
   hours: "Giờ công",
   invoice_id: "Hóa đơn",
+  transactions: "Giao dịch duy nhất",
+  matched: "Hóa đơn khớp",
+  invoiced_vnd: "Tổng hóa đơn (VND)",
+  paid_vnd: "Tổng đã trả (VND)",
+  difference_vnd: "Chênh lệch (VND)",
   amount: "Số tiền",
   hours_notice: "Số giờ báo trước",
   vnd: "VND",
@@ -96,8 +101,15 @@ function display(value: unknown): string {
   return String(value ?? "");
 }
 function Output({ result, mode, onPreview, previewBusy }: { result: Result; mode: ResultMode } & PreviewProps) {
+  const counts = result.chart?.counts;
+  function chartLabel(key: string, value: number) {
+    const pair = counts?.[key];
+    if (!pair) return display(value);
+    const percent = value.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `${percent}% (${pair[0]}/${pair[1]})`;
+  }
   const rows: Record<string, unknown>[] | undefined = mode === "data" && result.chart
-    ? Object.entries(result.chart.series).map(([warehouse_id, value]) => ({ warehouse_id, value }))
+    ? Object.entries(result.chart.series).map(([warehouse_id, value]) => ({ warehouse_id, value: chartLabel(warehouse_id, value) }))
     : result.data.rows as Record<string, unknown>[] | undefined;
   const series = mode === "result" ? result.chart?.series : undefined;
   const maxValue = Math.max(1, ...Object.values(series ?? {}).map(Math.abs));
@@ -125,7 +137,7 @@ function Output({ result, mode, onPreview, previewBusy }: { result: Result; mode
         <figure aria-label="Biểu đồ cột" className="flex h-56 items-end gap-4 overflow-x-auto rounded-xl border border-border bg-white px-4 pb-3 pt-4">
           {Object.entries(series).map(([label, n]) => (
             <div key={label} className="flex h-full min-w-20 flex-1 flex-col justify-end text-center">
-              <b>{display(n)}</b>
+              <b>{chartLabel(label, n)}</b>
               <div
                 className="mx-auto w-2/3 rounded-t bg-primary"
                 style={{
@@ -241,6 +253,10 @@ export function Workspace({ role, ...preview }: { role: string } & PreviewProps)
       setQuestion("");
     } catch (error) {
       if (controller.signal.aborted) return;
+      if (error instanceof ChatError && error.status === 503) {
+        setError("Dịch vụ phân tích chưa xử lý được yêu cầu. Hãy gửi lại câu hỏi sau ít phút.");
+        return;
+      }
       if (error instanceof ChatError && error.status === 429) {
         const wait = error.retryAfter;
         setError(Number.isSafeInteger(wait) && wait > 0

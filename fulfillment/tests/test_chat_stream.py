@@ -165,3 +165,46 @@ def test_disconnect_stops_before_next_checkpoint(monkeypatch):
         assert await asyncio.to_thread(stopped.wait, 5)
 
     asyncio.run(simulate())
+
+
+def test_chart_clarification_then_reuse_and_cancel(hr):
+    from uuid import uuid4
+
+    from test_documents import FIXTURES
+
+    from knowledge.ingestion import DOCX_MIME
+
+    policy = "HR04__hr_policy.docx"
+    send(hr.owner, "HR04", data=(FIXTURES / policy).read_bytes(),
+         filename=policy, mime=DOCX_MIME).raise_for_status()
+    source = send(hr.owner, "HR02").raise_for_status().json()
+    conversation = str(uuid4())
+
+    def ask(message):
+        kind, result = frames(hr.owner.post("/api/v1/chat/stream", json={
+            "conversation_id": conversation, "message": message,
+        }))
+        assert kind == "result"
+        return result
+
+    chart = "vẽ biểu đồ cho tôi"
+    totals = "Tổng giờ tăng ca theo kho tháng 11/2026."
+    assert ask("Quy định đổi ca tháng 11/2026 yêu cầu báo trước mấy giờ?")["data"]["hours_notice"] == 24
+    question = ask(chart)
+    assert "24 giờ" in question["answer"] and "?" in question["answer"]
+    assert not question["tools"]
+    plotted = ask(totals)
+    assert plotted["chart"]["chart"] == "bar"
+    assert ask(chart)["chart"] == plotted["chart"]
+    previous = ask(totals)
+    assert "chart" not in previous
+    follow = ask(chart)
+    assert follow["chart"]["series"] == previous["data"]
+    assert follow["sources"] == previous["sources"]
+    conversation = str(uuid4())
+    assert "chỉ số" in ask(chart)["answer"]
+    assert "chart" not in ask("Hủy")
+    assert "chart" not in ask(totals)
+    hr.owner.delete("/api/v1/documents/" + source["document_id"]).raise_for_status()
+    assert "chỉ số" in ask(chart)["answer"]
+    assert "được duyệt" in ask(totals)["answer"]

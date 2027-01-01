@@ -375,6 +375,8 @@ def resolve_chat(body, request, db, actor, *, check_connection=lambda: None, emi
     }
     turn_versions = {k: docs[k].published_at.isoformat() for k in refs}
     payload = {"status": status}
+    if result.get("pending_chart"):
+        payload["pending_chart"] = True
     if status == "ambiguous_source":
         choices = [k for k in result["data"].get("choices", []) if k in public]
         if choices:
@@ -388,6 +390,8 @@ def resolve_chat(body, request, db, actor, *, check_connection=lambda: None, emi
         else:
             response["answer"] = "Chưa có nguồn thống nhất cho kỳ này. Hãy liên hệ phòng phụ trách."
     if status == "ok":
+        if result.get("grouped"):
+            payload["grouped"] = True
         payload.update(
             query=prior.payload["query"] if result.get("uses_previous") else query, data=data
         )

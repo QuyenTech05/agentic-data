@@ -37,16 +37,20 @@ export default function Home() {
       .finally(() => setLoading(false));
   }, []);
 
-  async function login(event: FormEvent<HTMLFormElement>) {
+  function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    void signIn(String(form.get("email")).trim(), String(form.get("password")));
+  }
+
+  async function signIn(email: string, password: string) {
     setBusy(true);
     setError("");
-    const form = new FormData(event.currentTarget);
     try {
       const response = await fetch("/api/v1/login", {
         method: "POST",
         headers,
-        body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
+        body: JSON.stringify({ email, password }),
       });
       if (response.ok) setActor(await response.json());
       else if (response.status === 401) setError("Email hoặc mật khẩu chưa đúng.");
@@ -105,15 +109,21 @@ export default function Home() {
               </form>
               {demoPassword && (
                 <div className="mt-6 grid gap-3 border-t border-border pt-5 text-sm">
-                  <h2 className="font-semibold">Tài khoản demo</h2>
-                  <dl className="grid gap-2">
+                  <h2 className="font-semibold">Chọn tài khoản demo để đăng nhập</h2>
+                  <div className="grid gap-2">
                     {demoAccounts.map(([label, email]) => (
-                      <div key={email} className="flex flex-wrap justify-between gap-x-3">
-                        <dt>{label}</dt>
-                        <dd className="font-mono text-xs break-all">{email}</dd>
-                      </div>
+                      <button
+                        key={email}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void signIn(email, demoPassword)}
+                        className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 rounded-lg border border-border px-3 py-2 text-left hover:bg-muted disabled:opacity-60"
+                      >
+                        <span className="font-medium">{label}</span>
+                        <span className="font-mono text-xs break-all">{email}</span>
+                      </button>
                     ))}
-                  </dl>
+                  </div>
                   <p className="rounded-lg bg-muted px-3 py-2">
                     Mật khẩu dùng chung
                     <code className="mt-1 block text-xs break-all">{demoPassword}</code>

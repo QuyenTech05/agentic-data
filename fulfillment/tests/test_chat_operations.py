@@ -419,3 +419,56 @@ def test_delta_answer_remains_model_written_and_preserves_sign(
         "retry",
         "accepted",
     ]
+
+
+@pytest.mark.parametrize(
+    ("action", "unexpected"),
+    [
+        ("join_datasets", "filter_data"),
+        ("generate_chart", "query_data"),
+        ("search_documents", "search_documents"),
+        ("join_datasets", "join_datasets"),
+    ],
+)
+def test_replan_fixed_action_without_replaying_question(monkeypatch, action, unexpected):
+    from workflows.react import Planner
+
+    trace = Trace(uuid4(), "chat")
+    planner = Planner(None, "original-question", trace, None, None)
+    attempts = []
+
+    def respond(messages, tools):
+        attempts.append(messages)
+        if len(attempts) == 1:
+            return propose(tools, unexpected, query="discarded")
+        assert "original-question" not in str(messages)
+        assert "discarded" not in str(messages)
+        assert [t["function"]["name"] for t in tools] == [action]
+        return propose(tools)
+
+    monkeypatch.setattr(planner, "invoke", respond)
+    assert planner.choose({action: {}}) == (action, {})
+    assert len(attempts) == 2
+    steps = span_metadata(trace.finish(), "pre_tool")
+    assert [step["decision"] for step in steps] == [
+        "invalid_arguments" if action == unexpected else "invalid_proposal",
+        "accepted",
+    ]
+
+
+def test_retry_filters_before_join_when_both_are_pending(monkeypatch):
+    from workflows.react import Planner
+
+    planner = Planner(None, "Lọc rồi ghép tên", Trace(uuid4(), "chat"), None, None)
+    choices = []
+
+    def respond(messages, tools):
+        choices.append([t["function"]["name"] for t in tools])
+        if len(choices) == 1:
+            return propose(tools, "join_datasets", field="unexpected")
+        return propose(tools)
+
+    monkeypatch.setattr(planner, "invoke", respond)
+    actions = {"filter_data": {"field": "hours"}, "join_datasets": {}}
+    assert planner.choose(actions) == ("filter_data", {"field": "hours"})
+    assert choices == [["filter_data", "join_datasets"], ["filter_data"]]

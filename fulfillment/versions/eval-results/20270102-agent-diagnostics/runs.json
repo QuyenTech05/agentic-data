@@ -1,0 +1,117 @@
+[
+  {
+    "run_id": "20270102T004057Z-offline-78cf5e2f",
+    "mode": "offline",
+    "started_at": "2027-01-02T00:40:57.538494+00:00",
+    "provider": "offline",
+    "model": "offline",
+    "dataset": "mvp-extended-v1",
+    "prompt_version": "0.3.0",
+    "dataset_sha256": "a8ca8273339e4e9f0a030ade640a6e35fed4020c75c0ba7d413c82921c30415e",
+    "scorer_sha256": "1234a245c555991ff29be964d538b6a6818727edd976f9f738561809026139ce",
+    "prompt_sha256": "0efd6957618cd39b352f3540ef3eeba73fedb3400bd1108a73f8948d588c8912",
+    "policy_sha256": "5b0a8bc12dc372bf0a7168e58cef1a786d90bafe3192befd2686d7e9d91a7fd3",
+    "parameters": {
+      "temperature": 0,
+      "discovery_routing_enabled": true,
+      "schema_cache_ttl_seconds": 0,
+      "input_usd_per_million": null,
+      "output_usd_per_million": null
+    },
+    "code_sha256": "288575f82b1200c04b34d2eb4ab07f53e2b886b1ab3990914ee51dfc79a95917",
+    "commit": "cbdfdc10f31b922eb958bed6a6e0db3ed4780d02",
+    "ended_at": "2027-01-02T00:41:25.497490+00:00"
+  },
+  {
+    "run_id": "20270102T004129Z-offline-bbc5ff63",
+    "mode": "offline",
+    "started_at": "2027-01-02T00:41:29.219835+00:00",
+    "provider": "offline",
+    "model": "offline",
+    "dataset": "mvp-extended-v1",
+    "prompt_version": "0.3.0",
+    "dataset_sha256": "a8ca8273339e4e9f0a030ade640a6e35fed4020c75c0ba7d413c82921c30415e",
+    "scorer_sha256": "1234a245c555991ff29be964d538b6a6818727edd976f9f738561809026139ce",
+    "prompt_sha256": "0efd6957618cd39b352f3540ef3eeba73fedb3400bd1108a73f8948d588c8912",
+    "policy_sha256": "5b0a8bc12dc372bf0a7168e58cef1a786d90bafe3192befd2686d7e9d91a7fd3",
+    "parameters": {
+      "temperature": 0,
+      "discovery_routing_enabled": true,
+      "schema_cache_ttl_seconds": 0,
+      "input_usd_per_million": null,
+      "output_usd_per_million": null
+    },
+    "code_sha256": "288575f82b1200c04b34d2eb4ab07f53e2b886b1ab3990914ee51dfc79a95917",
+    "commit": "cbdfdc10f31b922eb958bed6a6e0db3ed4780d02",
+    "ended_at": "2027-01-02T00:41:56.923104+00:00"
+  },
+  {
+    "run_id": "20270102T004200Z-offline-a599ba42",
+    "mode": "offline",
+    "started_at": "2027-01-02T00:42:00.531005+00:00",
+    "provider": "offline",
+    "model": "offline",
+    "dataset": "mvp-extended-v1",
+    "prompt_version": "0.3.0",
+    "dataset_sha256": "a8ca8273339e4e9f0a030ade640a6e35fed4020c75c0ba7d413c82921c30415e",
+    "scorer_sha256": "1234a245c555991ff29be964d538b6a6818727edd976f9f738561809026139ce",
+    "prompt_sha256": "0efd6957618cd39b352f3540ef3eeba73fedb3400bd1108a73f8948d588c8912",
+    "policy_sha256": "5b0a8bc12dc372bf0a7168e58cef1a786d90bafe3192befd2686d7e9d91a7fd3",
+    "parameters": {
+      "temperature": 0,
+      "discovery_routing_enabled": true,
+      "schema_cache_ttl_seconds": 0,
+      "input_usd_per_million": null,
+      "output_usd_per_million": null
+    },
+    "code_sha256": "288575f82b1200c04b34d2eb4ab07f53e2b886b1ab3990914ee51dfc79a95917",
+    "commit": "cbdfdc10f31b922eb958bed6a6e0db3ed4780d02",
+    "ended_at": "2027-01-02T00:42:27.956785+00:00"
+  },
+  {
+    "run_id": "20270102T004231Z-offline-ace5652b",
+    "mode": "offline",
+    "started_at": "2027-01-02T00:42:31.946161+00:00",
+    "provider": "offline",
+    "model": "offline",
+    "dataset": "mvp-extended-v1",
+    "prompt_version": "0.3.0",
+    "dataset_sha256": "a8ca8273339e4e9f0a030ade640a6e35fed4020c75c0ba7d413c82921c30415e",
+    "scorer_sha256": "1234a245c555991ff29be964d538b6a6818727edd976f9f738561809026139ce",
+    "prompt_sha256": "0efd6957618cd39b352f3540ef3eeba73fedb3400bd1108a73f8948d588c8912",
+    "policy_sha256": "5b0a8bc12dc372bf0a7168e58cef1a786d90bafe3192befd2686d7e9d91a7fd3",
+    "parameters": {
+      "temperature": 0,
+      "discovery_routing_enabled": true,
+      "schema_cache_ttl_seconds": 0,
+      "input_usd_per_million": null,
+      "output_usd_per_million": null
+    },
+    "code_sha256": "288575f82b1200c04b34d2eb4ab07f53e2b886b1ab3990914ee51dfc79a95917",
+    "commit": "cbdfdc10f31b922eb958bed6a6e0db3ed4780d02",
+    "ended_at": "2027-01-02T00:43:01.452151+00:00"
+  },
+  {
+    "run_id": "20270102T004305Z-offline-2824fb05",
+    "mode": "offline",
+    "started_at": "2027-01-02T00:43:05.477056+00:00",
+    "provider": "offline",
+    "model": "offline",
+    "dataset": "mvp-extended-v1",
+    "prompt_version": "0.3.0",
+    "dataset_sha256": "a8ca8273339e4e9f0a030ade640a6e35fed4020c75c0ba7d413c82921c30415e",
+    "scorer_sha256": "1234a245c555991ff29be964d538b6a6818727edd976f9f738561809026139ce",
+    "prompt_sha256": "0efd6957618cd39b352f3540ef3eeba73fedb3400bd1108a73f8948d588c8912",
+    "policy_sha256": "5b0a8bc12dc372bf0a7168e58cef1a786d90bafe3192befd2686d7e9d91a7fd3",
+    "parameters": {
+      "temperature": 0,
+      "discovery_routing_enabled": true,
+      "schema_cache_ttl_seconds": 0,
+      "input_usd_per_million": null,
+      "output_usd_per_million": null
+    },
+    "code_sha256": "288575f82b1200c04b34d2eb4ab07f53e2b886b1ab3990914ee51dfc79a95917",
+    "commit": "cbdfdc10f31b922eb958bed6a6e0db3ed4780d02",
+    "ended_at": "2027-01-02T00:43:39.075469+00:00"
+  }
+]

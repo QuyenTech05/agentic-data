@@ -126,13 +126,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", nargs="+", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--suite", choices=["extended", "fresh"], default="extended")
     parser.add_argument("--partial", action="store_true")
     parser.add_argument("--retry", action="append", type=Path, default=[])
     parser.add_argument("--issue", action="append", default=[], metavar="CASE=URL")
     args = parser.parse_args()
     issues = dict(item.split("=", 1) for item in args.issue)
     scorer = runpy.run_path(str(SCORER))
-    cases, checksum = checked_extended_cases(scorer)
+    cases, checksum = checked_extended_cases(scorer, fresh=args.suite == "fresh")
     metadata, observations, blocked, sources = {}, {}, {}, []
     for path in args.runs:
         raw = load(path / "metadata.json")

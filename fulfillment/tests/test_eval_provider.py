@@ -173,3 +173,18 @@ def test_retry_uses_only_current_contract_for_analysis(tmp_path, monkeypatch):
                       case_ids=["E22", "E35", "E45", "X161", "X181", "X197"]) == 0
     assert set(retried) == targets
     assert retried.count("join_datasets") == 2
+
+
+def test_fresh_suite_is_independent_and_checks_csv_hours(tmp_path):
+    if not os.getenv("TEST_DATABASE_URL"):
+        pytest.skip("TEST_DATABASE_URL is required for PostgreSQL integration tests")
+
+    output = tmp_path / "fresh"
+    assert runner.run("offline", output=output, suite="fresh",
+                      case_ids=["N044", "N053", "N129", "N161"]) == 0
+    meta = json.loads((output / "metadata.json").read_text())
+    assert meta["dataset"] == "fresh-v1"
+    assert set(meta["cases"]) == {"N044", "N053", "N129", "N161"}
+    assert meta["cases"]["N053"]["setup_turn"]["trace_id"]
+    with pytest.raises(ValueError, match="Unknown evaluation case"):
+        runner.run("offline", output=tmp_path / "wrong", suite="fresh", case_ids=["E01"])

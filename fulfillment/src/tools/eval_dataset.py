@@ -8,25 +8,33 @@ from hashlib import sha256
 from tools.version_sync import ROOT, checked_cases
 
 SUITE = ROOT / "versions/eval-datasets/mvp-extended-v1"
+FRESH = ROOT / "versions/eval-datasets/fresh-v1"
 
 
-def checked_extended_cases(scorer):
+def checked_extended_cases(scorer, *, fresh=False):
     baseline, baseline_checksum = checked_cases()
-    manifest = (SUITE / "checksums.json").read_bytes()
-    content = (SUITE / "cases.jsonl").read_bytes()
+    directory = FRESH if fresh else SUITE
+    manifest = (directory / "checksums.json").read_bytes()
+    content = (directory / "cases.jsonl").read_bytes()
     if json.loads(manifest)["cases.jsonl"] != sha256(content).hexdigest():
         raise ValueError("Expanded suite checksum mismatch")
     added = [json.loads(line) for line in content.splitlines() if line]
-    if [c["id"] for c in added] != [f"X{n:03}" for n in range(91, 201)]:
-        raise ValueError("Expanded suite case IDs must be X091–X200")
-    cases = baseline + added
-    if len({c["query"] for c in cases}) != len(cases):
+    ids = [f"N{n:03}" for n in range(1, 201)] if fresh else [f"X{n:03}" for n in range(91, 201)]
+    if [c["id"] for c in added] != ids:
+        raise ValueError("Unexpected evaluation case IDs")
+    if fresh:
+        existing, _ = checked_extended_cases(scorer)
+        if {c["query"].casefold() for c in existing} & {c["query"].casefold() for c in added}:
+            raise ValueError("Reused evaluation question")
+    cases = added if fresh else baseline + added
+    if len({c["query"].casefold() for c in cases}) != len(cases):
         raise ValueError("Duplicate case query")
     for case in added:
         role = case["role"]
         expected = case["expect"]
         if (
-            role not in scorer["roles"]
+            not set(case.get("setup", {}).get("csv_rows", {})) <= set(case["documents"])
+            or role not in scorer["roles"]
             or expected
             not in {
                 "ok",

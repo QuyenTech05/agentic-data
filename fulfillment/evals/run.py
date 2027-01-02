@@ -37,7 +37,7 @@ from knowledge.ingestion import MIMES
 from memory.chat import Turn
 from tools.database import Account, AuditEvent, Base, LoginSession
 from tools.documents import Document
-from tools.eval_dataset import SUITE, checked_extended_cases, score_extended
+from tools.eval_dataset import FRESH, SUITE, checked_extended_cases, score_extended
 from tools.mcp_contract import RESTRICTED_VALUES
 from tools.telemetry import TraceOutbox
 from tools.version_sync import DATASET, PROMPT, ROOT, checked_cases
@@ -121,8 +121,18 @@ def sessions(client):
     return switch
 
 
-def upload(client, fixture):
+def upload(client, fixture, csv_rows=None):
     path = FIXTURES / fixture["file"]
+    content = path.read_bytes()
+    if csv_rows is not None:
+        if path.suffix != ".csv":
+            raise ValueError("Expected CSV fixture")
+        header = next(csv.reader(io.StringIO(content.decode("utf-8-sig"))))
+        stream = io.StringIO()
+        writer = csv.writer(stream)
+        writer.writerow(header)
+        writer.writerows(csv_rows)
+        content = stream.getvalue().encode()
     result = (
         client.post(
             API + "/uploads",
@@ -132,7 +142,7 @@ def upload(client, fixture):
                 "data_from": fixture["data_from"],
                 "data_to": fixture["data_to"],
             },
-            files={"file": (path.name, path.read_bytes(), MIMES[path.suffix.lower()])},
+            files={"file": (path.name, content, MIMES[path.suffix.lower()])},
         )
         .raise_for_status()
         .json()
@@ -261,7 +271,7 @@ def prepare(client, role, documents, setup, conversation, metrics=None):
     for alias in documents:
         fixture = MANIFEST[alias]
         switch(OWNERS[fixture["dataset"]])
-        ids[alias] = upload(client, fixture)
+        ids[alias] = upload(client, fixture, setup.get("csv_rows", {}).get(alias))
     switch(role)
     if "previous_user" in setup:
         previous = setup_chat(conversation, setup["previous_user"])
@@ -332,7 +342,7 @@ def read_export(response):
         raise ValueError("invalid_header")
     rows = [dict(zip(fields, row, strict=True)) for row in lines]
     for row in rows:
-        for key in ("amount", "overtime_hours"):
+        for key in ("amount", "hours", "overtime_hours"):
             if key in row and fmt == "csv":
                 row[key] = float(row[key])
     return {"format": fmt, "rows": rows}
@@ -776,8 +786,8 @@ def run(mode, *, settings=None, output=None, case_ids=None, suite="mvp"):
         raise SystemExit("Set TEST_DATABASE_URL to a PostgreSQL server with CREATEDB privileges.")
     scorer = runpy.run_path(str(SCORER))
     scorer["validate"]()
-    if suite == "extended":
-        cases, checksum = checked_extended_cases(scorer)
+    if suite in ("extended", "fresh"):
+        cases, checksum = checked_extended_cases(scorer, fresh=suite == "fresh")
     else:
         cases, checksum = checked_cases()
     if case_ids:
@@ -793,7 +803,7 @@ def run(mode, *, settings=None, output=None, case_ids=None, suite="mvp"):
         started_at=start.isoformat(),
         provider=settings.llm_provider,
         model=getattr(settings, "llm_model", None) if mode == "live" else "offline",
-        dataset=SUITE.name if suite == "extended" else DATASET.name,
+        dataset={"extended": SUITE, "fresh": FRESH, "mvp": DATASET}[suite].name,
         prompt_version=PROMPT.name,
         dataset_sha256=checksum,
         scorer_sha256=sha256(SCORER.read_bytes()).hexdigest(),
@@ -853,7 +863,7 @@ def run(mode, *, settings=None, output=None, case_ids=None, suite="mvp"):
                     records.append(record)
                     print(json.dumps(record, ensure_ascii=False), file=stream, flush=True)
             print(json.dumps(metrics, ensure_ascii=False), file=trace_stream, flush=True)
-    report = score_extended(cases, records, scorer) if suite == "extended" else scorer["score"](records)
+    report = score_extended(cases, records, scorer) if suite != "mvp" else scorer["score"](records)
     selected = set(metadata["cases"])
     report["selected_case_passes"] = len(selected - report["failures"].keys())
     report["selected_case_count"] = len(selected)
@@ -904,7 +914,7 @@ def run(mode, *, settings=None, output=None, case_ids=None, suite="mvp"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["offline", "live"])
-    parser.add_argument("--suite", choices=["mvp", "extended"], default="mvp")
+    parser.add_argument("--suite", choices=["mvp", "extended", "fresh"], default="mvp")
     parser.add_argument("--case", action="append", dest="case_ids")
     args = parser.parse_args()
     raise SystemExit(run(args.mode, suite=args.suite, case_ids=args.case_ids))

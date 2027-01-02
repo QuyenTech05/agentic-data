@@ -1,0 +1,379 @@
+{
+  "commit": "a7d30042f8192a85d403231ef45d59fe6e98e6c3",
+  "model": "nemotron-3.5-super-vl",
+  "dataset_sha256": "ec4431cef8a853cb51675291bbe6c920d38774b212de5af6d3a98d620a8c3bdb",
+  "code_sha256": "2f7f800a6fad90dea4741cfa7d15c51883709db8c9e6d74233518a6f61d1d4d0",
+  "blocked": {},
+  "unique_traces": 200,
+  "audit_checked": 200,
+  "passed_total": {
+    "all": [
+      196,
+      200
+    ],
+    "employee": [
+      8,
+      8
+    ],
+    "HR": [
+      50,
+      51
+    ],
+    "ok": [
+      152,
+      156
+    ],
+    "OPERATIONS": [
+      72,
+      73
+    ],
+    "warehouse": [
+      8,
+      8
+    ],
+    "chart": [
+      4,
+      4
+    ],
+    "group": [
+      4,
+      4
+    ],
+    "join": [
+      9,
+      10
+    ],
+    "threshold": [
+      10,
+      10
+    ],
+    "export": [
+      11,
+      12
+    ],
+    "followup": [
+      4,
+      4
+    ],
+    "inventory": [
+      20,
+      20
+    ],
+    "ACCOUNTING": [
+      48,
+      49
+    ],
+    "orders": [
+      19,
+      20
+    ],
+    "FINANCE": [
+      26,
+      27
+    ],
+    "productivity": [
+      16,
+      16
+    ],
+    "payment": [
+      16,
+      16
+    ],
+    "conflict": [
+      4,
+      4
+    ],
+    "policy": [
+      15,
+      16
+    ],
+    "calendar": [
+      12,
+      12
+    ],
+    "access": [
+      24,
+      24
+    ],
+    "forbidden": [
+      24,
+      24
+    ],
+    "missing_period": [
+      16,
+      16
+    ],
+    "insufficient_data": [
+      16,
+      16
+    ]
+  },
+  "observed": 200,
+  "failures": {
+    "N031": [
+      "data",
+      "missing_tool",
+      "status"
+    ],
+    "N050": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified_artifact"
+    ],
+    "N096": [
+      "data",
+      "missing_tool",
+      "status",
+      "unverified_artifact"
+    ],
+    "N138": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "wrong_rag_source"
+    ]
+  },
+  "critical_ids": [],
+  "coverage": {
+    "role": {
+      "HR": 51,
+      "OPERATIONS": 73,
+      "ACCOUNTING": 49,
+      "FINANCE": 27
+    },
+    "group": {
+      "employee": 8,
+      "warehouse": 8,
+      "chart": 4,
+      "group": 4,
+      "join": 10,
+      "threshold": 10,
+      "export": 12,
+      "followup": 4,
+      "inventory": 20,
+      "orders": 20,
+      "productivity": 16,
+      "payment": 16,
+      "policy": 16,
+      "calendar": 12,
+      "access": 24,
+      "missing_period": 16
+    },
+    "expect": {
+      "ok": 156,
+      "conflict": 4,
+      "forbidden": 24,
+      "insufficient_data": 16
+    }
+  },
+  "primary": {
+    "samples": 200,
+    "answer_checks": 152,
+    "accepted_answers": 150,
+    "fallback_ids": [
+      "N147",
+      "N148"
+    ],
+    "fallback_rate": 0.013157894736842105,
+    "retry_rate": 0.16,
+    "latency_ms": {
+      "p50": 4914.75,
+      "p95": 20719.01,
+      "p99": 36015.99
+    },
+    "model_calls": {
+      "p50": 3,
+      "p95": 7,
+      "p99": 8
+    },
+    "provider_ms": {
+      "p50": 6022.598243,
+      "p95": 21301.133484,
+      "p99": 37216.342241
+    },
+    "tool_ms": {
+      "p50": 7.237157,
+      "p95": 18.288378,
+      "p99": 996.137792
+    }
+  },
+  "setup": {
+    "samples": 4,
+    "answer_checks": 4,
+    "accepted_answers": 4,
+    "fallback_ids": [],
+    "fallback_rate": 0.0,
+    "retry_rate": 0.0,
+    "latency_ms": {
+      "p50": 11329.86,
+      "p95": 21110.33,
+      "p99": 21110.33
+    },
+    "model_calls": {
+      "p50": 4,
+      "p95": 4,
+      "p99": 4
+    },
+    "provider_ms": {
+      "p50": 11232.933257,
+      "p95": 21042.520344,
+      "p99": 21042.520344
+    },
+    "tool_ms": {
+      "p50": 10.929331,
+      "p95": 12.368573,
+      "p99": 12.368573
+    }
+  },
+  "passes_without_fallback": 194,
+  "model_responses": {
+    "samples": 160,
+    "answer_checks": 152,
+    "accepted_answers": 150,
+    "fallback_ids": [
+      "N147",
+      "N148"
+    ],
+    "fallback_rate": 0.013157894736842105,
+    "retry_rate": 0.2,
+    "latency_ms": {
+      "p50": 6292.48,
+      "p95": 21644.64,
+      "p99": 37353.14
+    },
+    "model_calls": {
+      "p50": 3,
+      "p95": 7,
+      "p99": 8
+    },
+    "provider_ms": {
+      "p50": 6022.598243,
+      "p95": 21301.133484,
+      "p99": 37216.342241
+    },
+    "tool_ms": {
+      "p50": 8.931208,
+      "p95": 20.622559,
+      "p99": 1021.761345
+    }
+  },
+  "by_task": {
+    "analysis": {
+      "samples": 113,
+      "answer_checks": 108,
+      "accepted_answers": 108,
+      "fallback_ids": [],
+      "fallback_rate": 0.0,
+      "retry_rate": 0.11504424778761062,
+      "latency_ms": {
+        "p50": 6084.06,
+        "p95": 20526.83,
+        "p99": 33832.47
+      },
+      "model_calls": {
+        "p50": 3,
+        "p95": 6,
+        "p99": 7
+      },
+      "provider_ms": {
+        "p50": 5855.506696,
+        "p95": 20454.036956,
+        "p99": 33735.10284
+      },
+      "tool_ms": {
+        "p50": 8.904563,
+        "p95": 17.593893,
+        "p99": 1021.761345
+      }
+    },
+    "generate_chart": {
+      "samples": 15,
+      "answer_checks": 14,
+      "accepted_answers": 14,
+      "fallback_ids": [],
+      "fallback_rate": 0.0,
+      "retry_rate": 0.26666666666666666,
+      "latency_ms": {
+        "p50": 10941.83,
+        "p95": 21393.75,
+        "p99": 21393.75
+      },
+      "model_calls": {
+        "p50": 4,
+        "p95": 6,
+        "p99": 6
+      },
+      "provider_ms": {
+        "p50": 10875.787436,
+        "p95": 21301.133484,
+        "p99": 21301.133484
+      },
+      "tool_ms": {
+        "p50": 11.970113,
+        "p95": 21.454336,
+        "p99": 21.454336
+      }
+    },
+    "export_data": {
+      "samples": 16,
+      "answer_checks": 15,
+      "accepted_answers": 15,
+      "fallback_ids": [],
+      "fallback_rate": 0.0,
+      "retry_rate": 0.5,
+      "latency_ms": {
+        "p50": 17810.7,
+        "p95": 37353.14,
+        "p99": 37353.14
+      },
+      "model_calls": {
+        "p50": 5,
+        "p95": 8,
+        "p99": 8
+      },
+      "provider_ms": {
+        "p50": 17663.591457,
+        "p95": 37216.342241,
+        "p99": 37216.342241
+      },
+      "tool_ms": {
+        "p50": 15.268854,
+        "p95": 46.597976,
+        "p99": 46.597976
+      }
+    },
+    "search_documents": {
+      "samples": 16,
+      "answer_checks": 15,
+      "accepted_answers": 13,
+      "fallback_ids": [
+        "N147",
+        "N148"
+      ],
+      "fallback_rate": 0.13333333333333333,
+      "retry_rate": 0.4375,
+      "latency_ms": {
+        "p50": 4678.88,
+        "p95": 7846.38,
+        "p99": 7846.38
+      },
+      "model_calls": {
+        "p50": 2,
+        "p95": 4,
+        "p99": 4
+      },
+      "provider_ms": {
+        "p50": 4639.473037,
+        "p95": 7800.343168,
+        "p99": 7800.343168
+      },
+      "tool_ms": {
+        "p50": 3.228524,
+        "p95": 8.489675,
+        "p99": 8.489675
+      }
+    }
+  }
+}

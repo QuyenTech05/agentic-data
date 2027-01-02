@@ -200,9 +200,10 @@ class Planner:
                     "Không truyền query, section hay bất kỳ tham số nào. Dùng đúng {}."
                 )
             tools[0]["function"]["description"] += " " + contract
-            if state["attempts"] and name != "export_data":
+            # With only the join pending, IDs and the join key are already bound by the backend.
+            if name == "join_datasets" or (state["attempts"] and name != "export_data"):
                 messages = [
-                    SystemMessage(content="invalid_arguments. " + contract),
+                    SystemMessage(content=("invalid_arguments. " if state["attempts"] else "") + contract),
                     HumanMessage(content="Gọi công cụ với đúng {}.") if not args else self.messages[1],
                 ]
         try:
@@ -237,7 +238,7 @@ class Planner:
                         "generate_chart" in options
                         and name in {"get_schema", "filter_data", "query_data"}
                     )
-                    and not ("join_datasets" in options and name == "filter_data")
+                    and not ("join_datasets" in options and name in {"filter_data", "query_data"})
                 ):
                     step.outcome = Outcome.DENIED
                     raise InvalidProposal()

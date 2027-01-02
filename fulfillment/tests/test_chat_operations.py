@@ -425,6 +425,7 @@ def test_delta_answer_remains_model_written_and_preserves_sign(
     ("action", "unexpected"),
     [
         ("join_datasets", "filter_data"),
+        ("join_datasets", "query_data"),
         ("generate_chart", "query_data"),
         ("search_documents", "search_documents"),
         ("join_datasets", "join_datasets"),

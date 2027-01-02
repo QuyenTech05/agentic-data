@@ -459,7 +459,8 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
                 ):
                     raise PermissionError("model_observation")
             elif message.type == "human" and not message.content.startswith(query):
-                # The signed-delta answer turn receives only its verified value and a short question.
+                if not tools and message.content == "Chép đúng một câu trong danh sách.":
+                    continue
                 if not (
                     not tools and verified_delta
                     and message.content == "Chênh lệch tồn kho là bao nhiêu đơn vị? Trả số có dấu."

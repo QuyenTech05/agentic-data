@@ -475,7 +475,8 @@ def test_model_only_receives_filtered_user_input_and_previous_tool_call(app, hr,
     ).json()
     assert result["status"] == "ok"
     assert len(messages_seen) == 3
-    for messages in messages_seen:
+    assert messages_seen[-1][1].content == "Chép đúng một câu trong danh sách."
+    for messages in messages_seen[:-1]:
         assert messages[1].content == "Danh sách loại bảng. Mã liên hệ [đã ẩn] và [đã ẩn]."
     assert messages_seen[1][-2].content == ""
 

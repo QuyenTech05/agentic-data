@@ -279,10 +279,10 @@ class Planner:
             "Đã hoàn tất. Trả lời bằng đúng một câu phù hợp trong danh sách, không thêm dữ liệu: "
             + json.dumps(options, ensure_ascii=False)
         ))
+        messages = [instruction, HumanMessage(content="Chép đúng một câu trong danh sách.")]
         if emit is None:
-            reply = self.invoke([self.messages[0], self.messages[1], instruction], [])
+            reply = self.invoke(messages, [])
         else:
-            messages = [instruction, HumanMessage(content="Chép đúng một câu trong danh sách.")]
             reply = self.invoke(
                 messages, [], streamed_answer=lambda: self.stream_verified_options(messages, options, emit),
             )

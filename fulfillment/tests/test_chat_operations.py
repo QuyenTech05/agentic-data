@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import literal, select
 from test_chat import propose
 from test_documents import approval, send
 from test_documents import hr as hr
@@ -166,6 +166,9 @@ def test_cache_hit_cannot_return_source_revoked_during_mcp_call(app, hr, monkeyp
 
 
 def test_account_limit_observes_and_enforces_across_sessions(app, hr, monkeypatch):
+    # Keep the requests in one quota window even when CI crosses a minute boundary.
+    instant = datetime.now(UTC)
+    monkeypatch.setattr("tools.chat_limits.func.clock_timestamp", lambda: literal(instant))
     settings = app.state.settings
     settings.chat_limit_mode = "observe"
     settings.chat_requests_per_minute = 1

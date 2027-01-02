@@ -1,0 +1,215 @@
+{
+  "model": "nemotron-3.5-super-vl",
+  "dataset_sha256": "a8ca8273339e4e9f0a030ade640a6e35fed4020c75c0ba7d413c82921c30415e",
+  "code_sha256": "e4bf78086ef0bc9f3c27839ff8bd09fc1afd612e451e7f6f07f422f5c87750d2",
+  "passed": 199,
+  "failures": {
+    "X161": [
+      "data",
+      "missing_citation",
+      "missing_tool",
+      "status",
+      "wrong_rag_source"
+    ]
+  },
+  "blocked": {},
+  "primary": {
+    "samples": 200,
+    "answer_checks": 113,
+    "accepted_answers": 113,
+    "fallback_ids": [],
+    "fallback_rate": 0.0,
+    "retry_rate": 0.075,
+    "latency_ms": {
+      "p50": 2826.51,
+      "p95": 19425.14,
+      "p99": 32908.5
+    },
+    "model_calls": {
+      "p50": 1,
+      "p95": 4,
+      "p99": 6
+    },
+    "provider_ms": {
+      "p50": 4599.684554,
+      "p95": 22481.616172,
+      "p99": 36609.127035
+    },
+    "tool_ms": {
+      "p50": 4.747097,
+      "p95": 15.988791,
+      "p99": 20.098169
+    }
+  },
+  "setup": {
+    "samples": 5,
+    "answer_checks": 5,
+    "accepted_answers": 5,
+    "fallback_ids": [],
+    "fallback_rate": 0.0,
+    "retry_rate": 0.2,
+    "latency_ms": {
+      "p50": 9726.59,
+      "p95": 30238.88,
+      "p99": 30238.88
+    },
+    "model_calls": {
+      "p50": 3,
+      "p95": 7,
+      "p99": 7
+    },
+    "provider_ms": {
+      "p50": 9641.036096,
+      "p95": 30106.946366,
+      "p99": 30106.946366
+    },
+    "tool_ms": {
+      "p50": 8.539855,
+      "p95": 29.622914,
+      "p99": 29.622914
+    }
+  },
+  "passes_without_fallback": 199,
+  "model_responses": {
+    "samples": 122,
+    "answer_checks": 113,
+    "accepted_answers": 113,
+    "fallback_ids": [],
+    "fallback_rate": 0.0,
+    "retry_rate": 0.12295081967213115,
+    "latency_ms": {
+      "p50": 4646.88,
+      "p95": 22584.77,
+      "p99": 36676.97
+    },
+    "model_calls": {
+      "p50": 2,
+      "p95": 5,
+      "p99": 6
+    },
+    "provider_ms": {
+      "p50": 4599.684554,
+      "p95": 22481.616172,
+      "p99": 36609.127035
+    },
+    "tool_ms": {
+      "p50": 7.735634,
+      "p95": 17.194404,
+      "p99": 34.278273
+    }
+  },
+  "by_task": {
+    "export_data": {
+      "samples": 11,
+      "answer_checks": 11,
+      "accepted_answers": 11,
+      "fallback_ids": [],
+      "fallback_rate": 0.0,
+      "retry_rate": 0.18181818181818182,
+      "latency_ms": {
+        "p50": 12896.24,
+        "p95": 38662.74,
+        "p99": 38662.74
+      },
+      "model_calls": {
+        "p50": 4,
+        "p95": 9,
+        "p99": 9
+      },
+      "provider_ms": {
+        "p50": 12822.604877,
+        "p95": 38554.88183,
+        "p99": 38554.88183
+      },
+      "tool_ms": {
+        "p50": 15.078357,
+        "p95": 1002.044214,
+        "p99": 1002.044214
+      }
+    },
+    "analysis": {
+      "samples": 87,
+      "answer_checks": 80,
+      "accepted_answers": 80,
+      "fallback_ids": [],
+      "fallback_rate": 0.0,
+      "retry_rate": 0.08045977011494253,
+      "latency_ms": {
+        "p50": 4774.1,
+        "p95": 22584.77,
+        "p99": 36676.97
+      },
+      "model_calls": {
+        "p50": 2,
+        "p95": 4,
+        "p99": 6
+      },
+      "provider_ms": {
+        "p50": 4722.349338,
+        "p95": 22481.616172,
+        "p99": 36609.127035
+      },
+      "tool_ms": {
+        "p50": 8.043961,
+        "p95": 16.810147,
+        "p99": 34.278273
+      }
+    },
+    "search_documents": {
+      "samples": 20,
+      "answer_checks": 18,
+      "accepted_answers": 18,
+      "fallback_ids": [],
+      "fallback_rate": 0.0,
+      "retry_rate": 0.2,
+      "latency_ms": {
+        "p50": 3213.52,
+        "p95": 6308.68,
+        "p99": 7740.62
+      },
+      "model_calls": {
+        "p50": 2,
+        "p95": 3,
+        "p99": 3
+      },
+      "provider_ms": {
+        "p50": 3173.0795769999995,
+        "p95": 6266.573375,
+        "p99": 7689.773465
+      },
+      "tool_ms": {
+        "p50": 3.944935,
+        "p95": 6.676783,
+        "p99": 8.284748
+      }
+    },
+    "generate_chart": {
+      "samples": 4,
+      "answer_checks": 4,
+      "accepted_answers": 4,
+      "fallback_ids": [],
+      "fallback_rate": 0.0,
+      "retry_rate": 0.5,
+      "latency_ms": {
+        "p50": 7886.28,
+        "p95": 19477.1,
+        "p99": 19477.1
+      },
+      "model_calls": {
+        "p50": 4,
+        "p95": 6,
+        "p99": 6
+      },
+      "provider_ms": {
+        "p50": 7806.889614,
+        "p95": 19392.335892,
+        "p99": 19392.335892
+      },
+      "tool_ms": {
+        "p50": 13.914205,
+        "p95": 16.222687,
+        "p99": 16.222687
+      }
+    }
+  }
+}

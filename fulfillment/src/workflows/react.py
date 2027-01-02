@@ -191,6 +191,11 @@ class Planner:
         if len(examples) == 1 and "get_schema" not in examples:
             name, args = next(iter(examples.items()))
             contract = f"Gọi duy nhất {name} với đối số {json.dumps(args)}. Không thêm khóa."
+            if name == "search_documents" and state["attempts"]:
+                contract += (
+                    " Backend đã chọn tài liệu và mục cần tìm. "
+                    "Không truyền query, section hay bất kỳ tham số nào. Dùng đúng {}."
+                )
             tools[0]["function"]["description"] += " " + contract
             if state["attempts"] and name != "export_data":
                 messages = [

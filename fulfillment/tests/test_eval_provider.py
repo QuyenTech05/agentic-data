@@ -153,7 +153,7 @@ def test_retry_uses_only_current_contract_for_analysis(tmp_path, monkeypatch):
         pytest.skip("TEST_DATABASE_URL is required for PostgreSQL integration tests")
 
     targets = {"join_datasets", "aggregate_data", "calculate_warehouse_productivity",
-               "reconcile_payments"}
+               "reconcile_payments", "search_documents"}
     retried = []
 
     def respond(settings, messages, tools, **kwargs):
@@ -162,12 +162,14 @@ def test_retry_uses_only_current_contract_for_analysis(tmp_path, monkeypatch):
             if "invalid_arguments" not in messages[0].content:
                 return propose(tools, untrusted_argument=True)
             assert len(tools) == 1 and name in messages[0].content
+            if name == "search_documents":
+                assert "Dùng đúng {}" in messages[0].content
             retried.append(name)
         return propose(tools)
 
     monkeypatch.setattr(runner.factory, "invoke_model", respond)
     settings = Settings(llm_provider="openai", llm_model="test-model", llm_api_key="local-test-key")
     assert runner.run("live", settings=settings, output=tmp_path / "eval", suite="extended",
-                      case_ids=["E22", "E35", "E45", "X181", "X197"]) == 0
+                      case_ids=["E22", "E35", "E45", "X161", "X181", "X197"]) == 0
     assert set(retried) == targets
     assert retried.count("join_datasets") == 2

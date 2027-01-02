@@ -226,10 +226,12 @@ class Planner:
                     else:
                         step.decision = "accepted"
                         return {"action": name, "args": args.model_dump()}
-                elif name == "get_schema" and ("generate_chart" in options or name in state["options"]):
-                    # Schema inspection is unavailable here. Replan without executing it.
-                    pass
-                elif name in factory.REGISTRY and name not in self.retryable:
+                elif (
+                    name in factory.REGISTRY
+                    and name not in self.retryable
+                    and name not in state["options"]
+                    and not ("generate_chart" in options and name in {"get_schema", "filter_data"})
+                ):
                     step.outcome = Outcome.DENIED
                     raise InvalidProposal()
                 # Unknown, repeated or premature calls never reach MCP or message history.

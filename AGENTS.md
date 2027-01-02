@@ -13,3 +13,5 @@ Work on a branch and commit after milestones. After each commit, immediately pus
 Create professional issues when a remote is configured. Warn the user when context usage approaches 30% only if a reliable indicator is available.
 
 When Codex's context window usage reaches 35% or higher, automatically compact if the session supports it and usage is available. Preserve the user's goal, constraints, completed work, and pending steps in the summary. Resume the active task from that state immediately after compaction.
+
+For every Vercel update or redeploy, use only the existing `agentic-data-demo` project and preserve https://agentic-data-demo-ntjnhv73g-ninhvanquyen2020-3839s-projects.vercel.app/ as the demo URL. Do not create a new Vercel link, alias, or project. If Vercel would generate a new URL, stop before deploying and explain the limitation to the user.

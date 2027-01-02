@@ -123,3 +123,53 @@ def test_e80_retries_invalid_join_before_checking_export_revocation(tmp_path, mo
         if step["name"] == "pre_tool" and step.get("tool") == "join_datasets"
     ]
     assert decisions == ["invalid_arguments", "accepted"]
+
+
+def test_diagnostics_separate_setup_fallback_and_model_latency():
+    fallback = {"name": "validate_answer", "decision": "fallback"}
+    accepted = {"name": "validate_answer", "decision": "accepted", "attempt": "2"}
+    case = {"id": "a", "required_tools": ["generate_chart"]}
+    metrics = {
+        "a": {"stage": "verify", "setup_turn": {"steps": [fallback]},
+              "steps": [accepted, {"name": "mcp.generate_chart", "executed": True,
+                                    "duration_ns": 2000000}],
+              "proposals": [{}], "generations": [{"latency_ms": 10}], "latency_ms": 20},
+        "b": {"stage": "chat", "steps": [fallback]},
+        "c": {"stage": "chat", "steps": []},
+    }
+    result = runner.diagnostics([case], metrics, {})
+    assert result["primary"]["fallback_rate"] == 0.5
+    assert result["setup"]["fallback_ids"] == ["a"]
+    assert result["passes_without_fallback"] == 1
+    chart = result["by_task"]["generate_chart"]
+    assert chart["retry_rate"] == 1
+    assert chart["provider_ms"]["p95"] == 10
+    assert chart["tool_ms"]["p95"] == 2
+    assert chart["latency_ms"]["p50"] == 20
+
+
+def test_retry_uses_only_current_contract_for_analysis(tmp_path, monkeypatch):
+    if not os.getenv("TEST_DATABASE_URL"):
+        pytest.skip("TEST_DATABASE_URL is required for PostgreSQL integration tests")
+
+    targets = {"join_datasets", "aggregate_data", "calculate_warehouse_productivity",
+               "reconcile_payments", "search_documents"}
+    retried = []
+
+    def respond(settings, messages, tools, **kwargs):
+        assert "untrusted_argument" not in str(messages)
+        if tools and (name := tools[0]["function"]["name"]) in targets:
+            if "invalid_arguments" not in messages[0].content:
+                return propose(tools, untrusted_argument=True)
+            assert len(tools) == 1 and name in messages[0].content
+            if name == "search_documents":
+                assert "Dùng đúng {}" in messages[0].content
+            retried.append(name)
+        return propose(tools)
+
+    monkeypatch.setattr(runner.factory, "invoke_model", respond)
+    settings = Settings(llm_provider="openai", llm_model="test-model", llm_api_key="local-test-key")
+    assert runner.run("live", settings=settings, output=tmp_path / "eval", suite="extended",
+                      case_ids=["E22", "E35", "E45", "X161", "X181", "X197"]) == 0
+    assert set(retried) == targets
+    assert retried.count("join_datasets") == 2

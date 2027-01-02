@@ -367,13 +367,14 @@ def test_chart_step_blocks_model_switching_to_export(app, hr, monkeypatch):
     assert result["tools"].count("generate_chart") == 1
 
 
-def test_eval_verifies_chart_observation(app, client, monkeypatch):
+@pytest.mark.parametrize("unexpected", ["get_schema", "filter_data"])
+def test_eval_verifies_chart_observation(app, client, monkeypatch, unexpected):
     import runpy
 
     runner = runpy.run_path("evals/run.py")
     case = next(c for c in runner["checked_cases"]()[0] if c["id"] == "E82")
     app.state.settings.llm_provider = "openai"
-    actions = iter(["query_data", "generate_chart"])
+    actions = iter(["query_data", unexpected, "generate_chart"])
 
     def respond(settings, messages, tools, **kwargs):
         return propose(tools, next(actions) if tools else None)
@@ -475,7 +476,8 @@ def test_model_only_receives_filtered_user_input_and_previous_tool_call(app, hr,
     ).json()
     assert result["status"] == "ok"
     assert len(messages_seen) == 3
-    for messages in messages_seen:
+    assert messages_seen[-1][1].content == "Chép đúng một câu trong danh sách."
+    for messages in messages_seen[:-1]:
         assert messages[1].content == "Danh sách loại bảng. Mã liên hệ [đã ẩn] và [đã ẩn]."
     assert messages_seen[1][-2].content == ""
 

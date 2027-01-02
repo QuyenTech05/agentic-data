@@ -1,0 +1,32 @@
+id,part,role,result,status,errors,response_count,setup_response_count,latency_ms,chart,tools,rejections,validation,attempts
+C01,part0,FINANCE,pass,ok,,3,0,6827.39,"{""chart"": ""bar"", ""series"": {""HN"": 14000000, ""HCM"": 10000000}}",resolve_date_range query_data generate_chart,,accepted,3
+C02,part1,ACCOUNTING,pass,ok,,3,0,4605.35,"{""chart"": ""bar"", ""series"": {""HN"": 14000000, ""HCM"": 10000000}}",get_current_datetime resolve_date_range query_data generate_chart,,accepted,3
+C03,part2,OPERATIONS,fail,invalid_tool_call,status data artifact chart_tool source,2,0,7933.4,null,resolve_date_range query_data,get_schema/invalid_proposal,,2
+C04,part3,OPERATIONS,fail,invalid_tool_call,status data artifact chart_tool source,3,0,12788.34,null,resolve_date_range get_schema aggregate_data,query_data/invalid_proposal,,3
+C05,part0,HR,fail,invalid_tool_call,status data artifact chart_tool source,4,0,9788.86,null,resolve_date_range get_schema aggregate_data,aggregate_data/invalid_proposal filter_data/invalid_proposal,,4
+C06,part1,HR,pass,ok,,5,0,12062.21,"{""chart"": ""bar"", ""series"": {""HN"": 98}}",get_current_datetime resolve_date_range get_schema aggregate_data generate_chart,aggregate_data/invalid_proposal,accepted,5
+C07,part2,OPERATIONS,pass,ok,,6,0,13322.87,"{""chart"": ""bar"", ""series"": {""HCM"": 40}}",resolve_date_range get_schema filter_data aggregate_data generate_chart,filter_data/invalid_proposal,accepted,6
+C08,part3,OPERATIONS,fail,invalid_tool_call,status data artifact chart_tool source,4,0,7475.37,null,resolve_date_range query_data,query_data/invalid_proposal query_data/invalid_proposal query_data/invalid_proposal,,4
+C09,part0,OPERATIONS,pass,ok,,5,0,16712.73,"{""chart"": ""bar"", ""series"": {""HN"": 0}}",resolve_date_range get_schema query_data generate_chart,query_data/invalid_proposal,accepted,5
+C10,part1,ACCOUNTING,pass,ok,,4,0,15220.36,"{""chart"": ""bar"", ""series"": {""HN"": 190}}",resolve_date_range get_schema query_data generate_chart,,accepted,4
+C11,part2,OPERATIONS,pass,ok,,3,0,3807.67,"{""chart"": ""bar"", ""series"": {""HN"": 150, ""HCM"": 250}}",get_current_datetime resolve_date_range query_data generate_chart,,accepted,3
+C12,part3,OPERATIONS,pass,ok,,3,0,9671.62,"{""chart"": ""bar"", ""series"": {""HN"": 6, ""HCM"": 2}}",resolve_date_range aggregate_data generate_chart,,accepted,3
+C13,part0,ACCOUNTING,pass,ok,,5,0,18331.3,"{""chart"": ""bar"", ""series"": {""completed"": 8, ""cancelled"": 1, ""packing"": 1}}",resolve_date_range get_schema aggregate_data generate_chart,aggregate_data/invalid_proposal,accepted,5
+C14,part1,OPERATIONS,fail,invalid_tool_call,status data artifact chart_tool source,3,0,8739.71,null,resolve_date_range get_schema aggregate_data,filter_data/invalid_proposal,,3
+C15,part2,OPERATIONS,pass,ok,,4,0,8671.43,"{""chart"": ""bar"", ""series"": {""HN"": 75.0, ""HCM"": 100.0}, ""counts"": {""HN"": [6, 8], ""HCM"": [2, 2]}}",resolve_date_range get_schema aggregate_data generate_chart,,accepted,4
+C16,part3,OPERATIONS,pass,ok,,5,0,16453.67,"{""chart"": ""bar"", ""series"": {""HN"": 66.67, ""HCM"": 100.0}, ""counts"": {""HN"": [4, 6], ""HCM"": [2, 2]}}",resolve_date_range get_schema aggregate_data generate_chart,generate_chart/invalid_arguments,accepted,5
+C17,part0,OPERATIONS,pass,ok,,4,0,9399.27,"{""chart"": ""bar"", ""series"": {""HN"": 0.0}, ""counts"": {""HN"": [0, 2]}}",resolve_date_range get_schema aggregate_data generate_chart,,accepted,4
+C18,part1,OPERATIONS,pass,ok,,4,0,15138.91,"{""chart"": ""bar"", ""series"": {""HN"": 98, ""HCM"": 40}}",resolve_date_range get_schema aggregate_data generate_chart,,accepted,4
+C19,part2,OPERATIONS,pass,ok,,3,2,5770.13,"{""chart"": ""bar"", ""series"": {""HN"": 98, ""HCM"": 40}}",generate_chart,generate_chart/invalid_arguments,accepted,5
+C20,part3,FINANCE,pass,ok,,3,2,4370.24,"{""chart"": ""bar"", ""series"": {""HN"": 14000000, ""HCM"": 10000000}}",generate_chart,generate_chart/invalid_arguments,accepted,5
+C21,part0,OPERATIONS,pass,ok,,5,0,29401.8,null,resolve_date_range get_schema aggregate_data,aggregate_data/invalid_proposal,fallback,5
+C22,part1,FINANCE,pass,unavailable,,0,0,15.02,null,,,,0
+C23,part2,OPERATIONS,pass,insufficient_data,,0,0,13.67,null,,,,0
+C24,part3,OPERATIONS,pass,forbidden,,0,0,28.94,null,,,,0
+C25,part0,OPERATIONS,pass,insufficient_data,,0,0,20.69,null,resolve_date_range,,,0
+C01,retryA,FINANCE,pass,ok,,3,0,5466.42,"{""chart"": ""bar"", ""series"": {""HN"": 14000000, ""HCM"": 10000000}}",resolve_date_range query_data generate_chart,,accepted,3
+C03,retryA,OPERATIONS,fail,invalid_tool_call,status data artifact chart_tool source,4,0,5802.16,null,resolve_date_range query_data,query_data/invalid_proposal query_data/invalid_proposal query_data/invalid_proposal,,4
+C04,retryB,OPERATIONS,fail,invalid_tool_call,status data artifact chart_tool source,5,0,18814.66,null,resolve_date_range get_schema aggregate_data,aggregate_data/invalid_proposal get_schema/invalid_proposal aggregate_data/invalid_proposal,,5
+C05,retryB,HR,fail,invalid_tool_call,status data artifact chart_tool source,4,0,11642.66,null,resolve_date_range get_schema aggregate_data,aggregate_data/invalid_proposal filter_data/invalid_proposal,,4
+C08,retryA,OPERATIONS,pass,ok,,4,0,7597.79,"{""chart"": ""bar"", ""series"": {""HN"": 150, ""HCM"": 250}}",resolve_date_range get_schema query_data generate_chart,,accepted,4
+C14,retryB,OPERATIONS,fail,invalid_tool_call,status data artifact chart_tool source,5,0,10755.51,null,resolve_date_range get_schema aggregate_data,aggregate_data/invalid_proposal aggregate_data/invalid_proposal aggregate_data/invalid_proposal,,5

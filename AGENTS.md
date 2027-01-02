@@ -14,4 +14,4 @@ Create professional issues when a remote is configured. Warn the user when conte
 
 When Codex's context window usage reaches 35% or higher, automatically compact if the session supports it and usage is available. Preserve the user's goal, constraints, completed work, and pending steps in the summary. Resume the active task from that state immediately after compaction.
 
-For every Vercel update or redeploy, use only the existing `agentic-data-demo` project and preserve https://agentic-data-demo-ntjnhv73g-ninhvanquyen2020-3839s-projects.vercel.app/ as the demo URL. Do not create a new Vercel link, alias, or project. If Vercel would generate a new URL, stop before deploying and explain the limitation to the user.
+Use https://agentic-data-demo.vercel.app as the sole public demo URL. After merging each Fulfillment update into `main`, deploy the merged version to production on the existing Vercel project `agentic-data-demo`. Keep `APP_ORIGIN` set to that exact URL and verify sign-in there after deployment. Vercel may generate a unique URL for each build. Share only the production URL and do not create another project, domain, or alias.

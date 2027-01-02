@@ -188,3 +188,20 @@ def test_fresh_suite_is_independent_and_checks_csv_hours(tmp_path):
     assert meta["cases"]["N053"]["setup_turn"]["trace_id"]
     with pytest.raises(ValueError, match="Unknown evaluation case"):
         runner.run("offline", output=tmp_path / "wrong", suite="fresh", case_ids=["E01"])
+
+
+def test_trace_summary_counts_recovered_failures_once():
+    from evals.trace_report import summarize
+
+    row = {"main": {}, "setup": {}, "route": None, "expected": "ok"}
+    passed = {"passed": True}
+    summary = summarize([
+        dict(row, result="fail", retries=[passed, passed]),
+        dict(row, result="blocked", retries=[{"passed": False}]),
+        dict(row, result="blocked", retries=[passed]),
+        dict(row, result="pass", retries=[passed]),
+    ])
+    assert summary["pass"] == 1 and summary["fail"] == 1
+    assert summary["recovered_on_retry"] == 2
+    assert summary["passed_after_retry"] == 3
+    assert summary["still_blocked"] == 1

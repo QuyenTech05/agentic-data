@@ -79,12 +79,17 @@ def summarize(rows):
     usage = [g["usage"] for g in generations if g.get("usage") is not None]
     latency = sorted(r["main"]["latency_ms"] for r in completed if "latency_ms" in r["main"])
     model_calls = sum(t.get("model_calls", 0) for t in traces)
+    counts = Counter(r["result"] for r in rows)
+    recovered = Counter(
+        r["result"] for r in completed
+        if r["result"] in {"fail", "blocked"} and any(t["passed"] for t in r["retries"])
+    )
     return {
         "total": len(rows),
-        **{
-            status: sum(r["result"] == status for r in rows)
-            for status in ("pass", "fail", "blocked", "pending")
-        },
+        **{status: counts[status] for status in ("pass", "fail", "blocked", "pending")},
+        "recovered_on_retry": recovered.total(),
+        "passed_after_retry": counts["pass"] + recovered.total(),
+        "still_blocked": counts["blocked"] - recovered["blocked"],
         "verified_denials": sum(
             r["result"] == "pass" and r["expected"] == "forbidden" for r in rows
         ),
@@ -234,12 +239,6 @@ def main():
             }
         )
     summary = summarize(rows)
-    summary["recovered_on_retry"] = sum(
-        r["result"] == "blocked" and any(attempt["passed"] for attempt in r["retries"])
-        for r in rows
-    )
-    summary["passed_after_retry"] = summary["pass"] + summary["recovered_on_retry"]
-    summary["still_blocked"] = summary["blocked"] - summary["recovered_on_retry"]
     if not args.partial and (summary["pending"] or not all(run["complete"] for run in sources)):
         parser.error("The initial evaluation is incomplete. Use --partial to inspect progress.")
     data = {

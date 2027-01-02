@@ -447,7 +447,7 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
         if expected_export and metrics.get("setup_turn", {}).get("status") == "ok" else None
     )
 
-    verified_delta = False
+    verified_delta = verified_day = False
 
     def checked_model(settings, messages, tools):
         for message in messages:
@@ -469,6 +469,13 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
                 ):
                     raise PermissionError("model_observation")
             elif message.type == "human" and not message.content.startswith(query):
+                if (
+                    len(tools) == 1 and not tools[0]["function"]["parameters"]["properties"]
+                    and message.content == "Gọi công cụ với đúng {}."
+                ):
+                    continue
+                if not tools and verified_day and message.content == "Chốt kỳ vào ngày nào của tháng sau?":
+                    continue
                 if not tools and message.content == "Chép đúng một câu trong danh sách.":
                     continue
                 if not (
@@ -481,10 +488,11 @@ def observe(client, role, documents, setup, query, metrics, *, expected_discover
     analyze = analysis.analyze
 
     def checked_analysis(*args, **kwargs):
-        nonlocal expected_summary, verified_delta
+        nonlocal expected_summary, verified_delta, verified_day
         result = analyze(*args, **kwargs)
         facts = answer_facts(result.get("data", {}))
         verified_delta = result["status"] == "ok" and facts is not None and "delta" in facts
+        verified_day = result["status"] == "ok" and facts is not None and "day_next_month" in facts
         if result["status"] == "ok" and result.get("next_tool") == "generate_chart":
             expected_summary = {"group_count": len(result["data"])}
         elif result["status"] == "ok" and result.get("next_tool") == "export_data":

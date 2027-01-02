@@ -145,6 +145,9 @@ class Planner:
         # A failed proposal needs a corrected action, not another optional inspection.
         if state["attempts"] and len(options) > 1 and "get_schema" in options:
             options = {k: v for k, v in options.items() if k != "get_schema"}
+        # Both operations are required. On retry, narrow the join to matching IDs first.
+        if state["attempts"] and options.keys() == {"filter_data", "join_datasets"}:
+            options = {"filter_data": options["filter_data"]}
         for name, schema in options.items():
             parameters = schema.model_json_schema()
             for field in parameters["properties"].values():
@@ -191,16 +194,17 @@ class Planner:
         if len(examples) == 1 and "get_schema" not in examples:
             name, args = next(iter(examples.items()))
             contract = f"Gọi duy nhất {name} với đối số {json.dumps(args)}. Không thêm khóa."
-            if name == "search_documents" and state["attempts"]:
+            if name == "search_documents":
                 contract += (
                     " Backend đã chọn tài liệu và mục cần tìm. "
                     "Không truyền query, section hay bất kỳ tham số nào. Dùng đúng {}."
                 )
             tools[0]["function"]["description"] += " " + contract
-            if state["attempts"] and name != "export_data":
+            # With only the join pending, IDs and the join key are already bound by the backend.
+            if name == "join_datasets" or (state["attempts"] and name != "export_data"):
                 messages = [
-                    SystemMessage(content="invalid_arguments. " + contract),
-                    self.messages[1],
+                    SystemMessage(content=("invalid_arguments. " if state["attempts"] else "") + contract),
+                    HumanMessage(content="Gọi công cụ với đúng {}.") if not args else self.messages[1],
                 ]
         try:
             reply = self.invoke(messages, tools)
@@ -230,7 +234,11 @@ class Planner:
                     name in factory.REGISTRY
                     and name not in self.retryable
                     and name not in state["options"]
-                    and not ("generate_chart" in options and name in {"get_schema", "filter_data"})
+                    and not (
+                        "generate_chart" in options
+                        and name in {"get_schema", "filter_data", "query_data"}
+                    )
+                    and not ("join_datasets" in options and name in {"filter_data", "query_data"})
                 ):
                     step.outcome = Outcome.DENIED
                     raise InvalidProposal()
@@ -326,10 +334,10 @@ class Planner:
         return reply if reply is not None else AIMessage(content="")
 
     def write_verified_answer(self, facts):
-        question = self.messages[1]
         if "day_next_month" in facts:
             fact = f"Chốt kỳ vào ngày {facts['day_next_month']} của tháng sau."
-            constraint = "Dùng chữ 'ngày' và ghi ngày bằng chữ số."
+            question = HumanMessage(content="Chốt kỳ vào ngày nào của tháng sau?")
+            constraint = "Dùng đúng mẫu: Ngày D của tháng sau. Thay D bằng chữ số đã xác minh."
         else:
             question = HumanMessage(content="Chênh lệch tồn kho là bao nhiêu đơn vị? Trả số có dấu.")
             amount = facts["delta"].replace(".", ",")

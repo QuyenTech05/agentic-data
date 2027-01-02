@@ -141,7 +141,11 @@ class Planner:
     def plan(self, state):
         tools = []
         examples = {}
-        for name, schema in state["options"].items():
+        options = state["options"]
+        # A failed proposal needs a corrected action, not another optional inspection.
+        if state["attempts"] and len(options) > 1 and "get_schema" in options:
+            options = {k: v for k, v in options.items() if k != "get_schema"}
+        for name, schema in options.items():
             parameters = schema.model_json_schema()
             for field in parameters["properties"].values():
                 if "const" in field:
@@ -184,6 +188,15 @@ class Planner:
             self.messages[1],
             *self.messages[self.period_start:],
         ]
+        if len(examples) == 1 and "get_schema" not in examples:
+            name, args = next(iter(examples.items()))
+            contract = f"Gọi duy nhất {name} với đối số {json.dumps(args)}. Không thêm khóa."
+            tools[0]["function"]["description"] += " " + contract
+            if state["attempts"] and name != "export_data":
+                messages = [
+                    SystemMessage(content="invalid_arguments. " + contract),
+                    self.messages[1],
+                ]
         try:
             reply = self.invoke(messages, tools)
         except APIStatusError as error:
@@ -200,14 +213,17 @@ class Planner:
             if not reply.invalid_tool_calls and len(calls) == 1:
                 name = calls[0]["name"]
                 step.tool = name if name in factory.REGISTRY or name == "finish" else "unknown"
-                if name in state["options"]:
+                if name in options:
                     try:
-                        args = state["options"][name].model_validate(calls[0]["args"])
+                        args = options[name].model_validate(calls[0]["args"])
                     except ValidationError:
                         step.decision = "invalid_arguments"
                     else:
                         step.decision = "accepted"
                         return {"action": name, "args": args.model_dump()}
+                elif name == "get_schema" and ("generate_chart" in options or name in state["options"]):
+                    # Schema inspection is unavailable here. Replan without executing it.
+                    pass
                 elif name in factory.REGISTRY and name not in self.retryable:
                     step.outcome = Outcome.DENIED
                     raise InvalidProposal()
@@ -264,7 +280,7 @@ class Planner:
             + json.dumps(options, ensure_ascii=False)
         ))
         if emit is None:
-            reply = self.invoke([*self.messages, instruction], [])
+            reply = self.invoke([self.messages[0], self.messages[1], instruction], [])
         else:
             messages = [instruction, HumanMessage(content="Chép đúng một câu trong danh sách.")]
             reply = self.invoke(
@@ -305,7 +321,7 @@ class Planner:
     def write_verified_answer(self, facts):
         question = self.messages[1]
         if "day_next_month" in facts:
-            fact = f"Ngày chốt kỳ của tháng sau là ngày {facts['day_next_month']}."
+            fact = f"Chốt kỳ vào ngày {facts['day_next_month']} của tháng sau."
             constraint = "Dùng chữ 'ngày' và ghi ngày bằng chữ số."
         else:
             question = HumanMessage(content="Chênh lệch tồn kho là bao nhiêu đơn vị? Trả số có dấu.")

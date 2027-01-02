@@ -4,6 +4,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import os
 import re
 import runpy
@@ -691,6 +692,67 @@ def fingerprint(paths):
     return digest.hexdigest()
 
 
+def percentiles(values):
+    ordered = sorted(values)
+    return {
+        f"p{p}": ordered[math.ceil(p / 100 * len(ordered)) - 1] if ordered else None
+        for p in (50, 95, 99)
+    }
+
+
+def turn_summary(rows):
+    decisions = {}
+    retries = 0
+    for uid, row in rows.items():
+        steps = row.get("steps", [])
+        for step in steps:
+            if step["name"] == "validate_answer" and step.get("decision") in ("accepted", "fallback"):
+                decisions[uid] = step["decision"]
+        if (row.get("provider_attempts", 0) > row.get("model_calls", 0)
+                or any(int(step.get("attempt") or 0) > 1 for step in steps)):
+            retries += 1
+    fallbacks = sorted(uid for uid, decision in decisions.items() if decision == "fallback")
+    return {
+        "samples": len(rows),
+        "answer_checks": len(decisions),
+        "accepted_answers": len(decisions) - len(fallbacks),
+        "fallback_ids": fallbacks,
+        "fallback_rate": len(fallbacks) / len(decisions) if decisions else None,
+        "retry_rate": retries / len(rows) if rows else None,
+        "latency_ms": percentiles([r["latency_ms"] for r in rows.values() if "latency_ms" in r]),
+        "model_calls": percentiles([r.get("model_calls", 0) for r in rows.values()]),
+        "provider_ms": percentiles([
+            sum(g["latency_ms"] for g in r["generations"]) for r in rows.values() if r.get("generations")
+        ]),
+        "tool_ms": percentiles([
+            sum(s["duration_ns"] for s in r["steps"] if s["name"].startswith("mcp.") and s.get("executed"))
+            / 1e6 for r in rows.values() if r.get("steps")
+        ]),
+    }
+
+
+def diagnostics(cases, metrics, failures):
+    primary = {uid: m for uid, m in metrics.items() if m.get("stage") != "setup"}
+    setup = {uid: m["setup_turn"] for uid, m in metrics.items() if "setup_turn" in m}
+    groups = {}
+    for case in cases:
+        uid = case["id"]
+        if primary.get(uid, {}).get("proposals"):
+            group = next((tool for tool in ("generate_chart", "export_data", "search_documents")
+                          if tool in case["required_tools"]), "analysis")
+            groups.setdefault(group, {})[uid] = primary[uid]
+    main = turn_summary(primary)
+    prep = turn_summary(setup)
+    return {
+        "primary": main,
+        "setup": prep,
+        "passes_without_fallback": len(set(metrics) - set(failures)
+                                       - set(main["fallback_ids"]) - set(prep["fallback_ids"])),
+        "model_responses": turn_summary({k: v for group in groups.values() for k, v in group.items()}),
+        "by_task": {key: turn_summary(group) for key, group in groups.items()},
+    }
+
+
 def run(mode, *, settings=None, output=None, case_ids=None, suite="mvp"):
     settings = (settings or Settings()).model_copy(update={
         "secure_cookies": False, "s3_access_key": None, "s3_secret_key": None,
@@ -815,6 +877,7 @@ def run(mode, *, settings=None, output=None, case_ids=None, suite="mvp"):
     report["protocol_errors"] = [
         uid for uid, m in metadata["cases"].items() if m.get("status") == "invalid_tool_call"
     ]
+    report["diagnostics"] = diagnostics(cases, metadata["cases"], report["failures"])
     report["answer_quality"] = {
         uid: m["answer_quality"]
         for uid, m in metadata["cases"].items()

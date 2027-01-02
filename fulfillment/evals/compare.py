@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import math
 from collections import Counter
 from datetime import UTC, datetime
 from unittest.mock import patch
@@ -17,18 +16,11 @@ from run import (
     audit_trace,
     checked_cases,
     isolated_app,
+    percentiles,
     prepare,
     run,
     traced_chat,
 )
-
-
-def percentiles(values):
-    ordered = sorted(values)
-    return {
-        f"p{p}": ordered[math.ceil(p / 100 * len(ordered)) - 1] if ordered else None
-        for p in (50, 95, 99)
-    }
 
 
 def latencies_and_usage(rows):
